@@ -175,6 +175,12 @@ export function CourseView({
   // Every seeded course is currently in that state, so this — not the
   // slot grid — is how a round reaches the app today.
   const [handTime, setHandTime] = useState('');
+  // Whether the golfer has been out to the booking site. The app prompts
+  // on return from the deep link rather than polling the platform's
+  // reservations, so picking a slot is browsing and following the link
+  // is the only signal that a booking might have happened.
+  const [wentToBook, setWentToBook] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
   const hasTeeSheet = course.platform !== 'none';
   // Capped to what was actually asked for (A4) — a 9-hole request on an
@@ -215,6 +221,49 @@ export function CourseView({
           // 36-hole course lands on 18; a 9-hole course on 9.
           holes: roundHoles >= 18 ? 18 : 9,
         };
+
+  // At a course with no readable tee sheet the typed time *is* the
+  // confirmation — the golfer is answering "booked one already?" — so
+  // there is no link to have followed first.
+  const canRecord = roundEvent !== null && (hasTeeSheet ? wentToBook : true);
+
+  async function recordRound() {
+    if (!roundEvent) return;
+    setSaveState('saving');
+    try {
+      const res = await fetch('/api/rounds', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(roundEvent),
+      });
+      setSaveState(res.ok ? 'saved' : 'failed');
+    } catch {
+      setSaveState('failed');
+    }
+  }
+
+  const recordRow = canRecord && (
+    <div className="calrow">
+      {saveState === 'saved' ? (
+        <p className="sample">Saved — it&rsquo;s on your home screen now.</p>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="linkbtn"
+            disabled={saveState === 'saving'}
+            onClick={recordRound}
+          >
+            <Icon name="check" size={15} />
+            I booked this
+          </button>
+          {saveState === 'failed' && (
+            <p className="sample">Could not save that round. Try again?</p>
+          )}
+        </>
+      )}
+    </div>
+  );
 
   const calendarRow = roundEvent && (
     <div className="calrow">
@@ -395,11 +444,13 @@ export function CourseView({
                       href={course.bookingUrl}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={() => setWentToBook(true)}
                     >
                       {selected === null
                         ? 'Open their booking site'
                         : `Book ${formatClockTime(slots[selected].time)} on their site`}
                     </a>
+                    {recordRow}
                     {calendarRow}
                   </div>
                 )}
@@ -438,6 +489,7 @@ export function CourseView({
                     onChange={(e) => setHandTime(e.target.value)}
                   />
                 </div>
+                {recordRow}
                 {calendarRow}
               </>
             )}

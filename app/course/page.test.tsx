@@ -267,4 +267,70 @@ describe('course page', () => {
       expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
     });
   });
+
+  describe('recording a round', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    test('the offer is absent until a time is picked', () => {
+      renderCourse(STOW);
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('a picked time alone is not a booking', async () => {
+      // The spec is explicit that the app prompts on return from the deep
+      // link rather than assuming: picking a slot is browsing, not booking.
+      renderCourse(STOW);
+      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('the offer appears once the booking link has been followed', async () => {
+      renderCourse(STOW);
+      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
+      await userEvent.click(screen.getByRole('link', { name: /on their site/i }));
+      expect(await screen.findByRole('button', { name: /i booked this/i })).toBeInTheDocument();
+    });
+
+    test('confirming posts the round the golfer actually picked', async () => {
+      const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } })));
+      vi.stubGlobal('fetch', fetchSpy);
+
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('/api/rounds');
+      expect(JSON.parse(init.body as string)).toEqual({
+        courseId: STOW.id,
+        date: DATE,
+        teeTime: '08:10',
+        players: 4,
+        holes: 18,
+      });
+    });
+
+    test('a recorded round says so rather than inviting a second one', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } }))));
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+
+      expect(await screen.findByText(/on your home screen/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('a failed save says so and leaves the offer in place', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+
+      expect(await screen.findByText(/could not save/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /i booked this/i })).toBeInTheDocument();
+    });
+  });
 });
