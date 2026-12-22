@@ -23,7 +23,9 @@ const STOW: Course = {
   yards: 6939,
   slope: 128,
   rating: 73.1,
-  placeId: 'places/stow-acres',
+  // Bare place id, not a resource name — see Course.placeId's doc
+  // comment / C1 in the fix-wave report.
+  placeId: 'stow-acres',
   bookingUrl: 'https://example.com/book',
   platform: 'chronogolf',
 };
