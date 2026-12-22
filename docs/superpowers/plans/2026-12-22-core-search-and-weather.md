@@ -104,6 +104,8 @@ data/ma-courses.json              Seeded course directory
 
 `npx create-next-app@latest . --typescript --app --no-tailwind --eslint`, then add `vitest` and `better-sqlite3`. Copy `docs/mockups/font.css` and `OFL.txt` into `public/`.
 
+**Pin the test timezone to `America/New_York`** in `vitest.config.ts` (`test.env.TZ`). Every daylight and forecast assertion in this plan is written in local Massachusetts time; without the pin those tests pass on a laptop and fail under UTC.
+
 - [ ] **Step 2: Write the failing test**
 
 ```ts
@@ -815,6 +817,8 @@ git add -A && git commit -m "feat: Google Places photo and rating client with sa
     holes: 9 | 18;
   };
   function prefsToQuery(p: Prefs): string;
+  // the wizard is a component so it can be rendered in tests without a router:
+  // components/wizard/SearchWizard.tsx exports SearchWizard; app/page.tsx renders it
   ```
 
 - [ ] **Step 1: Write the failing tests**
@@ -933,11 +937,13 @@ test('an empty radius explains itself instead of showing a blank list', async ()
   expect(await screen.findByText(/widen the distance/i)).toBeInTheDocument();
 });
 
-test('changing a chip refilters without leaving the page', async () => {
-  renderResults(FIVE_ROWS);
+test('widening the radius chip adds courses without a navigation', async () => {
+  renderResults(FIVE_ROWS);              // 5 rows at 25 miles, 8 available at 50
+  expect(screen.getAllByRole('article')).toHaveLength(5);
   await userEvent.click(screen.getByRole('button', { name: /25 mi/ }));
   await userEvent.click(screen.getByRole('button', { name: /50 mi/ }));
-  expect(screen.getByRole('button', { name: /50 mi/ })).toBeInTheDocument();
+  expect(await screen.findAllByRole('article')).toHaveLength(8);
+  expect(screen.getByText(/8 within 50 miles/i)).toBeInTheDocument();
 });
 
 test('beyond the horizon the card reports weather unknown rather than a window', () => {
@@ -954,7 +960,9 @@ Expected: FAIL
 
 - [ ] **Step 3: Implement `app/api/search/route.ts`**
 
-Filter by radius, fetch one forecast per course inside the horizon, compute fit windows, record one snapshot per course, call the sunset heuristic exactly once for the search origin, sort, and return `SearchResponse`. Courses that fail a condition stay in `rows` — only the radius removes a course.
+Filter by radius, fetch one forecast per course inside the horizon, compute fit windows, record one snapshot per course, sort, and return `SearchResponse`. Courses that fail a condition stay in `rows` — only the radius removes a course.
+
+The sunset call is assembled here, once per search, because Task 7 ships the pieces but nothing that fetches: take `westSamplePoints(origin)`, call `fetchDayForecast` for the origin and each west point, pass the sunset-hour `HourlyConditions` from each into `scoreSunset(local, west)`, and hand the result to `sunsetCall(score, daysAhead)`. Any west point that comes back unavailable yields a null score, which `sunsetCall` reports as `unavailable`.
 
 - [ ] **Step 4: Build the results screen in `app/results/page.tsx`**
 
