@@ -8,8 +8,9 @@ let rowCounter = 0;
 /**
  * Helper to build a ScoredCourse with sensible defaults for testing.
  * Overrides only the fields you care about.
+ * Use courseOverrides to selectively override Course fields without replacing the entire object.
  */
-function row(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
+function row(overrides: Partial<ScoredCourse> & { courseOverrides?: Partial<Course> } = {}): ScoredCourse {
   rowCounter++;
   const defaultCourse: Course = {
     id: `course-${rowCounter}`,
@@ -43,8 +44,10 @@ function row(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
     hours: Array.from({ length: 24 }, (_, i) => ({ ...defaultHour, hour: i })),
   };
 
+  const finalCourse = overrides.course ?? { ...defaultCourse, ...overrides.courseOverrides };
+
   return {
-    course: overrides.course ?? defaultCourse,
+    course: finalCourse,
     miles: overrides.miles ?? 15,
     forecast: overrides.forecast === undefined ? defaultForecast : overrides.forecast,
     fit: overrides.fit ?? null,
@@ -78,5 +81,76 @@ describe('sortCourses', () => {
     const near = row({ qualifyingHours: 4, miles: 8 });
     const far = row({ qualifyingHours: 4, miles: 30 });
     expect(sortCourses([far, near], 'hours')[0]).toBe(near);
+  });
+
+  test('sorting by rating returns highest rating first', () => {
+    // Vary miles so distance tiebreak doesn't decide the order
+    const highRated = row({ courseOverrides: { rating: 75 }, miles: 50 });
+    const lowRated = row({ courseOverrides: { rating: 70 }, miles: 5 });
+    expect(sortCourses([lowRated, highRated], 'rating')[0]).toBe(highRated);
+  });
+
+  test('courses with null rating sort last under the rating key', () => {
+    const rated = row({ courseOverrides: { rating: 72 }, miles: 10 });
+    const unrated = row({ courseOverrides: { rating: null }, miles: 20 });
+    expect(sortCourses([unrated, rated], 'rating')[0]).toBe(rated);
+    expect(sortCourses([unrated, rated], 'rating')[1]).toBe(unrated);
+  });
+
+  test('a null forecast is ignored under the rating key', () => {
+    // High-rated course with no forecast should beat low-rated with forecast,
+    // even when distance doesn't favor the high-rated one
+    const noForecastHighRating = row({
+      forecast: null,
+      courseOverrides: { rating: 75 },
+      miles: 50,
+    });
+    const withForecastLowRating = row({
+      courseOverrides: { rating: 70 },
+      miles: 5,
+    });
+    expect(sortCourses([withForecastLowRating, noForecastHighRating], 'rating')[0])
+      .toBe(noForecastHighRating);
+  });
+
+  test('sorting an empty array returns an empty array', () => {
+    expect(sortCourses([], 'distance')).toEqual([]);
+  });
+
+  test('sorting a single row returns a new array with that row', () => {
+    const single = row();
+    const result = sortCourses([single], 'distance');
+    expect(result).toHaveLength(1);
+    expect(result[0]).toBe(single);
+    expect(result).not.toBe([single]); // new array, not same reference
+  });
+
+  test('all rows with null forecast under a weather key still sort properly', () => {
+    const many = row({ forecast: null, qualifyingHours: 7, miles: 10 });
+    const few = row({ forecast: null, qualifyingHours: 3, miles: 20 });
+    // Should sort by qualifying hours (descending), distance breaks ties
+    expect(sortCourses([few, many], 'hours')[0]).toBe(many);
+  });
+
+  test('rows tied on primary key and distance are considered equal', () => {
+    const a = row({ qualifyingHours: 4, miles: 15 });
+    const b = row({ qualifyingHours: 4, miles: 15 });
+    const sorted = sortCourses([b, a], 'hours');
+    // Both should be in the result; order between tied rows is stable (insertion order)
+    expect(sorted).toHaveLength(2);
+    expect(sorted[0]).toBe(b);
+    expect(sorted[1]).toBe(a);
+  });
+
+  test('temperature sorting returns warmest day first', () => {
+    // Vary miles so distance tiebreak doesn't decide the order
+    const warm = row({ courseOverrides: { rating: 70 }, miles: 50 });
+    const cool = row({ courseOverrides: { rating: 70 }, miles: 5 });
+    // Modify the forecast to have different temperatures
+    const warmForecast = { ...warm.forecast!, highF: 75 };
+    const coolForecast = { ...cool.forecast!, highF: 60 };
+    const warmRow = { ...warm, forecast: warmForecast };
+    const coolRow = { ...cool, forecast: coolForecast };
+    expect(sortCourses([coolRow, warmRow], 'temperature')[0]).toBe(warmRow);
   });
 });
