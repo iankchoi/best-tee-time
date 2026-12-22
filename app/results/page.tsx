@@ -23,6 +23,7 @@ function parsePrefs(params: SearchParams): ResultsPrefs {
   const minQuality = Number(first(params.minQuality));
   const minTempF = Number(first(params.minTempF));
   const date = first(params.date);
+  const holes = Number(first(params.holes));
 
   return {
     origin: {
@@ -36,6 +37,12 @@ function parsePrefs(params: SearchParams): ResultsPrefs {
       ? minQuality
       : DEFAULT_PREFS.minQuality) as ResultsPrefs['minQuality'],
     minTempF: Number.isFinite(minTempF) ? minTempF : DEFAULT_PREFS.minTempF,
+    // The wizard's "who" step asks 9 or 18; anything else (missing,
+    // malformed, a stale bookmark) falls back to DEFAULT_PREFS.holes,
+    // the same per-field discipline every other value above follows.
+    // See A4 in the fix-wave report — this is what lets CourseCard
+    // forward the golfer's actual answer to /course/[id].
+    holes: holes === 9 ? 9 : DEFAULT_PREFS.holes,
   };
 }
 

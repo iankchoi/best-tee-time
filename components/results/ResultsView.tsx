@@ -13,6 +13,13 @@ export type ResultsPrefs = {
   date: string;
   minQuality: Quality;
   minTempF: number;
+  /** The holes the wizard's "who" step asked for. Not an editable chip
+   * here (see the module doc below), but carried through so CourseCard
+   * can forward it to /course/[id] — see A4 in the fix-wave report.
+   * Optional because it's purely a pass-through of whatever the wizard
+   * sent; a stale/bookmarked results link without it just means the
+   * course page falls back to its own 18-hole default. */
+  holes?: 9 | 18;
 };
 
 type Props = {
@@ -34,7 +41,13 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'distance', label: 'Distance' },
   { value: 'hours', label: 'Qualifying hours' },
   { value: 'temperature', label: 'Temperature' },
-  { value: 'rating', label: 'Rating' },
+  // 'rating' sorts by the USGA course rating (difficulty, scaled to par
+  // and the tees played), not a Google star rating — descending order
+  // puts the hardest course first. "Rating" alone reads as "best
+  // first", so the control is labelled for what it actually sorts by
+  // rather than re-plumbed to Google stars, which would need place ids
+  // this directory doesn't have yet (see B3 in the fix-wave report).
+  { value: 'rating', label: 'Course rating (difficulty)' },
 ];
 
 type EditingChip = 'where' | 'what' | 'temp' | null;
@@ -303,7 +316,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
             </p>
             <div className="clist">
               {data.rows.map((row) => (
-                <CourseCard key={row.course.id} row={row} weather={data.weather} prefs={prefs} />
+                <CourseCard key={row.course.id} row={row} prefs={prefs} />
               ))}
             </div>
           </>

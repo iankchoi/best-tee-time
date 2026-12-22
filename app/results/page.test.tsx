@@ -54,6 +54,7 @@ function makeRow(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
     forecast,
     fit: { fromHour: 11, toHour: 17, intermittent: false },
     qualifyingHours: 6,
+    status: 'ok',
     ...overrides,
   };
 }
@@ -128,9 +129,26 @@ describe('results screen', () => {
   });
 
   test('beyond the horizon the card reports weather unknown rather than a window', () => {
-    renderResults({ ...FIVE_ROWS, weather: 'beyond-horizon' });
+    // A real beyond-horizon search nulls out every row's own forecast
+    // and status, since the horizon check is pure date math that
+    // applies identically to every course — see search.ts's buildRow.
+    const rows = FIVE_ROWS.rows.map((row) => ({ ...row, forecast: null, fit: null, status: 'beyond-horizon' as const }));
+    renderResults({ ...FIVE_ROWS, rows, weather: 'beyond-horizon' });
     expect(screen.getAllByText(/not yet known/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Fits /)).toBeNull();
+  });
+
+  // Regression (B5): a single course's own forecast fetch can fail
+  // even when the rest of the search succeeds (overall weather 'ok').
+  // The card must read that row's own status, not the aggregate, or it
+  // mislabels a real provider failure as "not yet known" (the wording
+  // reserved for a horizon limit).
+  test('a row whose own forecast failed reports weather unavailable even when the overall search is ok', () => {
+    const [first, ...rest] = FIVE_ROWS.rows;
+    const rows = [{ ...first, forecast: null, fit: null, status: 'unavailable' as const }, ...rest];
+    renderResults({ ...FIVE_ROWS, rows, weather: 'ok' });
+    expect(screen.getAllByText(/weather unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/not yet known/i)).toHaveLength(0);
   });
 
   test('a failed refetch surfaces an error and keeps the old results visible', async () => {

@@ -2,7 +2,6 @@ import { Icon } from '../wizard/icons';
 import type { ScoredCourse } from '../../lib/search/sort';
 import { qualityOf, type Quality } from '../../lib/search/quality';
 import { formatFitWindow } from '../../lib/search/fit-window';
-import type { SearchResponse } from '../../app/api/search/search';
 import type { ResultsPrefs } from './ResultsView';
 
 /** Icon's own name union isn't exported from components/wizard/icons.tsx,
@@ -12,29 +11,31 @@ type ConditionIcon = 'sun' | 'cloud' | 'rain';
 
 type Props = {
   row: ScoredCourse;
-  /** The search's overall weather status — authoritative over whatever
-   * `row.forecast`/`row.fit` happen to hold. In production they agree
-   * (a 'beyond-horizon' search always nulls out every row's forecast),
-   * but this card never has to trust that: it reads `weather` first. */
-  weather: SearchResponse['weather'];
-  /** The day and condition thresholds this search asked for. Carried
-   * into the course link's query string so /course/[id] can compute
-   * "Fits what you asked" against the same day and thresholds this
-   * card is showing, rather than silently substituting today and
-   * generic defaults. Only `date`/`minQuality`/`minTempF` are read —
-   * origin and radius don't affect anything the course page shows. */
-  prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF'>;
+  /** The day, condition and holes this search asked for. Carried into
+   * the course link's query string so /course/[id] can compute "Fits
+   * what you asked" against the same day and thresholds this card is
+   * showing, and build its tee-time grid for the number of holes
+   * actually requested, rather than silently substituting today,
+   * generic defaults and 18 holes (see A4 in the fix-wave report).
+   * Origin and radius don't affect anything the course page shows, so
+   * they aren't carried. */
+  prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF' | 'holes'>;
 };
 
-/** Builds the course link's query string from the search's day and
- * condition thresholds — read back by app/course/[id]/page.tsx the
- * same way app/results/page.tsx reads its own query string, with the
- * same per-field DEFAULT_PREFS fallback discipline on that end. */
+/** Builds the course link's query string from the search's day,
+ * condition thresholds and requested holes — read back by
+ * app/course/[id]/page.tsx the same way app/results/page.tsx reads its
+ * own query string, with the same per-field DEFAULT_PREFS fallback
+ * discipline on that end. `holes` defaults to 18 here (matching
+ * DEFAULT_PREFS.holes) on the rare path where it wasn't carried this
+ * far — the card's own quality/temp fields have the same kind of
+ * fallback already, just applied further upstream. */
 function courseHref(courseId: string, prefs: Props['prefs']): string {
   const params = new URLSearchParams({
     date: prefs.date,
     minQuality: String(prefs.minQuality),
     minTempF: String(prefs.minTempF),
+    holes: String(prefs.holes ?? 18),
   });
   return `/course/${courseId}?${params.toString()}`;
 }
@@ -55,12 +56,25 @@ function formatMiles(miles: number): string {
   return miles < 10 ? miles.toFixed(1) : String(Math.round(miles));
 }
 
-export function CourseCard({ row, weather, prefs }: Props) {
-  const forecast = weather === 'ok' ? row.forecast : null;
+export function CourseCard({ row, prefs }: Props) {
+  // `row.status` is this course's own forecast-fetch outcome, not the
+  // search-wide aggregate — see B5 in the fix-wave report. Trusting the
+  // aggregate instead used to mislabel a row whose own fetch genuinely
+  // failed ('unavailable') as merely "not yet known" (the horizon-limit
+  // wording) whenever other courses in the same search had succeeded.
+  const forecast = row.status === 'ok' ? row.forecast : null;
   const teeSheetOk = row.course.platform !== 'none';
 
-  const weatherUnknownLabel = weather === 'unavailable' ? 'Weather unavailable' : 'Weather not yet known';
-  const fitUnknownLabel = weather === 'unavailable' ? 'Weather unavailable' : 'Not yet known';
+  const weatherUnknownLabel = row.status === 'unavailable' ? 'Weather unavailable' : 'Weather not yet known';
+  const fitUnknownLabel = row.status === 'unavailable' ? 'Weather unavailable' : 'Not yet known';
+
+  // A course can be warm overall and still fail the search's own
+  // temperature floor — the filter marks it rather than hiding it (see
+  // B2 / the spec's "a course whose high is 61° but which is 49° at
+  // 8am should not vanish from a 55° search"). `cold` only describes
+  // the whole-day high; a per-slot version of the same idea lives in
+  // CourseView/teeTimes for the hour-by-hour grid.
+  const cold = forecast !== null && forecast.highF < prefs.minTempF;
 
   return (
     <article className="ccard">
@@ -71,11 +85,12 @@ export function CourseCard({ row, weather, prefs }: Props) {
         <span className="cmi">{formatMiles(row.miles)} mi</span>
       </div>
       <div className="ctags">
-        <span className={`tag${forecast ? ' ok' : ''}`}>
+        <span className={`tag${forecast && !cold ? ' ok' : ''}`}>
           {forecast ? (
             <>
               <Icon name={CONDITION_ICON[representativeQuality(forecast)]} size={15} />
               {Math.round(forecast.highF)}°
+              {cold && ` · under ${prefs.minTempF}°`}
             </>
           ) : (
             weatherUnknownLabel
