@@ -1,0 +1,783 @@
+<title>Where to play — tee time finder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="font.css">
+<style>
+  :root {
+    --paper: #EDEFEC;
+    --surface: #F7F8F6;
+    --raised: #E3E7E2;
+    --ink: #1A1E1C;
+    --ink-2: #4B5450;
+    --ink-3: #5D6661;
+    --line: #D4D8D3;
+    --line-2: #BCC3BC;
+    --mark: #8A5A16;
+    --mark-wash: #EFE4D2;
+    --clear: #BE8428;
+    --cloud: #7E8A8C;
+    --rain: #44667E;
+    --h3: #3C7850;
+    --h2: #6F8F52;
+    --h1: #A39A62;
+    --h0: #7E94A0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #121513;
+      --surface: #1A1F1C;
+      --raised: #232a26;
+      --ink: #E6EAE6;
+      --ink-2: #A6B0AB;
+      --ink-3: #8F9A94;
+      --line: #2A312D;
+      --line-2: #3B443E;
+      --mark: #D29A49;
+      --mark-wash: #2B2316;
+      --clear: #D7A14C;
+      --cloud: #879395;
+      --rain: #5E8CA8;
+      --h3: #4C8E63;
+      --h2: #7D9B5E;
+      --h1: #A99F6C;
+      --h0: #6E858F;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #121513;
+    --surface: #1A1F1C;
+    --raised: #232a26;
+    --ink: #E6EAE6;
+    --ink-2: #A6B0AB;
+    --ink-3: #78837D;
+    --line: #2A312D;
+    --line-2: #3B443E;
+    --mark: #D29A49;
+    --mark-wash: #2B2316;
+    --clear: #D7A14C;
+    --cloud: #879395;
+    --rain: #5E8CA8;
+    --h3: #4C8E63;
+    --h2: #7D9B5E;
+    --h1: #A99F6C;
+    --h0: #6E858F;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Figtree", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- worktop frame ---------- */
+  .ts-worktop {
+    display: grid;
+    isolation: isolate;
+    --space: clamp(.875rem, 2.45vw, 2.5rem);
+    padding: var(--space) clamp(.75rem, 50% - 34rem, var(--space));
+    gap: 1.15rem var(--space);
+    align-items: start;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      "title scope"
+      "tools tools"
+      "work  work"
+      "actions actions";
+  }
+  .ts-worktop > * { margin: 0; min-inline-size: 0; max-inline-size: 100%; }
+  .ts-worktop :where(label, button, input, select, textarea) {
+    min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box;
+  }
+  .sheet, .notes, .reading { max-inline-size: 100%; }
+  /* times, temperatures and distances must never break mid-value */
+  .slotbtn, .dtemp, .dist, .val, .unit, .picked .pt { overflow-wrap: normal; white-space: nowrap; }
+  .ts-worktop > .title {
+    grid-area: title;
+    font-weight: 560;
+    line-height: 1.18;
+    text-wrap: balance;
+    font-size: clamp(1.25rem, 1rem + .65vw, 1.8rem);
+    align-self: center;
+  }
+  .ts-worktop > .scope {
+    grid-area: scope;
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: .35rem 1.1rem; justify-content: end;
+    font-size: .9rem; color: var(--ink-2);
+  }
+  .ts-worktop > .tools { grid-area: tools; font-weight: 480; }
+  .ts-worktop > .work { grid-area: work; }
+  .ts-worktop > .actions {
+    grid-area: actions;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem;
+  }
+  @media (max-width: 810px) {
+    .ts-worktop {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(5, auto);
+      grid-template-areas: "title" "scope" "work" "tools" "actions";
+    }
+    .ts-worktop > .scope { justify-content: start; }
+  }
+
+  .scope b { font-weight: 560; color: var(--ink); }
+
+  /* ---------- tools ---------- */
+  .toolrow { display: flex; flex-wrap: wrap; gap: .5rem .85rem; align-items: center; }
+  .field {
+    display: inline-flex; align-items: baseline; gap: .4rem;
+    border: 1.5px solid var(--line-2); border-radius: .45rem;
+    padding: .38rem .6rem; background: var(--surface);
+    font-size: .925rem;
+  }
+  .field > span { color: var(--ink-3); }
+  .field > select, .field > input {
+    font: inherit; font-weight: 560; color: var(--ink);
+    border: 0; background: none; padding: 0; margin: 0;
+    max-inline-size: 100%;
+  }
+  .field:focus-within { border-color: var(--mark); }
+  @media (pointer: coarse) {
+    .field { min-block-size: 2.75rem; padding-inline: .75rem; align-items: center; }
+    .toolrow { gap: .6rem .7rem; }
+  }
+  .excluded { font-size: .9rem; color: var(--ink-2); margin-top: .55rem; }
+  .excluded b { font-weight: 560; color: var(--ink); }
+
+  /* ---------- table ---------- */
+  .sheet {
+    background: var(--surface);
+    border: 1.5px solid var(--line-2);
+    border-radius: .6rem;
+    overflow: hidden;
+  }
+  .sheetscroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 880px; }
+  caption { text-align: left; padding: .85rem 1rem .1rem; font-size: .9rem; color: var(--ink-2); }
+  th, td { text-align: left; }
+  thead th {
+    padding: .7rem 1rem;
+    border-bottom: 1.5px solid var(--line-2);
+    font-weight: 560; font-size: .925rem; color: var(--ink-2);
+    white-space: nowrap;
+  }
+  thead th.d { border-left: 1px solid var(--line); }
+  /* keep the course name beside its day cells while the days scroll */
+  thead th:first-child, tbody tr.course > td:first-child {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+  }
+  tbody tr.course.open > td:first-child { background: var(--raised); }
+  /* narrow screens get one day at a time, so every day stays reachable */
+  .dayswitch { display: none; gap: .4rem; flex-wrap: wrap; padding: .75rem 1rem 0; }
+  .dayswitch button {
+    font: inherit; font-size: .92rem; font-weight: 480;
+    background: none; border: 1.5px solid var(--line-2); border-radius: .4rem;
+    padding: .45rem .7rem; min-block-size: 2.75rem; color: var(--ink-2); cursor: pointer;
+  }
+  .dayswitch button[aria-pressed="true"] {
+    border-color: var(--mark); color: var(--mark); background: var(--mark-wash); font-weight: 560;
+  }
+  .dayswitch button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  @media (max-width: 560px) {
+    .dayswitch { display: flex; }
+    /* cap against the viewport so a large default type size cannot force overflow */
+    #grid { min-width: 0; }
+    #grid thead th.cn { min-width: min(7.5rem, 38vw); }
+    #grid thead th.r { width: min(3.5rem, 16vw); }
+    #grid thead th, #grid tbody tr.course > td { padding-inline: .6rem; }
+    #grid thead th { white-space: normal; }
+    .ihead h2 { font-size: .98rem; }
+    .field > select { min-block-size: 2.5rem; }
+    .dayswitch { padding-inline: .6rem; }
+    thead th.d, tbody tr.course > td.d { display: none; }
+    #grid[data-only="0"] th.d0, #grid[data-only="0"] td.d0,
+    #grid[data-only="1"] th.d1, #grid[data-only="1"] td.d1,
+    #grid[data-only="2"] th.d2, #grid[data-only="2"] td.d2,
+    #grid[data-only="3"] th.d3, #grid[data-only="3"] td.d3 { display: table-cell; }
+    .cname { font-size: .9rem; }
+    /* narrow screens keep time, temp, rain and holes; wind and finish drop */
+    .slots :is(th, td):nth-child(4), .slots :is(th, td):nth-child(5),
+    .slots :is(th, td):nth-child(6) { display: none; }
+    .field { min-block-size: 2.75rem; align-items: center; }
+  }
+  thead th .dd { color: var(--ink-3); font-weight: 480; }
+  thead th.r { text-align: right; width: 6.5rem; }
+  thead th.cn { min-width: 16rem; }
+
+  tbody tr.course > td { border-bottom: 1px solid var(--line); padding: .6rem 1rem; vertical-align: middle; }
+  tbody tr.course.open > td { background: var(--raised); border-bottom-color: var(--line-2); }
+  tbody tr.course td.d { border-left: 1px solid var(--line); padding: .5rem .55rem; }
+  tbody tr.course td.r { text-align: right; }
+
+  .cname { font-weight: 560; font-size: .97rem; line-height: 1.3; }
+  .cwhere { font-size: .875rem; color: var(--ink-3); margin-top: .1rem; }
+  .played {
+    display: inline-block; vertical-align: -1px; margin-left: .35rem;
+    width: 13px; height: 13px; color: var(--mark);
+  }
+  .nolive { font-size: .875rem; color: var(--ink-3); }
+  .dist { font-weight: 560; font-size: .95rem; }
+  .dist span { font-weight: 480; color: var(--ink-3); font-size: .85rem; }
+
+  /* day cell button */
+  .daybtn {
+    display: block; width: 100%; text-align: left;
+    background: none; border: 1.5px solid transparent; border-radius: .4rem;
+    padding: .35rem .45rem; font: inherit; color: inherit; cursor: pointer;
+  }
+  .daybtn:hover { background: var(--paper); }
+  .daybtn:focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+  .daybtn[aria-pressed="true"] { border-color: var(--mark); background: var(--mark-wash); }
+  .daybtn[disabled] { cursor: default; opacity: .5; }
+  .daybtn[disabled]:hover { background: none; }
+
+  .dtop { display: flex; align-items: center; gap: .4rem; }
+  .dtemp { font-weight: 560; font-size: .95rem; }
+  .dwin { font-size: .85rem; color: var(--ink-2); margin-top: .2rem; line-height: 1.3; }
+  .hours { display: flex; gap: 1.5px; height: 6px; margin-top: .3rem; }
+  .hours i { flex: 1; border-radius: 1px; }
+  .q3 { background: var(--h3); } .q2 { background: var(--h2); }
+  .q1 { background: var(--h1); } .q0 { background: var(--h0); }
+  .ico { flex: none; display: block; }
+
+  /* ---------- inline inspector ---------- */
+  tr.detail > td { padding: 0; background: var(--raised); border-bottom: 1.5px solid var(--line-2); }
+  .inspector { padding: 1rem 1rem 1.15rem; display: grid; gap: .9rem; }
+  .ihead { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; align-items: baseline; }
+  .ihead h2 { font-size: 1.05rem; font-weight: 560; margin: 0; }
+  .ifacts { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font-size: .9rem; color: var(--ink-2); }
+  .ifacts b { font-weight: 560; color: var(--ink); }
+
+  .slots { min-width: 0; width: 100%; }
+  .slots thead th { padding: .5rem .7rem; font-size: .9rem; border-bottom: 1px solid var(--line-2); }
+  .slots td { padding: .42rem .7rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .slots tr:last-child td { border-bottom: 0; }
+  .slotbtn {
+    display: block; width: 100%; text-align: left; background: none;
+    border: 1.5px solid transparent; border-radius: .35rem; padding: .22rem .4rem;
+    font: inherit; color: inherit; cursor: pointer; font-weight: 560;
+  }
+  .slotbtn:hover { background: var(--paper); }
+  .slotbtn:focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+  tr.chosen td { background: var(--mark-wash); }
+  tr.chosen .slotbtn { border-color: var(--mark); }
+  .val { font-weight: 560; font-size: .93rem; }
+  .unit { font-weight: 480; color: var(--ink-3); font-size: .85rem; }
+  .skycell { display: inline-flex; align-items: center; gap: .4rem; font-size: .92rem; }
+  .holecell { display: inline-flex; align-items: center; gap: .45rem; font-size: .92rem; }
+  .holebar { width: 40px; height: 5px; border-radius: 1px; background: var(--line); overflow: hidden; flex: none; }
+  .holebar i { display: block; height: 100%; background: var(--h3); }
+  .holecell.part .holebar i { background: var(--h1); }
+  .holecell.part { color: var(--ink-2); }
+  .tally { margin: 0; font-size: .9rem; color: var(--ink-2); max-width: 62ch; line-height: 1.5; }
+  .tally b { font-weight: 560; color: var(--ink); }
+  .slots tr.miss td { opacity: .42; }
+  .slots tr.miss .holebar i { background: var(--h0); }
+  .slots tr.chosen.miss td { opacity: 1; }
+
+  .picked {
+    display: grid; gap: .3rem;
+    border: 1.5px solid var(--mark); border-radius: .5rem;
+    padding: .7rem .85rem; background: var(--mark-wash);
+  }
+  .picked .pt { font-weight: 560; font-size: 1.15rem; }
+  .picked .pw { font-size: .9rem; color: var(--ink-2); line-height: 1.45; }
+
+  .emptyslots { padding: 1rem .4rem 1.1rem; display: grid; gap: .45rem; max-width: 52ch; }
+  .emptyslots strong { font-weight: 560; }
+  .emptyslots p { margin: 0; font-size: .92rem; color: var(--ink-2); line-height: 1.5; }
+
+  .markbtn {
+    font: inherit; font-size: .9rem; font-weight: 480; color: var(--ink-2);
+    background: none; border: 1.5px solid var(--line-2); border-radius: .4rem;
+    padding: .3rem .6rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: .4rem;
+  }
+  .markbtn:hover { border-color: var(--mark); color: var(--ink); }
+  .markbtn:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  .markbtn[aria-pressed="true"] { border-color: var(--mark); color: var(--mark); background: var(--mark-wash); }
+  .markbtn .ico { color: currentColor; }
+
+  /* ---------- actions ---------- */
+  .ts-button {
+    --ts-fill: var(--mark); --ts-label: var(--paper);
+    display: inline-block; align-content: center; position: relative; isolation: isolate;
+    min-inline-size: 2.75rem; min-block-size: 2.75rem; padding: .5em 1em;
+    appearance: none; border: 0; border-radius: .45em;
+    color: var(--ts-fill); background: transparent; text-decoration: none;
+    font: inherit; font-size: 1rem; font-weight: 590; line-height: 1.28;
+    text-align: center; cursor: pointer; touch-action: manipulation;
+  }
+  .ts-button::before {
+    content: ""; position: absolute; pointer-events: none; z-index: -1; inset: 0;
+    box-shadow: inset 0 0 0 1.5px currentColor; border-radius: inherit;
+  }
+  .ts-button::after {
+    content: ""; position: absolute; pointer-events: none; z-index: -1; inset: 0;
+    background: currentColor; opacity: 0; border-radius: inherit;
+  }
+  .ts-button:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; }
+  .ts-button:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: .55; }
+  @media (hover: hover) and (pointer: fine) {
+    .ts-button:not(:disabled):hover::before { box-shadow: inset 0 0 0 2.5px currentColor; }
+  }
+  .ts-button:not(:disabled):active::after { opacity: .13; }
+  .linkish {
+    font: inherit; font-size: .95rem; color: var(--ink-2); background: none; border: 0;
+    padding: .4rem 0; cursor: pointer; text-decoration: underline;
+    text-underline-offset: 3px; text-decoration-thickness: 1px;
+  }
+  .linkish:hover { color: var(--mark); }
+  .linkish:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  .actionnote { font-size: .9rem; color: var(--ink-3); }
+
+  /* ---------- reading / notes ---------- */
+  .reading { max-width: 66ch; display: grid; gap: .7rem; padding: 0 0 .4rem; }
+  .reading p { margin: 0; color: var(--ink-2); font-size: .95rem; line-height: 1.55; }
+  .reading p b { font-weight: 560; color: var(--ink); }
+  .notes {
+    margin-top: 1.6rem; padding: 1rem 1.1rem; border-radius: .6rem;
+    background: var(--surface); border: 1.5px solid var(--line);
+    display: grid; gap: .6rem; max-width: 78ch;
+  }
+  .notes h2 { font-size: 1rem; font-weight: 560; margin: 0; }
+  .notes p { margin: 0; font-size: .93rem; color: var(--ink-2); line-height: 1.55; }
+  .notes p b { font-weight: 560; color: var(--ink); }
+
+  .key { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center;
+         padding: .7rem 1rem; border-top: 1px solid var(--line); font-size: .88rem; color: var(--ink-2); }
+  .key span { display: inline-flex; align-items: center; gap: .4rem; }
+  .key i { width: 18px; height: 6px; border-radius: 1px; display: block; }
+
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .daybtn, .slotbtn, .markbtn, .ts-button::before, .ts-button::after {
+      transition: background-color .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease;
+    }
+  }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-clear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.3v1.7M8 13v1.7M1.3 8h1.7M13 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></g></symbol>
+  <symbol id="s-part" viewBox="0 0 16 16"><circle cx="5.7" cy="5.4" r="2.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M5.7 .8v1.3M1 5.4h1.3M2.4 2.1l.9.9M9 2.1l-.9.9"/></g><path d="M6.1 13.7a2.7 2.7 0 0 1 0-5.4 3.6 3.6 0 0 1 6.8.7 2.4 2.4 0 0 1-.5 4.7z" fill="currentColor" opacity=".5"/></symbol>
+  <symbol id="s-cloud" viewBox="0 0 16 16"><path d="M4.4 13.3a3.2 3.2 0 0 1 .2-6.4 4.3 4.3 0 0 1 8.1.8 2.8 2.8 0 0 1-.5 5.6z" fill="currentColor"/></symbol>
+  <symbol id="s-rain" viewBox="0 0 16 16"><path d="M4.4 10.5a3 3 0 0 1 .2-6 4 4 0 0 1 7.6.7 2.6 2.6 0 0 1-.5 5.3z" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M5.3 12.3l-.7 2.1M8.2 12.3l-.7 2.1M11.1 12.3l-.7 2.1"/></g></symbol>
+  <symbol id="s-flag" viewBox="0 0 16 16"><path d="M4 15V1.6l8.4 3.1L4 7.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+</svg>
+
+<section class="ts-worktop">
+
+  <h1 class="title ts-title">Where to play, Thursday to Sunday</h1>
+
+  <div class="scope">
+    <span>From <b>Concord</b></span>
+    <span><b>40 mi</b> radius</span>
+    <span><b>61</b> of 151 public courses in range</span>
+  </div>
+
+  <div class="tools">
+    <div class="toolrow">
+      <label class="field"><span>Want</span>
+        <select id="fWant">
+          <option selected>Dry and mostly sunny</option>
+          <option>Dry, cloud is fine</option>
+          <option>Anything playable</option>
+        </select>
+      </label>
+      <label class="field"><span>Warmer than</span>
+        <select id="fTemp"><option selected>55°</option><option>60°</option><option>65°</option><option>No limit</option></select>
+      </label>
+      <label class="field"><span>Days</span>
+        <select id="fDays"><option selected>Thu to Sun</option><option>Weekend only</option></select>
+      </label>
+      <label class="field"><span>Players</span>
+        <select id="fPlayers"><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+      </label>
+      <label class="field"><span>Holes</span>
+        <select id="fHoles"><option selected>18</option><option>9</option></select>
+      </label>
+      <label class="field"><span>Sort by</span>
+        <select id="fSort">
+          <option value="dist" selected>Distance</option>
+          <option value="stretch">Length of best stretch</option>
+          <option value="warm">Warmest</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+    </div>
+    <p class="excluded">Showing <b>7</b> courses. <b>54</b> left out: 41 stayed under 55°, 13 had rain across every hour you could tee off.</p>
+  </div>
+
+  <div class="work">
+
+    <div class="reading">
+      <p>A day is not one condition. Red Tail is wet until mid-afternoon on Friday and then clears, so the bars below give each day its shape, hour by hour from 7am to 7pm. The line under the bars names the best stretch.</p>
+    </div>
+
+    <div class="sheet" style="margin-top:.85rem">
+      <div class="dayswitch" id="daySwitch" role="group" aria-label="Day to show">
+        <button type="button" data-day="0">Thu 15</button>
+        <button type="button" data-day="1">Fri 16</button>
+        <button type="button" data-day="2" aria-pressed="true">Sat 17</button>
+        <button type="button" data-day="3">Sun 18</button>
+      </div>
+      <div class="sheetscroll">
+        <table id="grid" data-only="2">
+          <caption>Pick a course and a day. Tee times open underneath it.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="cn">Course</th>
+              <th scope="col" class="r">Distance</th>
+              <th scope="col" class="d d0">Thu <span class="dd">Apr 15</span></th>
+              <th scope="col" class="d d1">Fri <span class="dd">Apr 16</span></th>
+              <th scope="col" class="d d2">Sat <span class="dd">Apr 17</span></th>
+              <th scope="col" class="d d3">Sun <span class="dd">Apr 18</span></th>
+            </tr>
+          </thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+      <div class="key">
+        <span><i class="q3"></i> Ideal</span>
+        <span><i class="q2"></i> Good</span>
+        <span><i class="q1"></i> Marginal</span>
+        <span><i class="q0"></i> Wet or cold</span>
+        <span>Each bar is one hour, 7am to 7pm</span>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h2>Four calls to check</h2>
+      <p><b>Filters mark tee times, they do not hide courses.</b> Shaker Hills on Saturday is 49&deg; at 8am and 61&deg; by 3pm. Asking for 55&deg; dims the cold starts rather than dropping the course, so you can still see the warm afternoon and still book a cold morning on purpose. Change <i>Warmer than</i> and watch the rows shift.</p>
+      <p><b>Sorting by conditions counts hours, it does not average them.</b> <i>Length of best stretch</i> ranks a course by how many ideal or good hours its best day holds. Averaging a day would let a washed-out morning cancel a perfect afternoon, which is the exact flattening the hour bars exist to prevent.</p>
+      <p><b>Courses without a tee sheet still appear.</b> Butter Brook and Wachusett book through systems there is no connection to, so their days read &ldquo;no tee sheet&rdquo; and cannot be opened. They keep their full forecast, because dropping them would hide where the dry golf actually is.</p>
+      <p><b>Played before is yours to set.</b> Nothing is marked until you mark it, from inside the course. The flag then shows beside the name. No course is moved up the list for it.</p>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="ts-button" id="book" disabled>Open booking page</button>
+    <button class="linkish" id="clear" hidden>Clear selection</button>
+    <span class="actionnote" id="actionNote">Choose a tee time first.</span>
+  </div>
+
+</section>
+
+<script>
+  const SKY = { clear: 's-clear', part: 's-part', cloud: 's-cloud', rain: 's-rain' };
+  const SKY_INK = { clear: 'var(--clear)', part: 'var(--clear)', cloud: 'var(--cloud)', rain: 'var(--rain)' };
+  const SKY_WORD = { 3: 'Clear', 2: 'Partly cloudy', 1: 'Overcast', 0: 'Showers' };
+  const SKY_KEY = { 3: 'clear', 2: 'part', 1: 'cloud', 0: 'rain' };
+  const QWORD = ['wet or cold', 'marginal', 'good', 'ideal'];
+
+  function svg(kind, px, ink) {
+    return '<svg class="ico" width="' + px + '" height="' + px + '" viewBox="0 0 16 16" style="color:' +
+      (ink || SKY_INK[kind]) + '" aria-hidden="true"><use href="#' + (SKY[kind] || kind) + '"></use></svg>';
+  }
+
+  // q: one value per hour 7am..6pm. 3 ideal, 2 good, 1 marginal, 0 wet or cold
+  const COURSES = [
+    { id:'stow', name:'Stow Acres Country Club, North', town:'Stow', mi:14, live:true, played:false, days:[
+      { hi:58, sky:'cloud', win:'Cloudy all day',        q:[0,1,1,1,1,2,2,2,1,1,1,1] },
+      { hi:55, sky:'rain',  win:'Rain from 1pm',         q:[1,2,2,2,1,0,0,0,0,0,0,0] },
+      { hi:64, sky:'clear', win:'Best 11am to 6pm',      q:[1,1,2,2,3,3,3,3,3,3,2,2] },
+      { hi:61, sky:'part',  win:'Best 10am to 2pm',      q:[1,2,2,3,3,3,2,2,1,1,1,1] } ] },
+
+    { id:'butter', name:'Butter Brook Golf Club', town:'Westford', mi:16, live:false, played:true, days:[
+      { hi:57, sky:'part',  win:'Best 11am to 4pm',      q:[1,1,2,2,2,3,3,2,2,1,1,1] },
+      { hi:56, sky:'cloud', win:'Dry, overcast',         q:[1,1,2,2,2,2,2,1,1,1,1,1] },
+      { hi:63, sky:'clear', win:'Clear all day',         q:[2,2,3,3,3,3,3,3,3,3,2,2] },
+      { hi:60, sky:'part',  win:'Best 9am to 1pm',       q:[2,3,3,3,3,2,2,1,1,1,1,1] } ] },
+
+    { id:'redtail', name:'Red Tail Golf Club', town:'Devens', mi:19, live:true, played:false, days:[
+      { hi:56, sky:'rain',  win:'Showers midday',        q:[1,1,0,0,0,1,1,2,2,1,1,1] },
+      { hi:54, sky:'rain',  win:'Wet until 3pm',         q:[0,0,0,0,0,0,1,2,2,2,1,1] },
+      { hi:62, sky:'clear', win:'Best noon to 6pm',      q:[1,1,2,2,2,3,3,3,3,3,3,2] },
+      { hi:59, sky:'cloud', win:'Cloudy and dry',        q:[1,2,2,2,2,2,2,2,1,1,1,1] } ] },
+
+    { id:'shaker', name:'Shaker Hills Country Club', town:'Harvard', mi:21, live:true, played:true, days:[
+      { hi:55, sky:'cloud', win:'Cool, overcast',        q:[0,1,1,1,1,1,2,2,1,1,1,1] },
+      { hi:53, sky:'rain',  win:'Rain most of the day',  q:[0,0,0,0,0,0,0,1,1,1,0,0] },
+      { hi:61, sky:'part',  win:'Best 1pm to 6pm',       q:[1,1,1,2,2,2,3,3,3,3,2,2] },
+      { hi:58, sky:'part',  win:'Best 10am to 3pm',      q:[1,2,2,3,3,3,2,2,1,1,1,1] } ] },
+
+    { id:'wachusett', name:'Wachusett Country Club', town:'West Boylston', mi:27, live:false, played:false, days:[
+      { hi:54, sky:'rain',  win:'Showers until 2pm',     q:[0,0,0,0,1,1,2,2,2,1,1,1] },
+      { hi:52, sky:'rain',  win:'Wet and cold',          q:[0,0,0,0,0,0,0,0,1,1,0,0] },
+      { hi:60, sky:'clear', win:'Best 11am to 5pm',      q:[1,1,2,3,3,3,3,3,3,2,2,1] },
+      { hi:57, sky:'cloud', win:'Dry, grey',             q:[1,1,2,2,2,2,2,2,1,1,1,1] } ] },
+
+    { id:'george', name:'George Wright Golf Course', town:'Hyde Park', mi:23, live:true, played:false, days:[
+      { hi:60, sky:'part',  win:'Best 10am to 5pm',      q:[1,2,2,3,3,3,3,3,2,2,1,1] },
+      { hi:58, sky:'cloud', win:'Dry, overcast',         q:[1,2,2,2,2,2,2,2,1,1,1,1] },
+      { hi:66, sky:'clear', win:'Clear all day',         q:[2,3,3,3,3,3,3,3,3,3,3,2] },
+      { hi:63, sky:'part',  win:'Best 9am to 2pm',       q:[2,3,3,3,3,3,2,2,1,1,1,1] } ] },
+
+    { id:'pinehills', name:'Pinehills Golf Club, Nicklaus Course', town:'Plymouth', mi:38, live:true, played:false, days:[
+      { hi:57, sky:'cloud', win:'Coastal cloud',         q:[1,1,1,2,2,2,2,2,1,1,1,1] },
+      { hi:56, sky:'part',  win:'Best 11am to 3pm',      q:[1,1,2,2,3,3,2,2,1,1,1,1] },
+      { hi:61, sky:'part',  win:'Best noon to 5pm',      q:[1,1,2,2,3,3,3,3,2,2,2,1] },
+      { hi:59, sky:'clear', win:'Best 10am to 6pm',      q:[1,2,3,3,3,3,3,3,3,3,2,2] } ] }
+  ];
+
+  const DAY_LABEL = ['Thursday 15 April', 'Friday 16 April', 'Saturday 17 April', 'Sunday 18 April'];
+  const TWILIGHT = 19 * 60 + 52;
+  const PACE18 = 255;
+  const PER_HOLE = PACE18 / 18;
+
+  let open = null;      // {course, day}
+  let chosen = null;    // {course, day, slot}
+  let lastDayBtn = null;
+
+  function clock(m) {
+    let h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0');
+    const ap = h >= 12 ? 'pm' : 'am';
+    if (h > 12) h -= 12;
+    return h + ':' + mm + ap;
+  }
+
+  // rain, cloud and wind read off the hour's condition, steady for a given course and time
+  const RAIN = { 3: 0, 2: 10, 1: 25, 0: 75 };
+  const CLOUD = { 3: 12, 2: 45, 1: 82, 0: 96 };
+
+  function slotsFor(c, di) {
+    const d = c.days[di], out = [];
+    const seed = c.id.charCodeAt(0) + di * 7;
+    for (let t = 7 * 60 + 40; t <= 17 * 60 + 40; t += 20) {
+      const hi = Math.min(11, Math.max(0, Math.floor(t / 60) - 7));
+      const q = d.q[hi];
+      const jitter = ((seed + t / 20) % 5) - 2;
+      const holes = Math.min(18, Math.floor((TWILIGHT - t) / PER_HOLE));
+      const temp = d.hi - Math.round(Math.abs(t - 870) / 60 * 2.4);
+      const finish = Math.round(t + holes * PER_HOLE);
+      const rain = Math.max(0, Math.min(95, RAIN[q] + jitter * 2));
+      const cloud = Math.max(2, Math.min(100, CLOUD[q] + jitter * 3));
+      const wind = 6 + ((seed + t / 20) % 9) + (q === 0 ? 4 : 0);
+      out.push({ t, q, holes, temp, finish, rain, cloud, wind });
+    }
+    return out;
+  }
+
+  // what the controls currently ask for
+  function wants() {
+    const tv = document.getElementById('fTemp').value;
+    const wv = document.getElementById('fWant').value;
+    return {
+      minTemp: tv === 'No limit' ? -99 : parseInt(tv, 10),
+      minQ: wv === 'Dry and mostly sunny' ? 2 : wv === 'Dry, cloud is fine' ? 1 : 0,
+      minHoles: document.getElementById('fHoles').value === '9' ? 9 : 18
+    };
+  }
+  const matches = (s, w) => s.temp >= w.minTemp && s.q >= w.minQ && s.holes >= w.minHoles;
+
+  /* ---------- grid ---------- */
+  function cell(c, di) {
+    const d = c.days[di];
+    const bars = d.q.map(v => '<i class="q' + v + '"></i>').join('');
+    const label = c.name + ', ' + DAY_LABEL[di] + ': high ' + d.hi + ' degrees, ' + d.win +
+      (c.live ? '. Opens tee times.' : '. No tee sheet.');
+    if (!c.live) {
+      return '<td class="d d' + di + '"><div class="daybtn" aria-disabled="true" style="opacity:.55">' +
+        '<div class="dtop">' + svg(d.sky, 15) + '<span class="dtemp">' + d.hi + '°</span></div>' +
+        '<div class="hours" role="img" aria-label="' + label + '">' + bars + '</div>' +
+        '<div class="dwin">' + d.win + '</div>' +
+        '<div class="nolive">No tee sheet</div></div></td>';
+    }
+    const isOpen = open && open.c === c.id && open.d === di;
+    return '<td class="d d' + di + '"><button class="daybtn" type="button" aria-pressed="' + (isOpen ? 'true' : 'false') +
+      '" data-c="' + c.id + '" data-d="' + di + '" aria-label="' + label + '">' +
+      '<div class="dtop">' + svg(d.sky, 15) + '<span class="dtemp">' + d.hi + '°</span></div>' +
+      '<div class="hours">' + bars + '</div>' +
+      '<div class="dwin">' + d.win + '</div></button></td>';
+  }
+
+  // "best stretch" counts ideal and good hours rather than averaging the day,
+  // so a washed-out morning cannot cancel a perfect afternoon
+  function stretch(c) {
+    return Math.max.apply(null, c.days.map(d => d.q.filter(v => v >= 2).length));
+  }
+  function warmest(c) { return Math.max.apply(null, c.days.map(d => d.hi)); }
+
+  function sorted() {
+    const how = document.getElementById('fSort').value;
+    const list = COURSES.slice();
+    if (how === 'dist') list.sort((a, b) => a.mi - b.mi);
+    else if (how === 'stretch') list.sort((a, b) => stretch(b) - stretch(a) || a.mi - b.mi);
+    else if (how === 'warm') list.sort((a, b) => warmest(b) - warmest(a) || a.mi - b.mi);
+    else list.sort((a, b) => a.name.localeCompare(b.name));
+    return list;
+  }
+
+  function render() {
+    const body = document.getElementById('gridBody');
+    let html = '';
+    sorted().forEach(c => {
+      const isOpen = open && open.c === c.id;
+      html += '<tr class="course' + (isOpen ? ' open' : '') + '">' +
+        '<td><div class="cname">' + c.name +
+          (c.played ? svg('s-flag', 13, 'var(--mark)').replace('class="ico"', 'class="ico played"') : '') +
+        '</div><div class="cwhere">' + c.town + (c.live ? '' : ' · books on their own site') + '</div></td>' +
+        '<td class="r"><span class="dist">' + c.mi + ' <span>mi</span></span></td>' +
+        c.days.map((_, di) => cell(c, di)).join('') +
+      '</tr>';
+      if (isOpen) html += '<tr class="detail"><td colspan="6">' + inspector(c, open.d) + '</td></tr>';
+    });
+    body.innerHTML = html;
+
+    body.querySelectorAll('.daybtn[data-c]').forEach(b => {
+      b.addEventListener('click', () => {
+        const same = open && open.c === b.dataset.c && open.d === +b.dataset.d;
+        lastDayBtn = { c: b.dataset.c, d: b.dataset.d };
+        open = same ? null : { c: b.dataset.c, d: +b.dataset.d };
+        if (same) chosen = null;
+        render();
+        const back = document.querySelector('.daybtn[data-c="' + lastDayBtn.c + '"][data-d="' + lastDayBtn.d + '"]');
+        if (back) back.focus();
+      });
+    });
+
+    body.querySelectorAll('.slotbtn').forEach(b => {
+      b.addEventListener('click', () => {
+        chosen = { c: b.dataset.c, d: +b.dataset.d, t: +b.dataset.t };
+        render();
+        const back = document.querySelector('.slotbtn[data-t="' + b.dataset.t + '"]');
+        if (back) back.focus();
+      });
+    });
+
+    const mark = body.querySelector('#markBtn');
+    if (mark) mark.addEventListener('click', () => {
+      const c = COURSES.find(x => x.id === mark.dataset.c);
+      c.played = !c.played;
+      render();
+      const back = document.querySelector('#markBtn');
+      if (back) back.focus();
+    });
+
+    syncActions();
+  }
+
+  function inspector(c, di) {
+    const d = c.days[di];
+    const head =
+      '<div class="ihead"><h2>' + c.name + ' &mdash; ' + DAY_LABEL[di] + '</h2></div>' +
+      '<div class="ifacts">' +
+        '<span>High <b>' + d.hi + '°</b></span>' +
+        '<span>Sunset <b>7:22pm</b></span>' +
+        '<span>Light holds to <b>7:52pm</b></span>' +
+        '<span>Round of 18 takes <b>4h 15m</b></span>' +
+        '<span>Group of <b>4</b></span>' +
+      '</div>';
+
+    const markRow =
+      '<div><button class="markbtn" type="button" id="markBtn" data-c="' + c.id + '" aria-pressed="' +
+      (c.played ? 'true' : 'false') + '">' + svg('s-flag', 13, 'currentColor') +
+      (c.played ? 'Played here before' : 'Mark as played before') + '</button></div>';
+
+    if (!c.live) {
+      return '<div class="inspector">' + head +
+        '<div class="emptyslots"><strong>No tee sheet for this course.</strong>' +
+        '<p>' + c.name + ' books through a system there is no connection to, so the open times are not readable here. The forecast above is the real one.</p></div>' +
+        markRow + '</div>';
+    }
+
+    const slots = slotsFor(c, di);
+    const w = wants();
+    const ok = slots.filter(s => matches(s, w));
+    const pick = chosen && chosen.c === c.id && chosen.d === di
+      ? slots.find(s => s.t === chosen.t) : null;
+
+    let rows = slots.map(s => {
+      const isChosen = pick && pick.t === s.t;
+      const part = s.holes < 18;
+      const bar = Math.round(s.holes / 18 * 100);
+      const miss = !matches(s, w);
+      return '<tr class="' + (isChosen ? 'chosen ' : '') + (miss ? 'miss' : '') + '">' +
+        '<td><button class="slotbtn" type="button" data-c="' + c.id + '" data-d="' + di + '" data-t="' + s.t + '">' + clock(s.t) + '</button></td>' +
+        '<td><span class="val">' + s.temp + '</span><span class="unit">°F</span></td>' +
+        '<td><span class="val">' + s.rain + '</span><span class="unit">%</span></td>' +
+        '<td><span class="skycell">' + svg(SKY_KEY[s.q], 14) + '<span><span class="val">' + s.cloud + '</span><span class="unit">%</span></span></span></td>' +
+        '<td><span class="val">' + s.wind + '</span><span class="unit">mph</span></td>' +
+        '<td><span class="val">' + clock(s.finish) + '</span></td>' +
+        '<td><span class="holecell' + (part ? ' part' : '') + '"><span class="holebar"><i style="width:' + bar + '%"></i></span>' +
+            '<span class="val">' + s.holes + '</span></span></td>' +
+      '</tr>';
+    }).join('');
+
+    const picked = pick
+      ? '<div class="picked"><div class="pt">' + clock(pick.t) + ', ' + DAY_LABEL[di] + '</div>' +
+        '<div class="pw">' + pick.temp + '°F, ' + pick.rain + '% rain, ' + pick.cloud + '% cloud, wind ' + pick.wind + 'mph. ' +
+        (pick.holes >= 18 ? 'All 18 in by ' + clock(pick.finish) + '.' : pick.holes + ' holes before the light goes at 7:52pm.') +
+        ' Booking opens on their site; nothing is reserved from here.</div></div>'
+      : '';
+
+    const tally = '<p class="tally"><b>' + ok.length + '</b> of ' + slots.length +
+      ' tee times match what you asked for. The rest stay listed and dimmed, so you can see what you are turning down.</p>';
+
+    return '<div class="inspector">' + head + picked + tally +
+      '<div style="overflow-x:auto"><table class="slots"><thead><tr>' +
+      '<th scope="col" style="width:6rem">Tee time</th>' +
+      '<th scope="col" style="width:5rem">Temp</th>' +
+      '<th scope="col" style="width:5rem">Rain</th>' +
+      '<th scope="col" style="width:6.5rem">Cloud</th>' +
+      '<th scope="col" style="width:5.5rem">Wind</th>' +
+      '<th scope="col" style="width:6rem">Finishes</th>' +
+      '<th scope="col" style="width:7rem">Holes</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      markRow + '</div>';
+  }
+
+  function syncActions() {
+    const btn = document.getElementById('book');
+    const clr = document.getElementById('clear');
+    const note = document.getElementById('actionNote');
+    if (!chosen) {
+      btn.disabled = true; btn.textContent = 'Open booking page';
+      clr.hidden = true; note.textContent = 'Choose a tee time first.';
+      return;
+    }
+    const c = COURSES.find(x => x.id === chosen.c);
+    btn.disabled = false;
+    btn.textContent = 'Open booking page for ' + clock(chosen.t);
+    clr.hidden = false;
+    note.textContent = c.name + ', ' + DAY_LABEL[chosen.d] + '. Opens their site in a new tab.';
+  }
+
+  document.getElementById('clear').addEventListener('click', () => {
+    chosen = null; render();
+    const b = document.getElementById('book'); if (b) b.focus();
+  });
+  document.getElementById('book').addEventListener('click', e => e.preventDefault());
+
+  // changing any control re-reads it, so the effect shows at once
+  ['fWant', 'fTemp', 'fHoles', 'fSort'].forEach(id =>
+    document.getElementById(id).addEventListener('change', () => { chosen = null; render(); }));
+
+  // narrow screens show one day; the switch keeps every day reachable
+  document.getElementById('daySwitch').addEventListener('click', e => {
+    const b = e.target.closest('button[data-day]');
+    if (!b) return;
+    document.querySelectorAll('#daySwitch button').forEach(x =>
+      x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('grid').dataset.only = b.dataset.day;
+    if (open && open.d !== +b.dataset.day) { open = null; chosen = null; render(); }
+  });
+
+  if (!document.documentElement.lang) document.documentElement.lang = 'en';
+
+  open = { c: 'stow', d: 2 };
+  render();
+</script>

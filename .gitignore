@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# local database
+*.db
+*.sqlite
+*.sqlite3
+
+# secrets — Google Places key lives here
+.env
+.env.*
+!.env.example
+
+# third-party skills: regenerable from skills-lock.json, so the lock is
+# tracked and the payloads are not
+.agents/skills/
+.claude/skills/
+
+# taste-skill render output (screenshots, reports)
+.taste-skill/
+
+# os / editor
+.DS_Store
+*.log

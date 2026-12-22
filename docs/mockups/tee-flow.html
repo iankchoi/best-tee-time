@@ -1,0 +1,893 @@
+<title>Tee time finder — three screens</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="font.css">
+<style>
+  :root {
+    --ground: #F7F4EC;
+    --card: #FFFFFF;
+    --ink: #14201C;
+    --ink-2: #4A5A54;
+    --ink-3: #5F6B66;
+    --line: #E2DED3;
+    --line-2: #CBC6B8;
+    --locked: #EDE9DE;
+    --brand: #0C6E5C;
+    --brand-dark: #07503F;
+    --brand-wash: #DDEFE9;
+    --on-brand: #FFFFFF;
+    --red: #C0203C;
+    --red-dark: #8E162C;
+    --red-wash: #FBE4E8;
+    --on-red: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #101714;
+      --card: #18211D;
+      --ink: #E9EFEB;
+      --ink-2: #A4B2AC;
+      --ink-3: #8A9892;
+      --line: #273029;
+      --line-2: #39443D;
+      --locked: #202A25;
+      --brand: #2FA98D;
+      --brand-dark: #16705C;
+      --brand-wash: #12302A;
+      --on-brand: #101714;
+      --red: #F07389;
+      --red-dark: #A8394F;
+      --red-wash: #30191E;
+      --on-red: #101714;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #101714; --card: #18211D; --ink: #E9EFEB; --ink-2: #A4B2AC;
+    --ink-3: #8A9892; --line: #273029; --line-2: #39443D; --locked: #202A25;
+    --brand: #2FA98D; --brand-dark: #16705C; --brand-wash: #12302A; --on-brand: #101714;
+    --red: #F07389; --red-dark: #A8394F; --red-wash: #30191E; --on-red: #101714;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Figtree", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* the flow screens stay a single narrow column; home goes wide for two */
+  .shell { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  #sSetup, #sResults { max-width: 36rem; margin: 0 auto; }
+
+  /* course page: what the course is on the left, what you do about it on the right */
+  .course-grid {
+    display: grid; gap: 1.1rem 1.5rem; align-items: start;
+    grid-template-columns: 26rem minmax(0, 1fr);
+  }
+  .cleft { display: grid; gap: .5rem; position: sticky; top: 1rem; }
+  .cright > :first-child { margin-top: 0; }
+  @media (max-width: 880px) {
+    .course-grid { grid-template-columns: minmax(0, 1fr); }
+    .cleft { position: static; }
+  }
+
+  .home-grid {
+    display: grid; gap: 1.1rem 1.5rem; align-items: start;
+    grid-template-columns: 23rem minmax(0, 1fr);
+  }
+  .hleft { display: grid; gap: .8rem; position: sticky; top: 1rem; }
+  .hleft .cta { margin-top: 0; }
+  @media (max-width: 860px) {
+    .home-grid { grid-template-columns: minmax(0, 1fr); }
+    .hleft { position: static; order: 2; }
+    .hright { order: 1; }
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.4rem; }
+  .back {
+    flex: none; width: 44px; height: 44px; border-radius: 12px;
+    border: 2px solid var(--line-2); background: var(--card); color: var(--ink-2);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .back:hover { border-color: var(--brand); color: var(--brand); }
+  .back:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .bar { flex: 1; height: 16px; border-radius: 999px; background: var(--locked); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+  .barnum { font-size: .85rem; font-weight: 700; color: var(--ink-3); flex: none; }
+
+  h1 {
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2rem);
+    font-weight: 800; letter-spacing: -.02em; line-height: 1.15;
+    margin: 0 0 .4rem; text-wrap: balance;
+  }
+  .sub { margin: 0 0 1.5rem; color: var(--ink-2); font-size: 1rem; font-weight: 500; }
+  h2 { font-size: 1.15rem; font-weight: 800; margin: 1.4rem 0 .7rem; letter-spacing: -.01em; }
+
+  /* ---------- chunky option ---------- */
+  .opts { display: grid; gap: .7rem; }
+  .opts.two { grid-template-columns: 1fr 1fr; }
+  .opts.three { grid-template-columns: repeat(3, 1fr); }
+  .opt {
+    font: inherit; text-align: left; cursor: pointer;
+    background: var(--card); color: var(--ink);
+    border: 2px solid var(--line-2); border-bottom-width: 4px;
+    border-radius: 16px; padding: .85rem 1rem; min-height: 60px;
+    display: flex; align-items: center; gap: .8rem; font-weight: 700;
+  }
+  .opt .lead { flex: none; width: 34px; height: 34px; display: grid; place-items: center; color: var(--ink-3); }
+  .opt .txt { display: grid; gap: .1rem; min-width: 0; }
+  .opt .txt small { font-weight: 600; font-size: .85rem; color: var(--ink-3); }
+  .opt:hover { background: var(--brand-wash); }
+  .opt[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-wash); color: var(--brand); }
+  .opt[aria-pressed="true"] .lead, .opt[aria-pressed="true"] small { color: var(--brand); }
+  .opt:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .opt.center { justify-content: center; text-align: center; }
+
+  /* ---------- buttons ---------- */
+  .cta {
+    font: inherit; font-weight: 800; font-size: 1.05rem;
+    width: 100%; min-height: 56px; border: 0; border-radius: 16px;
+    background: var(--brand); color: var(--on-brand); cursor: pointer;
+    box-shadow: 0 4px 0 var(--brand-dark); margin-top: 1.6rem;
+  }
+  .cta:active { transform: translateY(4px); box-shadow: none; }
+  .cta:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .cta[disabled] { background: var(--locked); color: var(--ink-3); box-shadow: 0 4px 0 var(--line-2); cursor: not-allowed; }
+  .cta[disabled]:active { transform: none; box-shadow: 0 4px 0 var(--line-2); }
+  .ghost {
+    font: inherit; font-weight: 700; font-size: .95rem; color: var(--ink-2);
+    background: none; border: 0; cursor: pointer; padding: .8rem; width: 100%; margin-top: .3rem;
+  }
+  .ghost:hover { color: var(--brand); }
+  .ghost:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 10px; }
+
+  /* ---------- location / range ---------- */
+  .locbox {
+    border: 2px solid var(--line-2); border-bottom-width: 4px; border-radius: 16px;
+    background: var(--card); padding: 1rem; display: grid; gap: .8rem;
+  }
+  .locfound { display: flex; align-items: center; gap: .7rem; font-weight: 700; }
+  .locfound .pin { color: var(--red); flex: none; }
+  .locfound small { display: block; font-weight: 600; font-size: .85rem; color: var(--ink-3); }
+  .textin {
+    font: inherit; font-weight: 700; width: 100%; min-height: 52px;
+    border: 2px solid var(--line-2); border-radius: 14px; padding: .6rem .9rem;
+    background: var(--ground); color: var(--ink);
+  }
+  .textin:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+  .rangewrap { display: grid; gap: .6rem; }
+  /* capped against the viewport so a large default type size cannot push the page wide */
+  .rangeval { font-size: min(2.6rem, 14vw); font-weight: 800; letter-spacing: -.03em; color: var(--brand); line-height: 1; }
+  .rangeval span { font-size: min(1rem, 5vw); font-weight: 700; color: var(--ink-3); letter-spacing: 0; }
+  input[type=range] { width: 100%; accent-color: var(--brand); height: 44px; }
+  input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 8px; }
+  .rangeends { display: flex; justify-content: space-between; font-size: .85rem; font-weight: 600; color: var(--ink-3); }
+
+  /* ---------- adjust panel on results ---------- */
+  .adjust {
+    background: var(--card); border: 2px solid var(--line-2); border-bottom-width: 4px;
+    border-radius: 18px; padding: .85rem; margin-bottom: 1.1rem;
+  }
+  .adjlabel { font-size: .82rem; font-weight: 800; color: var(--ink-3); margin: 0 0 .55rem .15rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .chip {
+    font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+    background: var(--ground); color: var(--ink); border: 2px solid var(--line-2);
+    border-radius: 999px; padding: .4rem .8rem; min-height: 40px;
+    display: inline-flex; align-items: center; gap: .4rem;
+    max-width: 100%; text-align: left;
+  }
+  .chip .ci { flex: none; }
+  .topbar > div { min-width: 0; }
+  @media (max-width: 380px) {
+    .shell { padding-inline: .6rem; }
+    .adjust { padding: .6rem; }
+    .chip { padding: .4rem .6rem; font-size: .85rem; }
+  }
+  .chip:hover { border-color: var(--brand); }
+  .chip[aria-expanded="true"] { border-color: var(--brand); background: var(--brand-wash); color: var(--brand); }
+  .chip:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .chip .ci { color: var(--ink-3); }
+  .chip[aria-expanded="true"] .ci { color: var(--brand); }
+  .editor { margin-top: .9rem; padding-top: .9rem; border-top: 2px solid var(--line); display: grid; gap: .7rem; }
+  .editor .opt { min-height: 52px; padding: .6rem .8rem; border-bottom-width: 3px; }
+  .editor h3 { margin: 0; font-size: .95rem; font-weight: 800; color: var(--ink-2); }
+
+  /* ---------- results ---------- */
+  .count { margin: 0 0 1rem; font-weight: 600; color: var(--ink-2); font-size: .95rem; }
+  .count b { color: var(--ink); font-weight: 800; }
+  .clist { display: grid; gap: .75rem; }
+  .ccard {
+    font: inherit; text-align: left; cursor: pointer; width: 100%;
+    background: var(--card); border: 2px solid var(--line-2); border-bottom-width: 4px;
+    border-radius: 18px; padding: 1rem; display: grid; gap: .6rem; color: var(--ink);
+  }
+  .ccard:hover { border-color: var(--brand); }
+  .ccard:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .crow1 { display: flex; align-items: flex-start; gap: .7rem; }
+  .cnm { font-weight: 800; font-size: 1.12rem; line-height: 1.25; flex: 1; min-width: 0; letter-spacing: -.01em; }
+  .cmi { font-weight: 800; color: var(--ink-2); font-size: .95rem; flex: none; white-space: nowrap; }
+  .ctags { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tag {
+    font-size: .85rem; font-weight: 700; padding: .25rem .6rem; border-radius: 999px;
+    background: var(--locked); color: var(--ink-2); display: inline-flex; align-items: center; gap: .3rem;
+  }
+  .tag.ok { background: var(--brand-wash); color: var(--brand); }
+  .tag.none { background: none; border: 2px dashed var(--line-2); color: var(--ink-3); }
+  .flagmark { color: var(--red); }
+  .empty { text-align: center; padding: 2rem 1rem; color: var(--ink-2); font-weight: 600; }
+
+  /* ---------- course ---------- */
+  .hero { border-radius: 18px; overflow: hidden; border: 2px solid var(--line-2); background: var(--card); }
+  .hero svg { display: block; width: 100%; height: auto; }
+  .holder { padding: .5rem .8rem; font-size: .8rem; font-weight: 700; color: var(--ink-3); border-top: 2px solid var(--line); }
+  /* the photograph leads; the two schematics sit under it as a pair */
+  .gallery { display: grid; gap: .6rem; }
+  .gallery .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  @media (max-width: 480px) { .gallery .pair { grid-template-columns: 1fr; } }
+  .gallery .holder { font-size: .76rem; }
+
+  .ratingrow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: .9rem 0 .2rem; }
+  .stars { display: inline-flex; align-items: center; gap: .3rem; font-weight: 800; font-size: 1.05rem; }
+  .stars .s { color: var(--accent, #D4761F); letter-spacing: -.05em; }
+  .ratingrow .who { font-size: .85rem; font-weight: 600; color: var(--ink-3); }
+  .linkish {
+    font: inherit; font-size: .9rem; font-weight: 700; color: var(--brand);
+    background: none; border: 0; padding: .3rem 0; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .linkish:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+
+  .numbers { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
+  .numbers .n {
+    background: var(--locked); border-radius: 10px; padding: .35rem .65rem;
+    font-size: .88rem; font-weight: 700; color: var(--ink-2);
+  }
+  .numbers .n b { color: var(--ink); font-weight: 800; }
+  .sample { margin: .5rem 0 0; font-size: .78rem; font-weight: 600; color: var(--ink-3); }
+
+  .sunnote {
+    border: 2px solid var(--red); border-bottom-width: 4px; border-radius: 16px;
+    background: var(--red-wash); padding: .8rem .9rem; margin: 1.1rem 0 0;
+    display: grid; gap: .2rem;
+  }
+  .sunnote b { color: var(--red); font-weight: 800; font-size: .98rem; }
+  .sunnote p { margin: 0; font-size: .92rem; font-weight: 500; color: var(--ink); }
+
+  .calrow { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+  .calrow .linkbtn { flex: 1; min-width: min(9rem, 100%); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .6rem; }
+  .fact { background: var(--card); border: 2px solid var(--line-2); border-radius: 14px; padding: .6rem .7rem; display: grid; gap: .1rem; }
+  .fact b { font-size: 1.15rem; font-weight: 800; letter-spacing: -.01em; }
+  .fact small { font-size: .78rem; font-weight: 700; color: var(--ink-3); }
+
+  .slotgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; }
+  .slot {
+    font: inherit; cursor: pointer; text-align: center; color: var(--ink);
+    background: var(--card); border: 2px solid var(--line-2); border-bottom-width: 4px;
+    border-radius: 14px; padding: .65rem .4rem; display: grid; gap: .15rem; min-height: 76px;
+    position: relative;
+  }
+  .slot b { font-size: 1.05rem; font-weight: 800; }
+  .slot small { font-size: .8rem; font-weight: 700; color: var(--ink-3); }
+  .slot:hover { background: var(--brand-wash); }
+  .slot[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-wash); color: var(--brand); }
+  .slot[aria-pressed="true"] small { color: var(--brand); }
+  .slot:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .slot.dim { opacity: .52; }
+  .slot .pick {
+    position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+    background: var(--red); color: var(--on-red); font-size: .68rem; font-weight: 800;
+    padding: .1rem .45rem; border-radius: 999px; letter-spacing: .02em; white-space: nowrap;
+  }
+  .nosheet { border: 2px dashed var(--line-2); border-radius: 16px; padding: 1.1rem; display: grid; gap: .5rem; text-align: center; color: var(--ink-2); }
+  .nosheet b { color: var(--ink); font-weight: 800; }
+  .nosheet p { margin: 0; font-size: .92rem; font-weight: 500; }
+  /* in flow, not pinned: four buttons pinned to the bottom edge cover the times above them */
+  .stick { background: var(--ground); padding: .9rem 0 .2rem; margin-top: 1.2rem; border-top: 2px solid var(--line); }
+  .stick .cta { margin-top: 0; }
+
+  /* ---------- home ---------- */
+  .hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+  .hhead h1 { margin: 0; }
+  .alert {
+    border: 2px solid var(--red); border-bottom-width: 4px; border-radius: 18px;
+    background: var(--red-wash); padding: .9rem 1rem; margin-bottom: 1rem;
+    display: grid; gap: .25rem;
+  }
+  .alert b { font-weight: 800; color: var(--red); font-size: 1rem; }
+  .alert p { margin: 0; font-size: .93rem; font-weight: 500; color: var(--ink); }
+
+  .round {
+    background: var(--card); border: 2px solid var(--line-2); border-bottom-width: 4px;
+    border-radius: 18px; padding: .8rem .9rem; display: grid; gap: .4rem; margin-bottom: .65rem;
+    scroll-margin-top: 1rem;
+  }
+  .rbottom { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; }
+  .rbottom .rfacts { flex: 1; min-width: 0; }
+  .round.lit { border-color: var(--brand); background: var(--brand-wash); }
+  .rwhen { font-size: .88rem; font-weight: 800; color: var(--brand); letter-spacing: .01em; }
+  .round.lit .rwhen { color: var(--brand); }
+  .rname { font-size: 1.12rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+  .rfacts { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .linkbtn {
+    font: inherit; font-size: .95rem; font-weight: 800; cursor: pointer;
+    background: none; color: var(--brand); border: 2px solid var(--brand);
+    border-radius: 12px; padding: .5rem .9rem; min-height: 44px;
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  }
+  .linkbtn:hover { background: var(--brand); color: var(--on-brand); }
+  .linkbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .cal { background: var(--card); border: 2px solid var(--line-2); border-bottom-width: 4px; border-radius: 18px; padding: .9rem; }
+  .calhead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .7rem; }
+  .calhead strong { font-size: 1rem; font-weight: 800; }
+  .calnav { display: flex; gap: .35rem; }
+  .calnav button {
+    width: 40px; height: 40px; border-radius: 11px; cursor: pointer;
+    border: 2px solid var(--line-2); background: var(--ground); color: var(--ink-2);
+    display: grid; place-items: center;
+  }
+  .calnav button:hover { border-color: var(--brand); color: var(--brand); }
+  .calnav button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .25rem; }
+  .cdow { text-align: center; font-size: .72rem; font-weight: 800; color: var(--ink-3); padding: .2rem 0 .3rem; }
+  .cday {
+    aspect-ratio: 1; min-width: 0; border-radius: 11px; border: 2px solid transparent;
+    background: none; font: inherit; font-size: .85rem; font-weight: 700; color: var(--ink-2);
+    display: grid; place-items: center; gap: 0; position: relative; padding: 0;
+  }
+  .cday.pad { visibility: hidden; }
+  .cday.today { border-color: var(--line-2); color: var(--ink); }
+  .cday.has { background: var(--brand-wash); color: var(--brand); font-weight: 800; cursor: pointer; }
+  .cday.has:hover { border-color: var(--brand); }
+  .cday.has:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  /* corner badge keeps every day number on the same baseline across the grid */
+  .cday .dot { position: absolute; top: 4px; right: 5px; color: var(--red); line-height: 0; }
+  .callegend { margin: .7rem 0 0; font-size: .82rem; font-weight: 600; color: var(--ink-3); display: flex; align-items: center; gap: .4rem; }
+
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .opt, .ccard, .slot, .cta, .back, .chip { transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .06s ease, box-shadow .06s ease; }
+    .bar i { transition: width .3s cubic-bezier(.4,0,.2,1); }
+  }
+  @media (max-width: 420px) { .opts.three { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><g stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M19.2 4.8l-1.9 1.9M6.7 17.3l-1.9 1.9"/></g></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.6 19.5a4.6 4.6 0 0 1 .3-9.2 6.3 6.3 0 0 1 11.9 1.2 4 4 0 0 1-.8 8z" fill="currentColor"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M6.6 15.4a4.4 4.4 0 0 1 .3-8.8 6 6 0 0 1 11.3 1.1 3.8 3.8 0 0 1-.7 7.7z" fill="currentColor"/><g stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M8 18l-1 3.2M12.4 18l-1 3.2M16.8 18l-1 3.2"/></g></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 22V2.4l12.6 4.7L6 11.7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 10h18M8 2.6v4M16 2.6v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6" fill="currentColor"/><path d="M2.6 20.5a6.4 6.4 0 0 1 12.8 0z" fill="currentColor"/><circle cx="17.4" cy="9" r="2.8" fill="currentColor" opacity=".55"/><path d="M14.6 20.5a5 5 0 0 1 8.8-3.2v3.2z" fill="currentColor" opacity=".55"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 13.6V5a2 2 0 1 0-4 0v8.6a4.5 4.5 0 1 0 4 0z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="17.6" r="2.2" fill="currentColor"/></symbol>
+  <symbol id="i-holes" viewBox="0 0 24 24"><ellipse cx="12" cy="17" rx="7.5" ry="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 14V3.6l6 2.3-6 2.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="shell">
+
+  <section id="sHome">
+    <div class="hhead">
+      <h1>Your rounds</h1>
+    </div>
+    <div class="home-grid">
+      <div class="hleft">
+        <div class="cal">
+          <div class="calhead">
+            <strong id="calTitle">April 2027</strong>
+            <div class="calnav">
+              <button type="button" id="calPrev" aria-label="Previous month"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button>
+              <button type="button" id="calNext" aria-label="Next month"><svg width="20" height="20" aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>
+            </div>
+          </div>
+          <div class="calgrid" id="calGrid"></div>
+          <p class="callegend"><span class="flagmark" style="line-height:0">&#9873;</span> a round you have booked</p>
+        </div>
+        <button class="cta" id="goFind">Find a tee time</button>
+      </div>
+      <div class="hright">
+        <div id="hAlert"></div>
+        <div id="hRounds"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sSetup" hidden>
+    <div class="topbar">
+      <button class="back" type="button" id="stepBack" aria-label="Previous step"><svg width="22" height="22" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div class="bar"><i id="bar" style="width:25%"></i></div>
+      <span class="barnum" id="barnum">1/4</span>
+    </div>
+    <div id="stepBody"></div>
+    <button class="cta" id="stepNext">Continue</button>
+    <button class="ghost" id="skipAll" hidden>Skip, use what I had last time</button>
+  </section>
+
+  <section id="sResults" hidden>
+    <div class="topbar">
+      <button class="back" type="button" id="toSetup" aria-label="Back to preferences"><svg width="22" height="22" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div style="flex:1"><h1 style="font-size:1.3rem;margin:0">Courses that fit</h1></div>
+    </div>
+    <div class="adjust">
+      <p class="adjlabel">What you asked for &mdash; tap to change</p>
+      <div class="chips" id="chips"></div>
+      <div class="editor" id="editor" hidden></div>
+    </div>
+    <p class="count" id="rCount"></p>
+    <div class="clist" id="rList"></div>
+  </section>
+
+  <section id="sCourse" hidden>
+    <div class="topbar">
+      <button class="back" type="button" id="toResults" aria-label="Back to results"><svg width="22" height="22" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div style="flex:1"><h1 style="font-size:1.3rem;margin:0" id="cTitle"></h1></div>
+    </div>
+    <div id="cBody"></div>
+  </section>
+
+</div>
+
+<script>
+  const COURSES = [
+    { id:'stow', name:'Stow Acres Country Club, North', town:'Stow', mi:14, live:true, played:false,
+      hi:64, sky:'sun', q:[1,1,2,2,3,3,3,3,3,3,2,2] },
+    { id:'butter', name:'Butter Brook Golf Club', town:'Westford', mi:16, live:false, played:true,
+      hi:63, sky:'sun', q:[2,2,3,3,3,3,3,3,3,3,2,2] },
+    { id:'redtail', name:'Red Tail Golf Club', town:'Devens', mi:19, live:true, played:false,
+      hi:62, sky:'sun', q:[1,1,2,2,2,3,3,3,3,3,3,2] },
+    { id:'shaker', name:'Shaker Hills Country Club', town:'Harvard', mi:21, live:true, played:true,
+      hi:58, sky:'cloud', q:[1,1,1,2,2,2,3,3,3,3,2,2] },
+    { id:'george', name:'George Wright Golf Course', town:'Hyde Park', mi:23, live:true, played:false,
+      hi:66, sky:'sun', q:[2,3,3,3,3,3,3,3,3,3,3,2] },
+    { id:'wachusett', name:'Wachusett Country Club', town:'West Boylston', mi:27, live:false, played:false,
+      hi:60, sky:'sun', q:[1,1,2,3,3,3,3,3,3,2,2,1] },
+    { id:'pinehills', name:'Pinehills Golf Club, Nicklaus Course', town:'Plymouth', mi:38, live:true, played:false,
+      hi:54, sky:'cloud', q:[1,2,3,3,3,3,3,3,3,3,2,2] },
+    { id:'crumpin', name:'Crumpin-Fox Club', town:'Bernardston', mi:62, live:true, played:false,
+      hi:57, sky:'cloud', q:[0,1,1,2,2,2,2,2,1,1,1,1] }
+  ];
+
+  const prefs = { loc:'Concord, MA', located:false, miles:25, days:['sat'], want:2, temp:55, players:4, holes:18 };
+
+  const DAYS = [
+    { id:'thu', label:'Thu', date:'Apr 15' }, { id:'fri', label:'Fri', date:'Apr 16' },
+    { id:'sat', label:'Sat', date:'Apr 17' }, { id:'sun', label:'Sun', date:'Apr 18' }
+  ];
+  const WANT = [
+    { v:2, n:'sun',   t:'Sunny and dry',     s:'Clear or close to it' },
+    { v:1, n:'cloud', t:'Dry is enough',     s:'Cloud does not bother me' },
+    { v:0, n:'rain',  t:'Anything playable', s:'I will take what I get' }
+  ];
+  const ico = (n, s) => '<svg width="' + s + '" height="' + s + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+
+  // q[0] is the 7am hour, q[11] the 6pm hour
+  const hourName = h => h === 12 ? 'noon' : h < 12 ? h + 'am' : (h - 12) + 'pm';
+
+  // the longest unbroken run of hours meeting what was asked for — when you could play,
+  // not merely how many hours happen to qualify somewhere in the day
+  function bestRun(c) {
+    let bi = -1, bl = 0, i = 0;
+    while (i < c.q.length) {
+      if (c.q[i] >= prefs.want) {
+        let j = i; while (j + 1 < c.q.length && c.q[j + 1] >= prefs.want) j++;
+        if (j - i + 1 > bl) { bl = j - i + 1; bi = i; }
+        i = j + 1;
+      } else i++;
+    }
+    if (bl === 0) return null;
+    const total = c.q.filter(v => v >= prefs.want).length;
+    return { from: 7 + bi, to: 7 + bi + bl, len: bl, broken: total > bl };
+  }
+  // "Fits", not the weather word — the icon beside the temperature already reports conditions,
+  // and naming the asked-for condition here would claim it about a course that merely qualifies
+  function runLabel(c) {
+    const r = bestRun(c);
+    if (!r) return 'Never quite what you asked for';
+    return 'Fits ' + hourName(r.from) + ' to ' + hourName(r.to) + (r.broken ? ', then on and off' : '');
+  }
+
+  /* ---------------- wizard ---------------- */
+  let step = 0;
+  const STEPS = ['where', 'when', 'what', 'who'];
+
+  function drawStep() {
+    const body = document.getElementById('stepBody');
+    document.getElementById('bar').style.width = ((step + 1) / 4 * 100) + '%';
+    document.getElementById('barnum').textContent = (step + 1) + '/4';
+    document.getElementById('stepBack').setAttribute('aria-label', step === 0 ? 'Back to your rounds' : 'Previous step');
+    document.getElementById('stepNext').textContent = step === 3 ? 'Find me a course' : 'Continue';
+    document.getElementById('skipAll').hidden = step !== 0;
+
+    if (STEPS[step] === 'where') {
+      body.innerHTML =
+        '<h1>Where are you starting from?</h1>' +
+        '<p class="sub">Everything else is measured from here.</p>' +
+        '<div class="locbox">' +
+          (prefs.located
+            ? '<div class="locfound"><span class="pin">' + ico('pin', 26) + '</span><span>' + prefs.loc +
+              '<small>From your browser location</small></span></div>'
+            : '<button class="opt center" type="button" id="useLoc">' + ico('pin', 22) + 'Use my location</button>' +
+              '<label class="vh" for="locIn">Or type a town</label>' +
+              '<input class="textin" id="locIn" placeholder="Or type a town" value="' + prefs.loc + '">') +
+        '</div>' +
+        '<h2>How far would you drive?</h2>' + rangeHTML('w');
+      wireRange('w');
+      const ul = document.getElementById('useLoc');
+      if (ul) ul.addEventListener('click', () => { prefs.located = true; drawStep(); });
+      const li = document.getElementById('locIn');
+      if (li) li.addEventListener('input', () => { prefs.loc = li.value; });
+    }
+
+    if (STEPS[step] === 'when') {
+      body.innerHTML =
+        '<h1>Which days could you play?</h1>' +
+        '<p class="sub">Pick as many as you like. More days, more chances at good weather.</p>' +
+        '<div class="opts two">' + dayOpts() + '</div>';
+      wireDays(body);
+    }
+
+    if (STEPS[step] === 'what') {
+      body.innerHTML =
+        '<h1>What do you want to play in?</h1>' +
+        '<p class="sub">This marks tee times rather than hiding courses.</p>' +
+        '<div class="opts">' + wantOpts() + '</div>' +
+        '<h2>Warmer than</h2><div class="opts three">' + tempOpts() + '</div>';
+      wireWant(body);
+    }
+
+    if (STEPS[step] === 'who') {
+      body.innerHTML =
+        '<h1>Who is playing?</h1>' +
+        '<p class="sub">Courses hold different numbers of spots, so this changes what is open.</p>' +
+        '<div class="opts two">' + playerOpts() + '</div>' +
+        '<h2>How many holes?</h2><div class="opts two">' + holeOpts() + '</div>';
+      wireWho(body);
+    }
+  }
+
+  /* --- option builders, shared by the wizard and the results editor --- */
+  // the slider appears in the wizard and again in the results editor, so ids are scoped
+  const rangeHTML = p =>
+    '<div class="rangewrap"><div class="rangeval" id="' + p + 'Val">' + prefs.miles + ' <span>miles</span></div>' +
+    '<input type="range" id="' + p + 'Range" min="5" max="75" step="5" value="' + prefs.miles + '" aria-label="Travel distance in miles">' +
+    '<div class="rangeends"><span>5 mi</span><span>75 mi</span></div></div>';
+  const dayOpts = () => DAYS.map(d =>
+    '<button class="opt" type="button" data-day="' + d.id + '" aria-pressed="' + (prefs.days.includes(d.id)) + '">' +
+    '<span class="lead">' + ico('cal', 22) + '</span><span class="txt">' + d.label + '<small>' + d.date + '</small></span></button>').join('');
+  const wantOpts = () => WANT.map(w =>
+    '<button class="opt" type="button" data-want="' + w.v + '" aria-pressed="' + (prefs.want === w.v) + '">' +
+    '<span class="lead">' + ico(w.n, 24) + '</span><span class="txt">' + w.t + '<small>' + w.s + '</small></span></button>').join('');
+  const tempOpts = () => [45, 55, 65].map(t =>
+    '<button class="opt center" type="button" data-temp="' + t + '" aria-pressed="' + (prefs.temp === t) + '">' + t + '&deg;</button>').join('');
+  const playerOpts = () => [1, 2, 3, 4].map(n =>
+    '<button class="opt" type="button" data-pl="' + n + '" aria-pressed="' + (prefs.players === n) + '">' +
+    '<span class="lead">' + ico('people', 24) + '</span><span class="txt">' + n + (n === 1 ? ' player' : ' players') + '</span></button>').join('');
+  const holeOpts = () => [18, 9].map(h =>
+    '<button class="opt center" type="button" data-h="' + h + '" aria-pressed="' + (prefs.holes === h) + '">' + h + ' holes</button>').join('');
+
+  function wireRange(p) {
+    const r = document.getElementById(p + 'Range');
+    if (!r) return;
+    r.addEventListener('input', () => {
+      prefs.miles = +r.value;
+      document.getElementById(p + 'Val').innerHTML = prefs.miles + ' <span>miles</span>';
+      if (!document.getElementById('sResults').hidden) { paintResults(); drawChips(); }
+    });
+  }
+  const rewire = (root, sel, fn) => root.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => { fn(b); after(root); }));
+  function after(root) {
+    const inEditor = root.id === 'editor';
+    if (inEditor) { drawEditor(openEdit); paintResults(); } else drawStep();
+  }
+  const wireDays = r => rewire(r, '[data-day]', b => {
+    const id = b.dataset.day;
+    if (prefs.days.includes(id)) { if (prefs.days.length > 1) prefs.days = prefs.days.filter(x => x !== id); }
+    else prefs.days.push(id);
+  });
+  const wireWant = r => { rewire(r, '[data-want]', b => prefs.want = +b.dataset.want); rewire(r, '[data-temp]', b => prefs.temp = +b.dataset.temp); };
+  const wireWho = r => { rewire(r, '[data-pl]', b => prefs.players = +b.dataset.pl); rewire(r, '[data-h]', b => prefs.holes = +b.dataset.h); };
+
+  document.getElementById('stepNext').addEventListener('click', () => {
+    if (step < 3) { step++; drawStep(); } else showResults();
+  });
+  document.getElementById('stepBack').addEventListener('click', () => {
+    if (step > 0) { step--; drawStep(); } else swap('sHome');
+  });
+  document.getElementById('skipAll').addEventListener('click', showResults);
+
+  /* ---------------- results ---------------- */
+  let openEdit = null;
+
+  const dayWord = () => prefs.days.length === 1
+    ? DAYS.find(d => d.id === prefs.days[0]).label
+    : prefs.days.length + ' days';
+
+  function drawChips() {
+    const C = [
+      { k:'where', i:'pin',   t:prefs.loc.split(',')[0] + ' · ' + prefs.miles + ' mi' },
+      { k:'when',  i:'cal',   t:dayWord() },
+      { k:'what',  i:WANT.find(w => w.v === prefs.want).n, t:WANT.find(w => w.v === prefs.want).t },
+      { k:'temp',  i:'temp',  t:prefs.temp + '°+' },
+      { k:'who',   i:'people', t:prefs.players + (prefs.players === 1 ? ' player' : ' players') },
+      { k:'holes', i:'holes', t:prefs.holes + ' holes' }
+    ];
+    document.getElementById('chips').innerHTML = C.map(c =>
+      '<button class="chip" type="button" data-edit="' + c.k + '" aria-expanded="' + (openEdit === c.k) + '">' +
+      '<span class="ci">' + ico(c.i, 16) + '</span>' + c.t + '</button>').join('');
+    document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
+      openEdit = openEdit === b.dataset.edit ? null : b.dataset.edit;
+      drawChips(); drawEditor(openEdit);
+    }));
+  }
+
+  function drawEditor(which) {
+    const el = document.getElementById('editor');
+    if (!which) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    if (which === 'where') el.innerHTML = '<h3>How far would you drive?</h3>' + rangeHTML('e');
+    if (which === 'when')  el.innerHTML = '<h3>Days</h3><div class="opts two">' + dayOpts() + '</div>';
+    if (which === 'what')  el.innerHTML = '<h3>Conditions</h3><div class="opts">' + wantOpts() + '</div>';
+    if (which === 'temp')  el.innerHTML = '<h3>Warmer than</h3><div class="opts three">' + tempOpts() + '</div>';
+    if (which === 'who')   el.innerHTML = '<h3>Players</h3><div class="opts two">' + playerOpts() + '</div>';
+    if (which === 'holes') el.innerHTML = '<h3>Holes</h3><div class="opts two">' + holeOpts() + '</div>';
+    wireRange('e'); wireDays(el); wireWant(el); wireWho(el);
+  }
+
+  function paintResults() {
+    const list = COURSES.filter(c => c.mi <= prefs.miles).sort((a, b) => a.mi - b.mi);
+    const cut = COURSES.length - list.length;
+    document.getElementById('rCount').innerHTML =
+      '<b>' + list.length + '</b> within ' + prefs.miles + ' miles of ' + prefs.loc.split(',')[0] +
+      (cut ? '. <b>' + cut + '</b> more sit further out.' : '.');
+
+    document.getElementById('rList').innerHTML = list.length ? list.map(c => {
+      const cold = c.hi < prefs.temp;
+      return '<button class="ccard" type="button" data-c="' + c.id + '">' +
+        '<span class="crow1"><span class="cnm">' + c.name +
+          (c.played ? ' <span class="flagmark">' + ico('flag', 15) + '</span>' : '') +
+        '</span><span class="cmi">' + c.mi + ' mi</span></span>' +
+        '<span class="ctags">' +
+          '<span class="tag' + (cold ? '' : ' ok') + '">' + ico(c.sky, 15) + c.hi + '&deg;' +
+            (cold ? ' · under ' + prefs.temp + '&deg;' : '') + '</span>' +
+          '<span class="tag">' + runLabel(c) + '</span>' +
+          (c.live ? '<span class="tag ok">Tee times</span>' : '<span class="tag none">No tee sheet</span>') +
+        '</span></button>';
+    }).join('') : '<p class="empty">Nothing inside ' + prefs.miles + ' miles. Widen the distance above.</p>';
+
+    document.querySelectorAll('.ccard').forEach(b => b.addEventListener('click', () => showCourse(b.dataset.c)));
+  }
+
+  function showResults() { drawChips(); drawEditor(openEdit); paintResults(); swap('sResults'); }
+
+  /* ---------------- course ---------------- */
+  // sample figures, standing in for Google Places and the state rating database
+  const INFO = {
+    stow:      { par:72, yds:6939, slope:128, rate:73.1, stars:4.1, revs:612 },
+    butter:    { par:72, yds:6802, slope:133, rate:73.3, stars:4.5, revs:388 },
+    redtail:   { par:72, yds:6642, slope:135, rate:73.5, stars:4.6, revs:724 },
+    shaker:    { par:71, yds:6850, slope:132, rate:73.2, stars:4.4, revs:503 },
+    george:    { par:70, yds:6440, slope:126, rate:71.2, stars:4.5, revs:1284 },
+    wachusett: { par:72, yds:6608, slope:127, rate:71.8, stars:4.3, revs:441 },
+    pinehills: { par:72, yds:7175, slope:135, rate:74.6, stars:4.7, revs:902 },
+    crumpin:   { par:72, yds:7007, slope:138, rate:74.3, stars:4.7, revs:658 }
+  };
+  // the sunset belongs to the evening, not the course, so it is one call for the whole radius
+  const SUNSET = { good: true, note: 'High cloud is moving in from the west with a clear gap at the horizon. Anything finishing after 6:30pm should catch it.' };
+
+  const starStr = n => {
+    const full = Math.round(n);
+    return '★'.repeat(full) + '☆'.repeat(5 - full);
+  };
+
+  const aerialArt = () =>
+    '<svg viewBox="0 0 400 180" role="img" aria-label="Schematic aerial view of the course layout, not a real satellite image">' +
+    '<rect width="400" height="180" fill="var(--brand-wash)"/>' +
+    '<path d="M24 160 C70 120 70 70 110 44 L150 54 C118 82 112 126 70 168Z" fill="var(--brand)" opacity=".34"/>' +
+    '<path d="M176 168 C196 120 236 96 300 84 L316 118 C258 128 228 148 214 172Z" fill="var(--brand)" opacity=".34"/>' +
+    '<path d="M196 24 C240 28 286 44 322 40 L330 68 C280 72 238 56 196 54Z" fill="var(--brand)" opacity=".34"/>' +
+    '<ellipse cx="120" cy="48" rx="13" ry="9" fill="var(--brand)" opacity=".72"/>' +
+    '<ellipse cx="306" cy="92" rx="13" ry="9" fill="var(--brand)" opacity=".72"/>' +
+    '<ellipse cx="326" cy="46" rx="12" ry="8" fill="var(--brand)" opacity=".72"/>' +
+    '<path d="M150 96 C176 86 196 100 190 118 C182 138 148 136 142 118Z" fill="var(--rain, #44667E)" opacity=".55"/>' +
+    '<g transform="translate(112,30)" color="var(--red)">' + ico('flag', 18) + '</g></svg>';
+
+  const mapArt = () =>
+    // same 400x180 box as the aerial so the two tiles sit level beside each other
+    '<svg viewBox="0 0 400 180" role="img" aria-label="Schematic map showing the course position relative to nearby roads and water">' +
+    '<rect width="400" height="180" fill="var(--locked)"/>' +
+    '<path d="M0 142 L150 115 L250 130 L400 101" stroke="var(--line-2)" stroke-width="10" fill="none"/>' +
+    '<path d="M86 0 L104 180" stroke="var(--line-2)" stroke-width="7" fill="none"/>' +
+    '<path d="M300 0 L286 180" stroke="var(--line-2)" stroke-width="6" fill="none"/>' +
+    '<ellipse cx="330" cy="48" rx="52" ry="28" fill="var(--line-2)" opacity=".75"/>' +
+    '<circle cx="196" cy="84" r="34" fill="var(--red)" opacity=".14"/>' +
+    '<g transform="translate(184,62)" color="var(--red)">' + ico('pin', 26) + '</g></svg>';
+  const courseArt = () =>
+    '<svg viewBox="0 0 400 180" role="img" aria-label="Placeholder illustration of a fairway, not a photograph of this course">' +
+    '<rect width="400" height="180" fill="var(--brand-wash)"/>' +
+    '<circle cx="330" cy="42" r="26" fill="var(--brand)" opacity=".3"/>' +
+    '<path d="M0 150 Q100 112 200 134 T400 118 L400 180 L0 180Z" fill="var(--brand)" opacity=".3"/>' +
+    '<path d="M0 168 Q120 140 240 158 T400 150 L400 180 L0 180Z" fill="var(--brand)" opacity=".45"/>' +
+    '<g transform="translate(252,96)" color="var(--red)">' + ico('flag', 34) + '</g></svg>';
+
+  function showCourse(id) {
+    const c = COURSES.find(x => x.id === id);
+    document.getElementById('cTitle').textContent = c.name;
+    const r = bestRun(c);
+
+    const facts = '<div class="facts">' +
+      '<div class="fact"><b>' + c.mi + ' mi</b><small>From ' + prefs.loc.split(',')[0] + '</small></div>' +
+      '<div class="fact"><b>' + c.hi + '&deg;</b><small>High ' + dayWord() + '</small></div>' +
+      '<div class="fact"><b>7:22pm</b><small>Sunset</small></div>' +
+      '<div class="fact"><b>' + (r ? hourName(r.from) + '&ndash;' + hourName(r.to) : 'None') + '</b>' +
+        '<small>' + (r ? 'Fits what you asked' : 'Never fits what you asked') + '</small></div></div>';
+
+    let times;
+    if (!c.live) {
+      times = '<h2>Tee times</h2><div class="nosheet"><b>No tee sheet here yet</b>' +
+        '<p>' + c.name + ' books through a system this app cannot read. The weather above is real; the open times are on their own site.</p>' +
+        '<button class="cta" type="button" style="margin-top:.4rem">Open their booking site</button></div>';
+    } else {
+      const SL = [['7:40am',48],['9:00am',51],['10:20am',54],['11:40am',58],
+                  ['1:00pm',62],['2:20pm',64],['3:40pm',63],['5:00pm',59]];
+      const okTimes = SL.filter(s => s[1] >= prefs.temp);
+      const best = okTimes.length ? okTimes[okTimes.length - 1][0] : null;
+      times = '<h2>Open tee times</h2><div class="slotgrid">' + SL.map(s => {
+        const warm = s[1] >= prefs.temp;
+        return '<button class="slot' + (warm ? '' : ' dim') + '" type="button" data-t="' + s[0] + '" aria-pressed="false">' +
+          (s[0] === best ? '<span class="pick">Best light</span>' : '') +
+          '<b>' + s[0] + '</b><small>' + s[1] + '&deg;' + (warm ? '' : ' · under ' + prefs.temp + '&deg;') + '</small></button>';
+      }).join('') + '</div>';
+    }
+
+    const n = INFO[c.id];
+    const views =
+      '<div class="gallery">' +
+        '<div class="hero">' + courseArt() +
+          '<div class="holder">Placeholder art &mdash; a real photo would come from Google Places, with credit</div></div>' +
+        '<div class="pair">' +
+          '<div class="hero">' + aerialArt() + '<div class="holder">Aerial &mdash; schematic</div></div>' +
+          '<div class="hero">' + mapArt() + '<div class="holder">' + c.town + ', MA &mdash; schematic</div></div>' +
+        '</div>' +
+      '</div>';
+
+    const rating =
+      '<div class="ratingrow">' +
+        '<span class="stars"><span class="s">' + starStr(n.stars) + '</span>' + n.stars.toFixed(1) + '</span>' +
+        '<span class="who">' + n.revs.toLocaleString() + ' Google ratings</span>' +
+        '<button class="linkish" type="button">Read them on Google</button>' +
+      '</div>' +
+      '<div class="numbers">' +
+        '<span class="n">Par <b>' + n.par + '</b></span>' +
+        '<span class="n"><b>' + n.yds.toLocaleString() + '</b> yards</span>' +
+        '<span class="n">Slope <b>' + n.slope + '</b></span>' +
+        '<span class="n">Rating <b>' + n.rate.toFixed(1) + '</b></span>' +
+      '</div>' +
+      '<p class="sample">Sample figures. Ratings would come from Google, the course numbers from the state rating database.</p>';
+
+    const sun = SUNSET.good
+      ? '<div class="sunnote"><b>Good sunset tonight</b><p>' + SUNSET.note + '</p></div>' : '';
+
+    document.getElementById('cBody').innerHTML =
+      '<div class="course-grid">' +
+        '<div class="cleft">' + views + rating + '</div>' +
+        '<div class="cright">' + sun +
+          '<h2>The day</h2>' + facts + times +
+          (c.live ? '<div class="stick"><button class="cta" id="bookBtn" disabled>Pick a time first</button>' +
+            '<div class="calrow" id="calRow" hidden>' +
+              '<button class="linkbtn" type="button">Add to Apple Calendar</button>' +
+              '<button class="linkbtn" type="button">Add to Google Calendar</button>' +
+              '<button class="linkbtn" type="button">Invite your group</button>' +
+            '</div></div>' : '') +
+        '</div>' +
+      '</div>';
+
+
+    document.querySelectorAll('.slot').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.slot').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const btn = document.getElementById('bookBtn');
+      btn.disabled = false;
+      btn.textContent = 'Book ' + b.dataset.t + ' on their site';
+      document.getElementById('calRow').hidden = false;
+    }));
+    swap('sCourse');
+  }
+
+  /* ---------------- home ---------------- */
+  const TODAY = new Date(2027, 3, 13);           // Tuesday 13 April 2027
+  const BOOKED = [
+    { c:'stow', name:'Stow Acres Country Club, North', y:2027, m:3, d:17, time:'2:20pm',
+      temp:58, sky:'rain', players:4, holes:18,
+      change:'Rain moved into Saturday afternoon. It was dry when you booked.' },
+    { c:'george', name:'George Wright Golf Course', y:2027, m:3, d:21, time:'9:00am',
+      temp:61, sky:'sun', players:2, holes:18, change:null },
+    { c:'redtail', name:'Red Tail Golf Club', y:2027, m:3, d:24, time:'11:40am',
+      temp:58, sky:'cloud', players:4, holes:9, change:null }
+  ];
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const longDate = b => DOW[new Date(b.y, b.m, b.d).getDay()] + ' ' + b.d + ' ' + MONTHS[b.m];
+  const SKYW = { sun:'Clear', cloud:'Cloudy', rain:'Rain' };
+
+  let calY = 2027, calM = 3;
+
+  function drawHome() {
+    const next = BOOKED.find(b => b.change);
+    document.getElementById('hAlert').innerHTML = next
+      ? '<div class="alert"><b>Something changed</b><p>' + next.change + '</p></div>' : '';
+
+    document.getElementById('hRounds').innerHTML = BOOKED.map(b =>
+      '<div class="round" id="r-' + b.y + '-' + b.m + '-' + b.d + '" tabindex="-1">' +
+        '<div class="rwhen">' + longDate(b) + ' &middot; ' + b.time + '</div>' +
+        '<div class="rname">' + b.name + '</div>' +
+        '<div class="rbottom">' +
+          '<span class="rfacts">' +
+            '<span class="tag' + (b.sky === 'rain' ? '' : ' ok') + '">' + ico(b.sky, 15) + b.temp + '&deg; ' + SKYW[b.sky] + '</span>' +
+            '<span class="tag">' + b.players + (b.players === 1 ? ' player' : ' players') + '</span>' +
+            '<span class="tag">' + b.holes + ' holes</span>' +
+          '</span>' +
+          '<button class="linkbtn" type="button">Open course site</button>' +
+        '</div>' +
+      '</div>').join('');
+
+    drawCal();
+  }
+
+  function drawCal() {
+    document.getElementById('calTitle').textContent = MONTHS[calM] + ' ' + calY;
+    const first = new Date(calY, calM, 1).getDay();
+    const days = new Date(calY, calM + 1, 0).getDate();
+    let cells = ['S','M','T','W','T','F','S'].map((d, i) =>
+      '<div class="cdow" aria-hidden="true">' + d + '</div>').join('');
+    for (let i = 0; i < first; i++) cells += '<div class="cday pad"></div>';
+    for (let d = 1; d <= days; d++) {
+      const b = BOOKED.find(x => x.y === calY && x.m === calM && x.d === d);
+      const isToday = calY === TODAY.getFullYear() && calM === TODAY.getMonth() && d === TODAY.getDate();
+      const cls = 'cday' + (b ? ' has' : '') + (isToday ? ' today' : '');
+      const label = d + ' ' + MONTHS[calM] + (b ? ', round booked at ' + b.name : '') + (isToday ? ', today' : '');
+      cells += b
+        ? '<button class="' + cls + '" type="button" data-go="r-' + b.y + '-' + b.m + '-' + b.d + '" aria-label="' + label + '">' +
+          d + '<span class="dot">' + ico('flag', 10) + '</span></button>'
+        : '<div class="' + cls + '" aria-label="' + label + '">' + d + '</div>';
+    }
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = cells;
+    grid.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+      const el = document.getElementById(b.dataset.go);
+      document.querySelectorAll('.round').forEach(r => r.classList.remove('lit'));
+      el.classList.add('lit');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus({ preventScroll: true });
+    }));
+  }
+
+  document.getElementById('calPrev').addEventListener('click', () => {
+    calM--; if (calM < 0) { calM = 11; calY--; } drawCal();
+  });
+  document.getElementById('calNext').addEventListener('click', () => {
+    calM++; if (calM > 11) { calM = 0; calY++; } drawCal();
+  });
+  document.getElementById('goFind').addEventListener('click', () => { step = 0; drawStep(); swap('sSetup'); });
+
+  /* ---------------- plumbing ---------------- */
+  function swap(id) {
+    ['sHome', 'sSetup', 'sResults', 'sCourse'].forEach(s => document.getElementById(s).hidden = s !== id);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  document.getElementById('toSetup').addEventListener('click', () => { step = 3; drawStep(); swap('sSetup'); });
+  document.getElementById('toResults').addEventListener('click', showResults);
+
+  if (!document.documentElement.lang) document.documentElement.lang = 'en';
+  drawHome();
+  drawStep();
+  swap('sHome');
+</script>
