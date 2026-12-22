@@ -21,6 +21,12 @@ export type ResultsPrefs = {
    * sent; a stale/bookmarked results link without it just means the
    * course page falls back to its own 18-hole default. */
   holes?: 9 | 18;
+  /** The group size the wizard's "who" step asked for, carried through
+   * for the same reason as `holes`: the course page records it on a
+   * round and on its calendar event, and has no other way to know it.
+   * Optional on the same terms — a link without it falls back to the
+   * course page's own default. */
+  players?: 1 | 2 | 3 | 4;
 };
 
 type Props = {

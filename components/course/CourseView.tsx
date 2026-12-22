@@ -10,6 +10,9 @@ import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { buildTeeTimes, formatClockTime } from './teeTimes';
 import { AerialSchematic, LocationSchematic } from './schematics';
 import { Icon, IconSprite } from '../wizard/icons';
+import type { RoundEvent } from '../../lib/rounds/types';
+import { icsDataUrl } from '../../lib/calendar/ics';
+import { googleCalendarUrl } from '../../lib/calendar/google';
 
 export type CourseViewProps = {
   course: Course;
@@ -46,10 +49,29 @@ export type CourseViewProps = {
    * Defaults to 18 — no additional restriction beyond the course's own
    * holes and the 18-hole round cap buildTeeTimes already applies. */
   requestedHoles?: 9 | 18;
+  /** The group size the golfer asked for, recorded on the calendar event
+   * and (once booked) on the round itself. Defaults to a foursome,
+   * matching DEFAULT_PREFS. */
+  players?: 1 | 2 | 3 | 4;
   /** The current moment, used only to floor the tee-time grid's first
    * slot when `date` is today (see A1). Defaults to not flooring. */
   now?: Date;
 };
+
+/** "14:20" from a Date, in local time — the form RoundEvent stores. */
+function toTeeTime(at: Date): string {
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Whether a typed tee time is a complete, real time of day. A partially
+ * typed "08:" must produce no calendar links at all rather than an event
+ * at some guessed hour. */
+function isCompleteTeeTime(value: string): boolean {
+  const match = value.match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return false;
+  const [, hours, minutes] = match;
+  return Number(hours) <= 23 && Number(minutes) <= 59;
+}
 
 function starString(rating: number): string {
   const full = Math.max(0, Math.min(5, Math.round(rating)));
@@ -130,6 +152,7 @@ export function CourseView({
   minQuality,
   minTempF,
   requestedHoles = 18,
+  players = 4,
   now,
 }: CourseViewProps) {
   // Moves focus to the heading whenever this view describes a different
@@ -148,6 +171,10 @@ export function CourseView({
   }, [course.id]);
 
   const [selected, setSelected] = useState<number | null>(null);
+  // The tee time typed by hand at a course with no readable tee sheet.
+  // Every seeded course is currently in that state, so this — not the
+  // slot grid — is how a round reaches the app today.
+  const [handTime, setHandTime] = useState('');
 
   const hasTeeSheet = course.platform !== 'none';
   // Capped to what was actually asked for (A4) — a 9-hole request on an
@@ -163,6 +190,49 @@ export function CourseView({
       })
     : [];
   const unknownLabel = weatherUnknownLabel(weather);
+
+  // The round the golfer has settled on, from whichever of the two
+  // routes this course offers: a slot off the grid, or a time typed by
+  // hand. Null until one of them yields a complete time — a calendar
+  // link built from a half-typed hour would export the wrong event.
+  const teeTime = hasTeeSheet
+    ? selected !== null
+      ? toTeeTime(slots[selected].time)
+      : null
+    : isCompleteTeeTime(handTime)
+      ? handTime
+      : null;
+
+  const roundEvent: RoundEvent | null =
+    teeTime === null
+      ? null
+      : {
+          courseId: course.id,
+          date,
+          teeTime,
+          players,
+          // roundHoles is min(course.holes, requested), so a 27- or
+          // 36-hole course lands on 18; a 9-hole course on 9.
+          holes: roundHoles >= 18 ? 18 : 9,
+        };
+
+  const calendarRow = roundEvent && (
+    <div className="calrow">
+      <a className="linkbtn" href={icsDataUrl(roundEvent, course)} download={`${course.id}.ics`}>
+        <Icon name="cal" size={15} />
+        Add to Apple Calendar
+      </a>
+      <a
+        className="linkbtn"
+        href={googleCalendarUrl(roundEvent, course)}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <Icon name="cal" size={15} />
+        Add to Google Calendar
+      </a>
+    </div>
+  );
 
   return (
     <div className="shell">
@@ -330,6 +400,7 @@ export function CourseView({
                         ? 'Open their booking site'
                         : `Book ${formatClockTime(slots[selected].time)} on their site`}
                     </a>
+                    {calendarRow}
                   </div>
                 )}
               </>
@@ -350,7 +421,24 @@ export function CourseView({
                   >
                     Open their booking site
                   </a>
+                  {/* Booked on their site? Tell the app what time, and the
+                      round can be watched and put in a calendar like any
+                      other. This is the spec's "entered by hand", and it
+                      is the only route open at every course seeded so
+                      far. */}
+                  <b>Booked one already?</b>
+                  <label className="vh" htmlFor="handTime">
+                    Tee time
+                  </label>
+                  <input
+                    id="handTime"
+                    type="time"
+                    className="textin"
+                    value={handTime}
+                    onChange={(e) => setHandTime(e.target.value)}
+                  />
                 </div>
+                {calendarRow}
               </>
             )}
           </div>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, test, expect, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
@@ -210,5 +211,60 @@ describe('course page', () => {
     expect(morningButtons.length).toBeGreaterThan(0);
     const morningButton = morningButtons[0].closest('button')!;
     expect(morningButton.className).toMatch(/\bdim\b/);
+  });
+
+  // Every seeded course currently has platform 'none', so the tee-sheet
+  // branch below is the one a fixture reaches and the hand-entry branch
+  // is the one the real app reaches. Both must offer the calendar.
+  describe('calendar export', () => {
+    test('no calendar links appear before a time is picked', () => {
+      renderCourse(STOW);
+      expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+    });
+
+    test('picking a tee time offers both calendar exports', async () => {
+      renderCourse(STOW);
+      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
+      expect(screen.getByRole('link', { name: /apple calendar/i })).toHaveAttribute(
+        'href',
+        expect.stringContaining('text/calendar'),
+      );
+      expect(screen.getByRole('link', { name: /google calendar/i })).toHaveAttribute(
+        'href',
+        expect.stringContaining('calendar.google.com'),
+      );
+    });
+
+    test('the exported event follows the slot that was picked', async () => {
+      renderCourse(STOW);
+      const slots = screen.getAllByRole('button', { name: /[ap]m/ });
+      const hrefFor = () =>
+        screen.getByRole('link', { name: /google calendar/i }).getAttribute('href');
+
+      await userEvent.click(slots[0]);
+      const first = hrefFor();
+      await userEvent.click(slots[slots.length - 1]);
+
+      // A link that didn't move when the selection did would be exporting
+      // some fixed default rather than the round the golfer chose.
+      expect(hrefFor()).not.toBe(first);
+    });
+
+    test('a course with no tee sheet can still export, once a time is typed', async () => {
+      renderCourse({ ...STOW, platform: 'none' });
+      expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      expect(screen.getByRole('link', { name: /apple calendar/i })).toBeInTheDocument();
+      expect(
+        new URL(screen.getByRole('link', { name: /google calendar/i }).getAttribute('href')!)
+          .searchParams.get('dates'),
+      ).toMatch(/^20270413T1210/);
+    });
+
+    test('a half-typed time offers nothing rather than a wrong event', async () => {
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:');
+      expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+    });
   });
 });

@@ -65,6 +65,8 @@ const BASE_PREFS: ResultsPrefs = {
   date: '2027-04-13',
   minQuality: 3,
   minTempF: 55,
+  holes: 9,
+  players: 2,
 };
 
 const UNKNOWN_SUNSET = { known: false as const, reason: 'unavailable' as const };
@@ -234,5 +236,17 @@ describe('results screen', () => {
       expect(screen.getAllByRole('article')).toHaveLength(8);
     });
     expect(screen.queryByText(/5 within 50 miles/i)).toBeNull();
+  });
+
+  // The course page records a round's group size and holes and has no
+  // other way to learn them: if this link stops carrying them, the
+  // golfer's answers from the wizard's "who" step are silently replaced
+  // by defaults two screens later.
+  test("a course link carries the group size and holes the golfer asked for", () => {
+    renderResults(FIVE_ROWS);
+    const href = screen.getAllByRole('link')[0].getAttribute('href')!;
+    const params = new URL(href, 'http://localhost').searchParams;
+    expect(params.get('players')).toBe('2');
+    expect(params.get('holes')).toBe('9');
   });
 });

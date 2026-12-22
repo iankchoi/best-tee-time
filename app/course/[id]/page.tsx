@@ -26,7 +26,13 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-type DayPrefs = { date: string; minQuality: Quality; minTempF: number; holes: 9 | 18 };
+type DayPrefs = {
+  date: string;
+  minQuality: Quality;
+  minTempF: number;
+  holes: 9 | 18;
+  players: 1 | 2 | 3 | 4;
+};
 
 /**
  * Reads the day, condition thresholds and requested holes CourseCard's
@@ -44,6 +50,7 @@ function parseDayPrefs(params: SearchParams): DayPrefs {
   const minTempF = Number(first(params.minTempF));
   const date = first(params.date);
   const holes = Number(first(params.holes));
+  const players = Number(first(params.players));
 
   return {
     date: date ?? DEFAULT_PREFS.date,
@@ -53,6 +60,12 @@ function parseDayPrefs(params: SearchParams): DayPrefs {
     // (missing, malformed, or already 18) falls back to
     // DEFAULT_PREFS.holes — see A4 in the fix-wave report.
     holes: holes === 9 ? 9 : DEFAULT_PREFS.holes,
+    // Only 1 through 4 is a group this app knows how to book for;
+    // anything else falls back rather than recording a nonsense size
+    // on the round and on its calendar event.
+    players: ([1, 2, 3, 4] as const).includes(players as 1 | 2 | 3 | 4)
+      ? (players as 1 | 2 | 3 | 4)
+      : DEFAULT_PREFS.players,
   };
 }
 
@@ -86,7 +99,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   if (!course) notFound();
 
   const query = await searchParams;
-  const { date, minQuality, minTempF, holes } = parseDayPrefs(query);
+  const { date, minQuality, minTempF, holes, players } = parseDayPrefs(query);
 
   const prefs: SearchPrefs = {
     origin: { lat: course.lat, lon: course.lon },
@@ -123,6 +136,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
       minQuality={minQuality}
       minTempF={minTempF}
       requestedHoles={holes}
+      players={players}
       now={now}
     />
   );

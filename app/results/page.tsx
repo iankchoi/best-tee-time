@@ -24,6 +24,7 @@ function parsePrefs(params: SearchParams): ResultsPrefs {
   const minTempF = Number(first(params.minTempF));
   const date = first(params.date);
   const holes = Number(first(params.holes));
+  const players = Number(first(params.players));
 
   return {
     origin: {
@@ -43,6 +44,12 @@ function parsePrefs(params: SearchParams): ResultsPrefs {
     // See A4 in the fix-wave report — this is what lets CourseCard
     // forward the golfer's actual answer to /course/[id].
     holes: holes === 9 ? 9 : DEFAULT_PREFS.holes,
+    // Same discipline for the group size, carried through for the same
+    // reason: the course page records it on a round and has no other
+    // way to learn what the wizard was told.
+    players: ([1, 2, 3, 4] as const).includes(players as 1 | 2 | 3 | 4)
+      ? (players as 1 | 2 | 3 | 4)
+      : DEFAULT_PREFS.players,
   };
 }
 
