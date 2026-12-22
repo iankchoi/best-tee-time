@@ -1,0 +1,271 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Icon, IconSprite } from '../wizard/icons';
+import type { Quality } from '../../lib/search/quality';
+import type { SortKey } from '../../lib/search/sort';
+import type { SearchResponse } from '../../app/api/search/search';
+import { CourseCard } from './CourseCard';
+
+export type ResultsPrefs = {
+  origin: { lat: number; lon: number; label: string };
+  radiusMiles: number;
+  date: string;
+  minQuality: Quality;
+  minTempF: number;
+};
+
+type Props = {
+  initialPrefs: ResultsPrefs;
+  initialData: SearchResponse;
+};
+
+const RADIUS_OPTIONS = [10, 25, 50, 75];
+
+const CONDITION_OPTIONS: { value: Quality; label: string; icon: 'sun' | 'cloud' | 'rain' }[] = [
+  { value: 3, label: 'Sunny and dry', icon: 'sun' },
+  { value: 1, label: 'Dry is enough', icon: 'cloud' },
+  { value: 0, label: 'Anything playable', icon: 'rain' },
+];
+
+const TEMP_OPTIONS = [45, 55, 65];
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'distance', label: 'Distance' },
+  { value: 'hours', label: 'Qualifying hours' },
+  { value: 'temperature', label: 'Temperature' },
+  { value: 'rating', label: 'Rating' },
+];
+
+type EditingChip = 'where' | 'what' | 'temp' | null;
+
+function buildQuery(prefs: ResultsPrefs, sort: SortKey): string {
+  const params = new URLSearchParams({
+    lat: String(prefs.origin.lat),
+    lon: String(prefs.origin.lon),
+    radiusMiles: String(prefs.radiusMiles),
+    date: prefs.date,
+    minQuality: String(prefs.minQuality),
+    minTempF: String(prefs.minTempF),
+    sort,
+  });
+  return params.toString();
+}
+
+/**
+ * The results screen's interactive shell: editable chips for the
+ * preferences that actually change what comes back (distance,
+ * conditions, temperature floor), a sort control beside them, a
+ * reconciling count line, and a card per course. Players and holes are
+ * deliberately not editable chips here — this plan's search doesn't
+ * filter on either yet (no availability adapter exists), so a chip for
+ * them would imply a control that does nothing.
+ *
+ * Follows SearchWizard's pattern: plain component taking its data as
+ * props, so it can be rendered directly in tests without a Next.js
+ * router context — see app/results/page.test.tsx.
+ */
+export function ResultsView({ initialPrefs, initialData }: Props) {
+  const [prefs, setPrefs] = useState(initialPrefs);
+  const [sort, setSort] = useState<SortKey>('distance');
+  const [data, setData] = useState(initialData);
+  const [editing, setEditing] = useState<EditingChip>(null);
+
+  // Moves focus to the heading whenever a chip edit replaces the list —
+  // this screen's equivalent of SearchWizard's step transitions, and the
+  // same reason: a screen-reader user should hear "Courses that fit"
+  // again rather than stay parked on a now-stale preset button. Not run
+  // on the very first render, matching SearchWizard's guard, since
+  // nothing has "changed" yet on initial mount.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const hasMounted = useRef(false);
+  useEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [data]);
+
+  async function refetch(nextPrefs: ResultsPrefs, nextSort: SortKey) {
+    const response = await fetch(`/api/search?${buildQuery(nextPrefs, nextSort)}`);
+    const next = (await response.json()) as SearchResponse;
+    setData(next);
+  }
+
+  function changeRadius(radiusMiles: number) {
+    const next = { ...prefs, radiusMiles };
+    setPrefs(next);
+    void refetch(next, sort);
+  }
+
+  function changeQuality(minQuality: Quality) {
+    const next = { ...prefs, minQuality };
+    setPrefs(next);
+    void refetch(next, sort);
+  }
+
+  function changeTemp(minTempF: number) {
+    const next = { ...prefs, minTempF };
+    setPrefs(next);
+    void refetch(next, sort);
+  }
+
+  function changeSort(nextSort: SortKey) {
+    setSort(nextSort);
+    void refetch(prefs, nextSort);
+  }
+
+  function toggleEditing(chip: Exclude<EditingChip, null>) {
+    setEditing((current) => (current === chip ? null : chip));
+  }
+
+  const locationLabel = prefs.origin.label || 'Massachusetts';
+  const condition = CONDITION_OPTIONS.find((c) => c.value === prefs.minQuality);
+
+  return (
+    <div className="shell">
+      <IconSprite />
+      <section id="sResults">
+        <div className="topbar">
+          <div>
+            <h1 ref={headingRef} tabIndex={-1} style={{ fontSize: '1.3rem', margin: 0 }}>
+              Courses that fit
+            </h1>
+          </div>
+        </div>
+
+        <div className="adjust">
+          <p className="adjlabel">What you asked for — tap to change</p>
+          <div className="chips">
+            <button
+              type="button"
+              className="chip"
+              aria-expanded={editing === 'where'}
+              onClick={() => toggleEditing('where')}
+            >
+              <span className="ci">
+                <Icon name="pin" size={16} />
+              </span>
+              {locationLabel} · {prefs.radiusMiles} mi
+            </button>
+            <button
+              type="button"
+              className="chip"
+              aria-expanded={editing === 'what'}
+              onClick={() => toggleEditing('what')}
+            >
+              <span className="ci">
+                <Icon name={condition?.icon ?? 'cloud'} size={16} />
+              </span>
+              {condition?.label ?? 'Conditions'}
+            </button>
+            <button
+              type="button"
+              className="chip"
+              aria-expanded={editing === 'temp'}
+              onClick={() => toggleEditing('temp')}
+            >
+              {prefs.minTempF}°+
+            </button>
+          </div>
+
+          {editing === 'where' && (
+            <div className="editor">
+              <h3>How far would you drive?</h3>
+              <div className="opts two">
+                {RADIUS_OPTIONS.map((miles) => (
+                  <button
+                    key={miles}
+                    type="button"
+                    className="opt center"
+                    aria-pressed={miles === prefs.radiusMiles}
+                    onClick={() => changeRadius(miles)}
+                  >
+                    {miles} mi
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {editing === 'what' && (
+            <div className="editor">
+              <h3>Conditions</h3>
+              <div className="opts">
+                {CONDITION_OPTIONS.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    className="opt"
+                    aria-pressed={c.value === prefs.minQuality}
+                    onClick={() => changeQuality(c.value)}
+                  >
+                    <span className="lead">
+                      <Icon name={c.icon} size={22} />
+                    </span>
+                    <span className="txt">{c.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {editing === 'temp' && (
+            <div className="editor">
+              <h3>Warmer than</h3>
+              <div className="opts three">
+                {TEMP_OPTIONS.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className="opt center"
+                    aria-pressed={t === prefs.minTempF}
+                    onClick={() => changeTemp(t)}
+                  >
+                    {t}°
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="sortrow" style={{ marginTop: '.8rem', display: 'flex', alignItems: 'center', gap: '.5rem' }}>
+            <label htmlFor="resultsSort" className="adjlabel" style={{ margin: 0 }}>
+              Sort by
+            </label>
+            <select id="resultsSort" value={sort} onChange={(e) => changeSort(e.target.value as SortKey)}>
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {data.rows.length === 0 ? (
+          <p className="empty">
+            Nothing within {prefs.radiusMiles} miles of {locationLabel}. Widen the distance above.
+          </p>
+        ) : (
+          <>
+            {/* A single text node, deliberately not wrapping the count in
+                a <b> for emphasis: testing-library's getByText only reads
+                an element's own direct text-node children, not full
+                recursive textContent, so splitting this across elements
+                would make "8 within 50 miles" unmatchable as one phrase. */}
+            <p className="count">
+              {data.rows.length} within {prefs.radiusMiles} miles of {locationLabel}.
+            </p>
+            <div className="clist">
+              {data.rows.map((row) => (
+                <CourseCard key={row.course.id} row={row} weather={data.weather} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

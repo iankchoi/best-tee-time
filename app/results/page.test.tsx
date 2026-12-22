@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { afterEach, describe, test, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Course, Platform } from '../../lib/courses/types';
+import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
+import type { ScoredCourse } from '../../lib/search/sort';
+import type { SearchResponse } from '../api/search/search';
+import { ResultsView, type ResultsPrefs } from '../../components/results/ResultsView';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+let courseCounter = 0;
+
+/** A ScoredCourse with sensible, fully-populated defaults — mild, dry,
+ * comfortably within whatever quality/temperature floor a test cares
+ * about — so each test only has to override what it's actually testing. */
+function makeRow(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
+  courseCounter++;
+  const hour = (h: number): HourlyConditions => ({
+    hour: h,
+    tempF: 68,
+    precipProbability: 5,
+    cloudLow: 10,
+    cloudMid: 10,
+    cloudHigh: 10,
+    windMph: 6,
+  });
+  const course: Course = {
+    id: `course-${courseCounter}`,
+    name: `Course ${courseCounter}`,
+    town: 'Concord',
+    lat: 42.46,
+    lon: -71.35,
+    holes: 18,
+    par: 72,
+    yards: 6500,
+    slope: 130,
+    rating: 72.5,
+    placeId: null,
+    bookingUrl: 'https://example.com',
+    platform: 'chronogolf' as Platform,
+  };
+  const forecast: DayForecast = {
+    date: '2027-04-13',
+    highF: 68,
+    hours: Array.from({ length: 24 }, (_, h) => hour(h)),
+  };
+  return {
+    course,
+    miles: 10,
+    forecast,
+    fit: { fromHour: 11, toHour: 17, intermittent: false },
+    qualifyingHours: 6,
+    ...overrides,
+  };
+}
+
+const BASE_PREFS: ResultsPrefs = {
+  origin: { lat: 42.46, lon: -71.35, label: 'Concord' },
+  radiusMiles: 25,
+  date: '2027-04-13',
+  minQuality: 3,
+  minTempF: 55,
+};
+
+const UNKNOWN_SUNSET = { known: false as const, reason: 'unavailable' as const };
+
+function renderResults(data: Partial<SearchResponse>) {
+  const rows = data.rows ?? [];
+  const full: SearchResponse = {
+    rows,
+    totalInRadius: data.totalInRadius ?? rows.length,
+    weather: data.weather ?? 'ok',
+    sunset: data.sunset ?? UNKNOWN_SUNSET,
+  };
+  return render(<ResultsView initialPrefs={BASE_PREFS} initialData={full} />);
+}
+
+// 5 rows at 25 miles, 8 available at 50 — see stubWidenFetch below, which
+// serves the wider list once the radius chip is changed to 50 miles.
+const FIVE_ROWS: SearchResponse = {
+  rows: [8, 12, 15, 20, 24].map((miles) => makeRow({ miles })),
+  totalInRadius: 5,
+  weather: 'ok',
+  sunset: UNKNOWN_SUNSET,
+};
+
+const EIGHT_ROWS = [8, 12, 15, 20, 24, 30, 38, 45].map((miles) => makeRow({ miles }));
+
+/** Serves FIVE_ROWS by default and EIGHT_ROWS once the request asks for a
+ * 50-mile radius — standing in for the real /api/search route, which the
+ * widen test expects ResultsView to call rather than navigate away. */
+function stubWidenFetch() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input), 'http://localhost');
+      const wide = url.searchParams.get('radiusMiles') === '50';
+      const rows = wide ? EIGHT_ROWS : FIVE_ROWS.rows;
+      const body: SearchResponse = {
+        rows,
+        totalInRadius: rows.length,
+        weather: 'ok',
+        sunset: UNKNOWN_SUNSET,
+      };
+      return { ok: true, json: async () => body } as Response;
+    }),
+  );
+}
+
+describe('results screen', () => {
+  test('an empty radius explains itself instead of showing a blank list', async () => {
+    renderResults({ rows: [], totalInRadius: 0, weather: 'ok' });
+    expect(await screen.findByText(/widen the distance/i)).toBeInTheDocument();
+  });
+
+  test('widening the radius chip adds courses without a navigation', async () => {
+    stubWidenFetch();
+    renderResults(FIVE_ROWS);
+    expect(screen.getAllByRole('article')).toHaveLength(5);
+    await userEvent.click(screen.getByRole('button', { name: /25 mi/ }));
+    await userEvent.click(screen.getByRole('button', { name: /50 mi/ }));
+    expect(await screen.findAllByRole('article')).toHaveLength(8);
+    expect(screen.getByText(/8 within 50 miles/i)).toBeInTheDocument();
+  });
+
+  test('beyond the horizon the card reports weather unknown rather than a window', () => {
+    renderResults({ ...FIVE_ROWS, weather: 'beyond-horizon' });
+    expect(screen.getAllByText(/not yet known/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Fits /)).toBeNull();
+  });
+});

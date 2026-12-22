@@ -7,6 +7,14 @@ import { toISODate } from '../../../components/wizard/prefs';
 import { search, type SearchPrefs } from './search';
 import { GET } from './route';
 
+// route.ts calls ensureDb() to point lib/db/snapshots.ts at a real,
+// on-disk database in production. Every test here wires its own
+// in-memory database via setDb below instead, so ensureDb must not be
+// allowed to run for real here — it would silently replace that
+// in-memory db with the real on-disk one on the first call, which both
+// breaks test isolation and leaves a stray .db file behind.
+vi.mock('./db', () => ({ ensureDb: vi.fn() }));
+
 // Concord MA, matching lib/daylight/sun.test.ts and lib/geo/distance.test.ts —
 // the standing fixture location used throughout this codebase's tests.
 const CONCORD = { lat: 42.46, lon: -71.35 };

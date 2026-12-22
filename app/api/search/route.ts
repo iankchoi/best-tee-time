@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Quality } from '../../../lib/search/quality';
 import type { SortKey } from '../../../lib/search/sort';
+import { ensureDb } from './db';
 import { search, type SearchPrefs } from './search';
 
 const SORT_KEYS: SortKey[] = ['distance', 'hours', 'temperature', 'rating'];
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const sortParam = request.nextUrl.searchParams.get('sort');
   const sortKey: SortKey = isSortKey(sortParam) ? sortParam : 'distance';
 
+  ensureDb();
   const result = await search(prefs, sortKey);
   return NextResponse.json(result);
 }
