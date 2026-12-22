@@ -322,7 +322,6 @@ export function CourseView({
                   <div className="stick">
                     <a
                       className="cta"
-                      style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
                       href={course.bookingUrl}
                       target="_blank"
                       rel="noreferrer"
@@ -345,7 +344,6 @@ export function CourseView({
                   </p>
                   <a
                     className="cta"
-                    style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
                     href={course.bookingUrl}
                     target="_blank"
                     rel="noreferrer"
