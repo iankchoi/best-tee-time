@@ -145,11 +145,22 @@ describe('results screen', () => {
   });
 
   test('a later chip change wins even when its response is not the last to resolve', async () => {
-    // Two requests are in flight at once (50mi, then 75mi before 50mi's
-    // response arrives). Resolving the stale one AFTER the winning one
-    // proves the component is guarding on something more than arrival
-    // order — if it just trusted whichever response landed last, this
-    // would show the 50-mile list instead of the 75-mile one.
+    // Two requests are in flight at once: 50mi (now stale) fires first,
+    // then 75mi (the current selection) supersedes it before 50mi's
+    // response arrives. Below, the WINNING (75mi) request is resolved
+    // first and the STALE (50mi) one resolves after it — the order that
+    // actually exercises the guard. In an unguarded implementation, each
+    // request runs the same two-await chain (fetch, then .json()), so
+    // whichever request's fetch settles first also reaches `setData`
+    // first, and whichever settles *second* reaches `setData` *last* and
+    // wins by simply overwriting the other. Resolving 75mi first and
+    // 50mi second means the stale request's setData would be the one
+    // that runs last in an unguarded implementation — exactly the
+    // real-world case of a straggling response clobbering a newer,
+    // already-correct result. (The reverse order — resolving the stale
+    // request first — would make the winning request's setData run last
+    // regardless of whether any guard exists, so it passes even with no
+    // guard at all and proves nothing; see the fix-round report.)
     const pending: Record<string, () => void> = {};
     const rowsFor = (radius: string) => (radius === '75' ? EIGHT_ROWS : FIVE_ROWS.rows);
     vi.stubGlobal(
@@ -178,14 +189,17 @@ describe('results screen', () => {
     await user.click(screen.getByRole('button', { name: /50 mi/ })); // request #1
     await user.click(screen.getByRole('button', { name: /75 mi/ })); // request #2, supersedes #1
 
-    // Resolve the superseded request first, then the winning one. Using
-    // `waitFor` here rather than `findAllByRole` matters: 5 articles are
-    // already on screen from the initial render, so a query that merely
-    // waits for *some* match would resolve immediately against the stale
-    // DOM, before either promise above even gets a microtask tick to
-    // flush into state — it would never actually observe the update.
-    pending['50']();
+    // Resolve the winning (75mi) request first, then the superseded
+    // (50mi) one — see the header comment above for why this order, and
+    // not the reverse, is the one that actually exercises the guard.
+    // Using `waitFor` here rather than `findAllByRole` matters
+    // separately: 5 articles are already on screen from the initial
+    // render, so a query that merely waits for *some* match would
+    // resolve immediately against the stale DOM, before either promise
+    // above even gets a microtask tick to flush into state — it would
+    // never actually observe the update.
     pending['75']();
+    pending['50']();
 
     await waitFor(() => {
       expect(screen.getAllByRole('article')).toHaveLength(8);
