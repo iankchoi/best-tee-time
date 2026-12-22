@@ -1,4 +1,5 @@
 import { describe, test, expect } from 'vitest';
+import type { HourlyConditions } from '../../lib/weather/types';
 import { buildTeeTimes } from './teeTimes';
 
 // A mid-April evening with plenty of daylight — civil twilight well
@@ -41,5 +42,64 @@ describe('buildTeeTimes — round-length regression (task-12 fix round 1)', () =
 
     const fullRoundSlots = slots.filter((s) => s.holes === 9);
     expect(flagged[0]).toBe(fullRoundSlots[fullRoundSlots.length - 1]);
+  });
+});
+
+describe('buildTeeTimes — today floor (A1 fix-wave regression)', () => {
+  test('a search for today never offers a slot earlier than now', () => {
+    const now = new Date(2027, 3, 13, 16, 10); // 4:10pm, same day as DATE
+    const slots = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18, { now });
+    expect(slots.length).toBeGreaterThan(0);
+    for (const slot of slots) {
+      expect(slot.time.getTime()).toBeGreaterThanOrEqual(now.getTime());
+    }
+  });
+
+  test('a day other than today is unaffected by the current time', () => {
+    const now = new Date(2099, 0, 1, 16, 0); // some other, unrelated day
+    const withNow = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18, { now });
+    const withoutNow = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18);
+    expect(withNow.map((s) => s.time.getTime())).toEqual(withoutNow.map((s) => s.time.getTime()));
+  });
+
+  test('a now late enough to clear the whole day returns no slots at all', () => {
+    const now = new Date(2027, 3, 13, 23, 0); // 11pm, long past civil twilight
+    const slots = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18, { now });
+    expect(slots).toHaveLength(0);
+  });
+});
+
+describe('buildTeeTimes — per-slot temperature and dimming (B2 fix-wave regression)', () => {
+  function hour(h: number, tempF: number): HourlyConditions {
+    return { hour: h, tempF, precipProbability: 5, cloudLow: 10, cloudMid: 10, cloudHigh: 10, windMph: 5 };
+  }
+
+  test('a slot reports its own hour temperature when a forecast is supplied', () => {
+    const forecastHours = Array.from({ length: 24 }, (_, h) => hour(h, 60 + h));
+    const slots = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18, { forecastHours });
+    expect(slots.every((s) => s.tempF !== null)).toBe(true);
+    const sevenAm = slots.find((s) => s.time.getHours() === 7)!;
+    expect(sevenAm.tempF).toBe(67);
+  });
+
+  test('a slot colder than minTempF is dimmed; a warmer one is not', () => {
+    // Cold in the morning (48°), warm from 11am on (65°) — mirrors the
+    // spec's "a course whose high is 61° but which is 49° at 8am should
+    // not vanish from a 55° search" at the per-slot level.
+    const forecastHours = Array.from({ length: 24 }, (_, h) => hour(h, h < 11 ? 48 : 65));
+    const slots = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18, {
+      forecastHours,
+      minQuality: 0,
+      minTempF: 55,
+    });
+    const morning = slots.find((s) => s.time.getHours() === 7)!;
+    const afternoon = slots.find((s) => s.time.getHours() === 11)!;
+    expect(morning.dim).toBe(true);
+    expect(afternoon.dim).toBe(false);
+  });
+
+  test('with no forecast supplied, nothing is dimmed and temperature is null', () => {
+    const slots = buildTeeTimes(DATE, PLENTY_OF_DAYLIGHT, 18);
+    expect(slots.every((s) => s.tempF === null && s.dim === false)).toBe(true);
   });
 });

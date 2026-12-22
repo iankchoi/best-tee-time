@@ -26,28 +26,33 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-type DayPrefs = { date: string; minQuality: Quality; minTempF: number };
+type DayPrefs = { date: string; minQuality: Quality; minTempF: number; holes: 9 | 18 };
 
 /**
- * Reads the day and condition thresholds CourseCard's link now carries
- * (see components/results/CourseCard.tsx's `courseHref`), the same way
- * app/results/page.tsx's `parsePrefs` reads its own query string:
- * anything missing or malformed — a stale bookmark, a hand-typed URL,
- * or simply no query string at all (a course reached some other way,
- * or an old link from before this fix) — falls back field-by-field to
- * DEFAULT_PREFS rather than failing the page. Only the fields the
- * course page actually uses are read; origin and radius don't affect
- * anything shown here (see the module doc below).
+ * Reads the day, condition thresholds and requested holes CourseCard's
+ * link now carries (see components/results/CourseCard.tsx's
+ * `courseHref`), the same way app/results/page.tsx's `parsePrefs` reads
+ * its own query string: anything missing or malformed — a stale
+ * bookmark, a hand-typed URL, or simply no query string at all (a
+ * course reached some other way, or an old link from before this fix)
+ * — falls back field-by-field to DEFAULT_PREFS rather than failing the
+ * page. Origin and radius don't affect anything shown here (see the
+ * module doc below).
  */
 function parseDayPrefs(params: SearchParams): DayPrefs {
   const minQuality = Number(first(params.minQuality));
   const minTempF = Number(first(params.minTempF));
   const date = first(params.date);
+  const holes = Number(first(params.holes));
 
   return {
     date: date ?? DEFAULT_PREFS.date,
     minQuality: (Number.isFinite(minQuality) ? minQuality : DEFAULT_PREFS.minQuality) as Quality,
     minTempF: Number.isFinite(minTempF) ? minTempF : DEFAULT_PREFS.minTempF,
+    // Only 9 is ever a restriction worth asking for; anything else
+    // (missing, malformed, or already 18) falls back to
+    // DEFAULT_PREFS.holes — see A4 in the fix-wave report.
+    holes: holes === 9 ? 9 : DEFAULT_PREFS.holes,
   };
 }
 
@@ -81,7 +86,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   if (!course) notFound();
 
   const query = await searchParams;
-  const { date, minQuality, minTempF } = parseDayPrefs(query);
+  const { date, minQuality, minTempF, holes } = parseDayPrefs(query);
 
   const prefs: SearchPrefs = {
     origin: { lat: course.lat, lon: course.lon },
@@ -91,8 +96,17 @@ export default async function CoursePage({ params, searchParams }: Props) {
     minTempF,
   };
 
+  // Computed once and threaded into both `search` and `CourseView`, so
+  // a search for today and that same page's tee-time grid floor at the
+  // exact same moment rather than two independent `new Date()` calls a
+  // request apart (see A1 in the fix-wave report).
+  const now = new Date();
+
   ensureDb();
-  const [data, place] = await Promise.all([search(prefs), getPlaceInfo(course.placeId)]);
+  const [data, place] = await Promise.all([
+    search(prefs, 'distance', now),
+    getPlaceInfo(course.placeId),
+  ]);
   const row = data.rows.find((r) => r.course.id === course.id);
   const { civilTwilightEnd } = sunTimes(course, localNoonFor(date));
 
@@ -106,6 +120,10 @@ export default async function CoursePage({ params, searchParams }: Props) {
       sunset={data.sunset}
       civilTwilightEnd={civilTwilightEnd}
       date={date}
+      minQuality={minQuality}
+      minTempF={minTempF}
+      requestedHoles={holes}
+      now={now}
     />
   );
 }

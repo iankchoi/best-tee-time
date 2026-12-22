@@ -5,6 +5,7 @@ import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
 import type { DayForecast } from '../../lib/weather/types';
 import { formatFitWindow, type FitWindow } from '../../lib/search/fit-window';
+import type { Quality } from '../../lib/search/quality';
 import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { buildTeeTimes, formatClockTime } from './teeTimes';
 import { AerialSchematic, LocationSchematic } from './schematics';
@@ -12,10 +13,15 @@ import { AerialSchematic, LocationSchematic } from './schematics';
 export type CourseViewProps = {
   course: Course;
   place: PlaceInfo;
-  /** The search's overall weather status — see CourseCard's identical
-   * field for why this, rather than `forecast` alone, decides whether
-   * weather-derived numbers are shown. */
-  weather: 'ok' | 'beyond-horizon' | 'unavailable';
+  /** This course's own forecast-fetch status — see CourseCard's
+   * identical field (B5 in the fix-wave report) for why this, rather
+   * than a search-wide aggregate, decides whether weather-derived
+   * numbers are shown. The course page's own search always has exactly
+   * one row (it searches a 1-mile radius centered on the course
+   * itself), so this already agrees with the aggregate in practice —
+   * it's named to match CourseCard rather than because the two can
+   * disagree here. */
+  weather: 'ok' | 'beyond-horizon' | 'unavailable' | 'no-courses';
   forecast: DayForecast | null;
   fit: FitWindow | null;
   sunset: SunsetCall;
@@ -25,6 +31,23 @@ export type CourseViewProps = {
   civilTwilightEnd: Date;
   /** YYYY-MM-DD, the day the tee-time grid and facts describe. */
   date: string;
+  /** The search's own condition and temperature floor, used to dim a
+   * tee-time slot that fails them (see B2 in the fix-wave report).
+   * Default to "nothing is ever dimmed" so a caller that doesn't pass
+   * these (e.g. an older test fixture) sees the same grid as before
+   * this fix. */
+  minQuality?: Quality;
+  minTempF?: number;
+  /** The holes the golfer actually asked for (9 or 18) — the tee-time
+   * grid is built for `Math.min(course.holes, requestedHoles)`, not
+   * always the course's full holes, so a 9-hole request doesn't get an
+   * 18-hole best-light calculation (see A4 in the fix-wave report).
+   * Defaults to 18 — no additional restriction beyond the course's own
+   * holes and the 18-hole round cap buildTeeTimes already applies. */
+  requestedHoles?: 9 | 18;
+  /** The current moment, used only to floor the tee-time grid's first
+   * slot when `date` is today (see A1). Defaults to not flooring. */
+  now?: Date;
 };
 
 function starString(rating: number): string {
@@ -59,9 +82,31 @@ function formatWeekday(dateStr: string): string {
 /** Matches CourseCard's vocabulary for weather that just hasn't arrived
  * yet (too far out) vs. weather the provider couldn't be reached for at
  * all — the two are worded differently so a golfer doesn't read a
- * network outage as "ask again closer to the date". */
+ * network outage as "ask again closer to the date". ('no-courses' can't
+ * actually reach this page — see CourseViewProps's doc comment — but is
+ * included so the label is still sensible if it somehow did.) */
 function weatherUnknownLabel(weather: CourseViewProps['weather']): string {
   return weather === 'unavailable' ? 'Weather unavailable' : 'Not yet known';
+}
+
+/**
+ * "Good sunset tonight" / "Good sunset tomorrow evening" / "Good sunset
+ * <Weekday> evening" — the sunset heading must describe the day this
+ * page is actually showing, not always claim to be about tonight (see
+ * A5 in the fix-wave report / the spec's "the sunset note describes the
+ * selected play day, not tonight"). Computed from the real wall clock
+ * rather than threaded down from the server, matching how `sunset.note`
+ * itself is already phrased server-side in search.ts.
+ */
+function sunsetHeading(dateStr: string): string {
+  const target = parseLocalDate(dateStr);
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysAhead = Math.round((target.getTime() - todayStart.getTime()) / 86400000);
+
+  if (daysAhead <= 0) return 'Good sunset tonight';
+  if (daysAhead === 1) return 'Good sunset tomorrow evening';
+  return `Good sunset ${formatWeekday(dateStr)} evening`;
 }
 
 /**
@@ -81,6 +126,10 @@ export function CourseView({
   sunset,
   civilTwilightEnd,
   date,
+  minQuality,
+  minTempF,
+  requestedHoles = 18,
+  now,
 }: CourseViewProps) {
   // Moves focus to the heading whenever this view describes a different
   // course — the same reasoning as ResultsView's chip-driven refetch:
@@ -100,7 +149,18 @@ export function CourseView({
   const [selected, setSelected] = useState<number | null>(null);
 
   const hasTeeSheet = course.platform !== 'none';
-  const slots = hasTeeSheet ? buildTeeTimes(date, civilTwilightEnd, course.holes) : [];
+  // Capped to what was actually asked for (A4) — a 9-hole request on an
+  // 18-hole course shouldn't have its best-light slot computed as if
+  // the round were 18.
+  const roundHoles = Math.min(course.holes, requestedHoles);
+  const slots = hasTeeSheet
+    ? buildTeeTimes(date, civilTwilightEnd, roundHoles, {
+        now,
+        forecastHours: forecast?.hours ?? [],
+        minQuality,
+        minTempF,
+      })
+    : [];
   const unknownLabel = weatherUnknownLabel(weather);
 
   return (
@@ -182,7 +242,7 @@ export function CourseView({
           <div className="cright">
             {sunset.known && sunset.good && (
               <div className="sunnote">
-                <b>Good sunset tonight</b>
+                <b>{sunsetHeading(date)}</b>
                 <p>{sunset.note}</p>
               </div>
             )}
@@ -212,13 +272,16 @@ export function CourseView({
                       <button
                         key={slot.time.toISOString()}
                         type="button"
-                        className="slot"
+                        className={`slot${slot.dim ? ' dim' : ''}`}
                         aria-pressed={selected === i}
                         onClick={() => setSelected(i)}
                       >
                         {slot.bestLight && <span className="pick">Best light</span>}
                         <b>{formatClockTime(slot.time)}</b>
-                        <small>{`${slot.holes} ${slot.holes === 1 ? 'hole' : 'holes'}`}</small>
+                        <small>
+                          {slot.tempF !== null && `${Math.round(slot.tempF)}° · `}
+                          {slot.holes} {slot.holes === 1 ? 'hole' : 'holes'}
+                        </small>
                       </button>
                     ))}
                   </div>

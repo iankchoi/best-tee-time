@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
@@ -119,5 +119,94 @@ describe('course page', () => {
   test('the sunset note is absent beyond two days rather than guessing', () => {
     renderCourse(STOW, { sunset: { known: false, reason: 'too-far-out' } });
     expect(screen.queryByText(/good sunset/i)).toBeNull();
+  });
+
+  // Regression (A5): the sunset heading must name the day the page is
+  // actually showing, not always "tonight".
+  describe('sunset heading names the selected play day', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test('the play day itself reads "tonight"', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2027, 3, 13, 9, 0)); // same day as DATE
+      renderCourse(STOW);
+      expect(screen.getByText(/good sunset tonight/i)).toBeInTheDocument();
+    });
+
+    test('a play day one day out reads "tomorrow evening"', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2027, 3, 12, 9, 0)); // the day before DATE
+      renderCourse(STOW);
+      expect(screen.getByText(/good sunset tomorrow evening/i)).toBeInTheDocument();
+    });
+
+    test('a play day two days out names the weekday', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2027, 3, 11, 9, 0)); // two days before DATE (a Tuesday)
+      renderCourse(STOW);
+      expect(screen.getByText(/good sunset tuesday evening/i)).toBeInTheDocument();
+    });
+  });
+
+  // Regression (A4): the tee-time grid must be built for the holes the
+  // golfer actually asked for, not always the course's full 18.
+  test('a 9-hole request on an 18-hole course caps the round and best light at 9, not 18', () => {
+    render(
+      <CourseView
+        course={STOW}
+        place={PLACE}
+        weather="ok"
+        forecast={FORECAST}
+        fit={{ fromHour: 11, toHour: 17, intermittent: false }}
+        sunset={SUNSET}
+        civilTwilightEnd={sunTimes(STOW, localNoonFor(DATE)).civilTwilightEnd}
+        date={DATE}
+        requestedHoles={9}
+      />,
+    );
+    expect(screen.queryByText(/18 holes/)).toBeNull();
+    const flagged = screen.getByText(/best light/i).closest('button')!;
+    expect(flagged.textContent).toMatch(/9 holes/);
+  });
+
+  // Regression (B2): filters mark tee times rather than hiding the
+  // course — a slot whose own hour fails the search's quality/temp
+  // floor should be visually dimmed and show its own temperature, while
+  // a slot that clears the floor should not be.
+  test('a slot colder than the search asked for is dimmed and shows its own temperature', () => {
+    const cold = (h: number): HourlyConditions => ({
+      hour: h,
+      tempF: 40,
+      precipProbability: 5,
+      cloudLow: 10,
+      cloudMid: 10,
+      cloudHigh: 10,
+      windMph: 6,
+    });
+    const mixedForecast: DayForecast = {
+      date: DATE,
+      highF: 68,
+      hours: Array.from({ length: 24 }, (_, h) => (h < 11 ? cold(h) : hour(h))),
+    };
+    render(
+      <CourseView
+        course={STOW}
+        place={PLACE}
+        weather="ok"
+        forecast={mixedForecast}
+        fit={{ fromHour: 11, toHour: 17, intermittent: false }}
+        sunset={SUNSET}
+        civilTwilightEnd={sunTimes(STOW, localNoonFor(DATE)).civilTwilightEnd}
+        date={DATE}
+        minQuality={0}
+        minTempF={55}
+      />,
+    );
+    const morningButtons = screen.getAllByText(/40°/);
+    expect(morningButtons.length).toBeGreaterThan(0);
+    const morningButton = morningButtons[0].closest('button')!;
+    expect(morningButton.className).toMatch(/\bdim\b/);
   });
 });
