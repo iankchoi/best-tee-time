@@ -10,6 +10,12 @@ export type ScoredCourse = {
   forecast: DayForecast | null;
   fit: FitWindow | null;
   qualifyingHours: number;
+  /** This course's own forecast fetch outcome — 'ok' only when `forecast`
+   * is non-null. Kept distinct from the search-wide weather status so a
+   * reader that only has the aggregate can't mislabel one course's own
+   * provider failure as a horizon limit just because other courses in
+   * the same search came back fine (see B5 in the fix-wave report). */
+  status: 'ok' | 'beyond-horizon' | 'unavailable';
 };
 
 /**

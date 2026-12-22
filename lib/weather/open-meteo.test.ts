@@ -94,4 +94,37 @@ describe('fetchDayForecast', () => {
     expect(r.forecast.hours).toHaveLength(24);
     expect(r.forecast.highF).toBe(Math.max(...r.forecast.hours.map(h => h.tempF)));
   });
+
+  // Regression: Open-Meteo legitimately returns `null` in an hourly array
+  // for an hour a variable is missing for — this is a real wire shape,
+  // not malformed JSON, and the parser must not let a `null` slip through
+  // into math that silently misreads it (see A6 in the fix-wave report).
+  test('a null entry inside an hourly array is reported unavailable, not poisoned into the result', async () => {
+    const malformed = {
+      hourly: {
+        ...SAMPLE_OPEN_METEO.hourly,
+        // A rainy hour with no precip reading: null, not a number.
+        precipitation_probability: [
+          ...SAMPLE_OPEN_METEO.hourly.precipitation_probability.slice(0, 5),
+          null,
+          ...SAMPLE_OPEN_METEO.hourly.precipitation_probability.slice(6),
+        ],
+      },
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => malformed }));
+    const r = await fetchDayForecast(CONCORD, '2027-04-17', TODAY);
+    expect(r.status).toBe('unavailable');
+  });
+
+  test('a temperature array shorter than hourly.time is reported unavailable, not misaligned', async () => {
+    const malformed = {
+      hourly: {
+        ...SAMPLE_OPEN_METEO.hourly,
+        temperature_2m: SAMPLE_OPEN_METEO.hourly.temperature_2m.slice(0, 23),
+      },
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => malformed }));
+    const r = await fetchDayForecast(CONCORD, '2027-04-17', TODAY);
+    expect(r.status).toBe('unavailable');
+  });
 });

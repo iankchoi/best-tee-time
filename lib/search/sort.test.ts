@@ -46,12 +46,15 @@ function row(overrides: Partial<ScoredCourse> & { courseOverrides?: Partial<Cour
 
   const finalCourse = overrides.course ?? { ...defaultCourse, ...overrides.courseOverrides };
 
+  const forecast = overrides.forecast === undefined ? defaultForecast : overrides.forecast;
+
   return {
     course: finalCourse,
     miles: overrides.miles ?? 15,
-    forecast: overrides.forecast === undefined ? defaultForecast : overrides.forecast,
+    forecast,
     fit: overrides.fit ?? null,
     qualifyingHours: overrides.qualifyingHours ?? 5,
+    status: overrides.status ?? (forecast === null ? 'unavailable' : 'ok'),
   };
 }
 

@@ -118,6 +118,45 @@ describe('search', () => {
     await search(PREFS);
     expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  // Regression (A1): a search made at 4pm for today must not still
+  // offer a fit window starting that morning — the playable window has
+  // to be floored at "now", not PLAYABLE_START_HOUR.
+  test('a search for today floors the fit window at the current hour, not the morning', async () => {
+    const now = new Date(2027, 3, 13, 16, 0); // 4pm, April 13 2027
+    const today = toISODate(now);
+    const res = await search({ ...PREFS, date: today }, 'distance', now);
+    const withFit = res.rows.filter((r) => r.fit !== null);
+    expect(withFit.length).toBeGreaterThan(0);
+    for (const row of withFit) {
+      expect(row.fit!.fromHour).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  // Regression (B4): an empty radius has nothing to blame on the
+  // provider — it must not read as "the weather provider is down".
+  test('an empty radius reports no-courses, not a provider outage', async () => {
+    const res = await search({ ...PREFS, origin: { lat: 0, lon: 0 }, radiusMiles: 1 });
+    expect(res.totalInRadius).toBe(0);
+    expect(res.weather).toBe('no-courses');
+  });
+
+  // Regression (C3): once the play day is beyond the sunset horizon,
+  // sunsetCall is always going to report 'too-far-out' regardless of
+  // what a forecast fetch would say, so assembleSunset must not spend
+  // four fetches (origin + 3 west samples) getting there.
+  test('a day beyond the sunset horizon skips the sunset fetches entirely', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => hourlyFixture() });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const beyondSunsetHorizon = toISODate(new Date(Date.now() + 4 * 24 * 60 * 60 * 1000));
+    const res = await search({ ...PREFS, date: beyondSunsetHorizon });
+
+    expect(res.sunset).toEqual({ known: false, reason: 'too-far-out' });
+    // One fetch per in-radius course, and none at all for the sunset
+    // assembly (which would otherwise add 4 more).
+    expect(fetchSpy).toHaveBeenCalledTimes(res.totalInRadius);
+  });
 });
 
 function requestFor(params: Record<string, string>): NextRequest {
@@ -147,6 +186,44 @@ describe('GET /api/search', () => {
     const spy = vi.fn();
     vi.stubGlobal('fetch', spy);
     const response = await GET(requestFor({ lat: String(PREFS.origin.lat) }));
+    expect(response.status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  // Regression (A2): a missing lat/lon used to parse as the number
+  // zero (Number(null) is 0, and 0 is finite) rather than being
+  // rejected, so a request that simply forgot ?lat=&lon= got a 200
+  // with an origin at (0°, 0°) instead of a 400.
+  test('a request missing lat and lon entirely is rejected, not defaulted to (0, 0)', async () => {
+    const spy = vi.fn();
+    vi.stubGlobal('fetch', spy);
+    const response = await GET(
+      requestFor({
+        radiusMiles: String(PREFS.radiusMiles),
+        date: PREFS.date,
+        minQuality: String(PREFS.minQuality),
+        minTempF: String(PREFS.minTempF),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  // Regression (A2 / deferred item 21): minQuality must be one of
+  // 0|1|2|3, not any finite number blindly cast to Quality.
+  test('an out-of-range minQuality is rejected rather than cast', async () => {
+    const spy = vi.fn();
+    vi.stubGlobal('fetch', spy);
+    const response = await GET(
+      requestFor({
+        lat: String(PREFS.origin.lat),
+        lon: String(PREFS.origin.lon),
+        radiusMiles: String(PREFS.radiusMiles),
+        date: PREFS.date,
+        minQuality: '7',
+        minTempF: String(PREFS.minTempF),
+      }),
+    );
     expect(response.status).toBe(400);
     expect(spy).not.toHaveBeenCalled();
   });

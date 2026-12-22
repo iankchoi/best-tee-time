@@ -101,4 +101,22 @@ describe('sunsetCall', () => {
     const call = sunsetCall(70, 0);
     expect(call.known).toBe(true);
   });
+
+  // Regression: the note must describe the selected play day, not
+  // always "tonight" (see spec: "The sunset note describes the selected
+  // play day, not tonight").
+  test('the note names the day the caller passes, not a hardcoded "tonight"', () => {
+    const good = sunsetCall(95, 1, 'tomorrow evening');
+    expect(good).toMatchObject({ known: true, good: true });
+    if (good.known) expect(good.note).toMatch(/tomorrow evening/);
+    expect(good.known && good.note).not.toMatch(/\btonight\b/);
+
+    const poor = sunsetCall(10, 2, 'Thursday evening');
+    expect(poor).toMatchObject({ known: true, good: false });
+    if (poor.known) expect(poor.note).toMatch(/Thursday evening/);
+
+    const soso = sunsetCall(40, 0, 'tonight');
+    expect(soso).toMatchObject({ known: true, good: false });
+    if (soso.known) expect(soso.note).toMatch(/tonight/);
+  });
 });

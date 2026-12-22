@@ -120,8 +120,18 @@ export function scoreSunset(local: HourlyConditions, west: HourlyConditions[]): 
  * Turns a score into a yes/no call plus a human note. A number alone
  * implies more precision than the underlying physics supports, so the
  * only things exposed outward are a boolean and an explanation.
+ *
+ * `dayPhrase` names the evening the note is actually about — "tonight",
+ * "tomorrow evening", or a weekday's name — so a search for a day other
+ * than today doesn't produce a note that silently claims to be about
+ * tonight (see the spec's "the sunset note describes the selected play
+ * day, not tonight"). It defaults to "tonight" only so existing
+ * two-argument call sites (and this module's own tests, which mostly
+ * exercise the known/unknown boundary rather than the note's wording)
+ * keep compiling and passing; every real caller should pass the day the
+ * search is actually for.
  */
-export function sunsetCall(score: number | null, daysAhead: number): SunsetCall {
+export function sunsetCall(score: number | null, daysAhead: number, dayPhrase = 'tonight'): SunsetCall {
   if (daysAhead > SUNSET_HORIZON_DAYS) {
     return { known: false, reason: 'too-far-out' };
   }
@@ -141,7 +151,7 @@ export function sunsetCall(score: number | null, daysAhead: number): SunsetCall 
     return {
       known: true,
       good: true,
-      note: 'Cloud overhead with a clear path to the west — good odds of a colorful sunset.',
+      note: `Cloud overhead with a clear path to the west — good odds of a colorful sunset ${dayPhrase}.`,
     };
   }
 
@@ -149,13 +159,13 @@ export function sunsetCall(score: number | null, daysAhead: number): SunsetCall 
     return {
       known: true,
       good: false,
-      note: 'Little chance of color tonight — the western horizon looks blocked or the sky too bare to catch light.',
+      note: `Little chance of color ${dayPhrase} — the western horizon looks blocked or the sky too bare to catch light.`,
     };
   }
 
   return {
     known: true,
     good: false,
-    note: 'A so-so sunset is more likely than a vivid one tonight.',
+    note: `A so-so sunset is more likely than a vivid one ${dayPhrase}.`,
   };
 }

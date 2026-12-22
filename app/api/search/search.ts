@@ -12,6 +12,7 @@ import {
   scoreSunset,
   sunsetCall,
   westSamplePoints,
+  SUNSET_HORIZON_DAYS,
   type SunsetCall,
 } from '../../../lib/sunset/heuristic';
 
@@ -26,7 +27,15 @@ export type SearchPrefs = {
 
 export type SearchResponse = {
   rows: ScoredCourse[];
-  weather: 'ok' | 'beyond-horizon' | 'unavailable';
+  /**
+   * 'no-courses' means the radius itself came back empty — there was
+   * nothing to ask a weather provider about, which is a different fact
+   * than the provider having failed. Keeping it distinct from
+   * 'unavailable' stops an empty-radius search from reading as "the
+   * weather provider is down" when nothing actually went wrong (see
+   * B4 in the fix-wave report).
+   */
+  weather: 'ok' | 'beyond-horizon' | 'unavailable' | 'no-courses';
   sunset: SunsetCall;
   totalInRadius: number;
 };
@@ -67,11 +76,42 @@ function daysAheadFor(dateStr: string, now: Date): number {
 }
 
 /** The day's hours a tee time could actually be played in: no earlier than
- * PLAYABLE_START_HOUR, no later than the hour civil twilight ends in
- * (inclusive, since that hour is still partly lit). */
-function playableHours(hours: HourlyConditions[], civilTwilightEnd: Date): HourlyConditions[] {
+ * `startHour`, no later than the hour civil twilight ends in (inclusive,
+ * since that hour is still partly lit). `startHour` is PLAYABLE_START_HOUR
+ * on any other day, but is floored to the current hour by the caller when
+ * the search is for today — see `earliestPlayableHour` — so an afternoon
+ * search for today doesn't still offer a fit window starting that
+ * morning. */
+function playableHours(
+  hours: HourlyConditions[],
+  civilTwilightEnd: Date,
+  startHour: number,
+): HourlyConditions[] {
   const lastPlayableHour = civilTwilightEnd.getHours();
-  return hours.filter((h) => h.hour >= PLAYABLE_START_HOUR && h.hour <= lastPlayableHour);
+  return hours.filter((h) => h.hour >= startHour && h.hour <= lastPlayableHour);
+}
+
+/**
+ * The earliest hour a tee time can still be considered playable for this
+ * search: PLAYABLE_START_HOUR on any day other than today, or whichever
+ * is later of PLAYABLE_START_HOUR and the current hour when `prefs.date`
+ * names today (see A1 in the fix-wave report — without this, a search
+ * made at 4pm today still offered an 11am fit window and 7am tee times,
+ * hours that had already passed).
+ */
+function earliestPlayableHour(dateStr: string, now: Date): number {
+  if (daysAheadFor(dateStr, now) !== 0) return PLAYABLE_START_HOUR;
+  return Math.max(PLAYABLE_START_HOUR, now.getHours());
+}
+
+/** "tonight" / "tomorrow evening" / "<Weekday> evening" — the evening
+ * `dateStr` names, for the sunset note (see A5 in the fix-wave report:
+ * the note must describe the selected play day, not always "tonight"). */
+function dayPhraseFor(dateStr: string, daysAhead: number): string {
+  if (daysAhead <= 0) return 'tonight';
+  if (daysAhead === 1) return 'tomorrow evening';
+  const weekday = localNoonFor(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
+  return `${weekday} evening`;
 }
 
 function countQualifyingHours(
@@ -90,12 +130,23 @@ function countQualifyingHours(
  * many days out the play day is. A missing origin forecast, or any west
  * point coming back short, yields a null score — `sunsetCall` already
  * reports that as 'unavailable'.
+ *
+ * Short-circuits before fetching anything once `daysAhead` is already
+ * past `SUNSET_HORIZON_DAYS`: `sunsetCall` would report 'too-far-out'
+ * regardless of what the fetches came back with, so on 5 of every 7
+ * searchable days this used to spend four fetches (origin plus three
+ * west samples) on a result it was always going to throw away (see C3
+ * in the fix-wave report).
  */
 async function assembleSunset(
   prefs: SearchPrefs,
   now: Date,
 ): Promise<SunsetCall> {
   const daysAhead = daysAheadFor(prefs.date, now);
+  if (daysAhead > SUNSET_HORIZON_DAYS) {
+    return sunsetCall(null, daysAhead);
+  }
+
   const { sunset } = sunTimes(prefs.origin, localNoonFor(prefs.date));
   const sunsetHour = sunset.getHours();
 
@@ -120,12 +171,21 @@ async function assembleSunset(
     score = scoreSunset(local, west);
   }
 
-  return sunsetCall(score, daysAhead);
+  return sunsetCall(score, daysAhead, dayPhraseFor(prefs.date, daysAhead));
 }
 
+/**
+ * 'no-courses' when the radius had nothing in it at all — there is
+ * nothing to blame on the provider in that case, just an empty search
+ * (see B4 in the fix-wave report: an empty-radius search used to fall
+ * through to 'unavailable' and claim a provider outage that never
+ * happened). Otherwise 'ok' if anything came back, 'beyond-horizon' if
+ * nothing did but the date explains why, else 'unavailable'.
+ */
 function summarizeWeather(
   results: Awaited<ReturnType<typeof fetchDayForecast>>[],
 ): SearchResponse['weather'] {
+  if (results.length === 0) return 'no-courses';
   const statuses = new Set(results.map((r) => r.status));
   if (statuses.has('ok')) return 'ok';
   if (statuses.has('beyond-horizon')) return 'beyond-horizon';
@@ -153,7 +213,7 @@ export async function search(
     assembleSunset(prefs, now),
   ]);
 
-  const rows = inRadius.map((course, i) => buildRow(course, prefs, rowResults[i]));
+  const rows = inRadius.map((course, i) => buildRow(course, prefs, rowResults[i], now));
   const weather = summarizeWeather(rowResults);
 
   return { rows: sortCourses(rows, sortKey), weather, sunset, totalInRadius };
@@ -164,26 +224,33 @@ export async function search(
  * Forecast, fit window and snapshot are all skipped together whenever the
  * fetch didn't come back 'ok' — a course beyond the horizon or hit by a
  * provider outage still appears, just without weather-derived fields
- * (never a fit window built on no data).
+ * (never a fit window built on no data). `status` carries that same
+ * per-course result forward on the row itself (see B5 in the fix-wave
+ * report) — a search-wide 'ok' doesn't mean every course's own fetch
+ * succeeded, so a reader that only has the aggregate can mislabel one
+ * course's real provider failure as a horizon limit just because other
+ * courses in the same search came back fine.
  */
 function buildRow(
   course: Course,
   prefs: SearchPrefs,
   result: Awaited<ReturnType<typeof fetchDayForecast>>,
+  now: Date,
 ): ScoredCourse {
   const miles = distanceMiles(prefs.origin, course);
 
   if (result.status !== 'ok') {
-    return { course, miles, forecast: null, fit: null, qualifyingHours: 0 };
+    return { course, miles, forecast: null, fit: null, qualifyingHours: 0, status: result.status };
   }
 
   const forecast: DayForecast = result.forecast;
   const { civilTwilightEnd } = sunTimes(course, localNoonFor(prefs.date));
-  const playable = playableHours(forecast.hours, civilTwilightEnd);
+  const startHour = earliestPlayableHour(prefs.date, now);
+  const playable = playableHours(forecast.hours, civilTwilightEnd, startHour);
   const fit = bestFitWindow(playable, prefs.minQuality, prefs.minTempF);
   const qualifyingHours = countQualifyingHours(playable, prefs.minQuality, prefs.minTempF);
 
   recordSnapshot(course.id, prefs.date, forecast);
 
-  return { course, miles, forecast, fit, qualifyingHours };
+  return { course, miles, forecast, fit, qualifyingHours, status: 'ok' };
 }
