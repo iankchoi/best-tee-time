@@ -89,6 +89,13 @@ function localCatchScore(local: HourlyConditions): number {
  * one. Unlike the local sky, every layer counts equally here: the light
  * is travelling nearly horizontally, so cloud at any altitude along the
  * path can block it, not just the low layer.
+ *
+ * `west` is legally allowed to be empty per `scoreSunset`'s signature,
+ * which this function cannot refuse (it has no "unknown" to return) — an
+ * empty array produces `NaN` here via 0/0, which then propagates through
+ * `scoreSunset` unclamped. That is intentional: `sunsetCall` is the
+ * boundary responsible for turning a non-finite score into "don't know"
+ * rather than this pure helper faking a plausible-looking number.
  */
 function westClearFraction(west: HourlyConditions[]): number {
   const opacities = west.map((w) => (w.cloudLow + w.cloudMid + w.cloudHigh) / 3);
@@ -118,7 +125,15 @@ export function sunsetCall(score: number | null, daysAhead: number): SunsetCall 
   if (daysAhead > SUNSET_HORIZON_DAYS) {
     return { known: false, reason: 'too-far-out' };
   }
-  if (score === null) {
+  // A null score means the caller couldn't get a forecast. A non-finite
+  // score (e.g. NaN from scoreSunset being handed an empty `west` array)
+  // means the same thing in practice: there was no usable west-sample
+  // data to score. scoreSunset's signature returns a plain number, so it
+  // cannot itself express "unknown" — this is the boundary where that
+  // degenerate case is caught and treated identically to null, so a
+  // malformed input produces "don't know" rather than a confident-looking
+  // but meaningless call.
+  if (score === null || !Number.isFinite(score)) {
     return { known: false, reason: 'unavailable' };
   }
 

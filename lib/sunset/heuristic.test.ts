@@ -54,6 +54,29 @@ describe('scoreSunset', () => {
     const s = scoreSunset(h({ low: 2, mid: 2, high: 2 }), [h({ low: 2, mid: 2, high: 2 })]);
     expect(s).toBeLessThan(50);
   });
+
+  test('an empty west sample array is non-finite, not a silent guess', () => {
+    const s = scoreSunset(h({ low: 5, mid: 40, high: 60 }), []);
+    expect(Number.isFinite(s)).toBe(false);
+  });
+
+  test('a fully clear sky at both ends (0 everywhere) stays unremarkable', () => {
+    const s = scoreSunset(h({ low: 0, mid: 0, high: 0 }), [h({ low: 0, mid: 0, high: 0 })]);
+    expect(s).toBeGreaterThanOrEqual(0);
+    expect(s).toBeLessThan(50);
+  });
+
+  test('a fully overcast sky at both ends (100 everywhere) is gated to zero', () => {
+    const s = scoreSunset(h({ low: 100, mid: 100, high: 100 }), [
+      h({ low: 100, mid: 100, high: 100 }),
+    ]);
+    expect(s).toBe(0);
+  });
+
+  test('a fully overcast local sky behind a fully clear west clamps to the maximum', () => {
+    const s = scoreSunset(h({ low: 100, mid: 100, high: 100 }), [h({ low: 0, mid: 0, high: 0 })]);
+    expect(s).toBe(100);
+  });
 });
 
 describe('sunsetCall', () => {
@@ -65,8 +88,17 @@ describe('sunsetCall', () => {
     expect(sunsetCall(null, 1)).toEqual({ known: false, reason: 'unavailable' });
   });
 
+  test('a non-finite score (e.g. from an empty west sample array) reports unavailable, not a confident guess', () => {
+    expect(sunsetCall(NaN, 1)).toEqual({ known: false, reason: 'unavailable' });
+  });
+
   test('a poor score inside the horizon is known but not good', () => {
     const call = sunsetCall(20, 1);
     expect(call).toMatchObject({ known: true, good: false });
+  });
+
+  test('today (daysAhead 0) is within the horizon', () => {
+    const call = sunsetCall(70, 0);
+    expect(call.known).toBe(true);
   });
 });
