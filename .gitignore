@@ -5,6 +5,10 @@ node_modules/
 .next/
 out/
 next-env.d.ts
+*.tsbuildinfo
+
+# test coverage
+coverage/
 
 # local database
 *.db
