@@ -138,6 +138,17 @@ describe('results screen', () => {
     expect(screen.queryByText(/^Fits /)).toBeNull();
   });
 
+  // Regression (B2): a course whose daily high is below the search's
+  // own minTempF floor must stay on the list, marked rather than
+  // hidden — see the spec's "the cold starts dim and the warm
+  // afternoon stays visible".
+  test('a course colder than asked for stays on the list, marked rather than hidden', () => {
+    const cold = makeRow({ forecast: { date: '2027-04-13', highF: 48, hours: FIVE_ROWS.rows[0].forecast!.hours } });
+    renderResults({ rows: [cold], totalInRadius: 1, weather: 'ok' });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText(/under 55°/)).toBeInTheDocument();
+  });
+
   // Regression (B5): a single course's own forecast fetch can fail
   // even when the rest of the search succeeds (overall weather 'ok').
   // The card must read that row's own status, not the aggregate, or it
