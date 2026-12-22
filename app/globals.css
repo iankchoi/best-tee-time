@@ -351,10 +351,15 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
 .suggestions button:hover svg { color: var(--brand); }
 
 .photo-empty {
-  aspect-ratio: 400 / 180; display: grid; place-items: center; gap: .3rem;
+  aspect-ratio: 400 / 180; display: grid; place-items: center;
+  align-content: center; gap: .4rem;
   background: var(--locked); color: var(--ink-3);
   font-size: .9rem; font-weight: 700;
 }
+/* `.hero svg` stretches the schematics to full bleed, which also caught
+   this placeholder's icon and blew it up behind its own label. The icon
+   here is a glyph, not artwork — keep the size the component asked for. */
+.photo-empty svg { width: auto; height: auto; }
 .facthead { display: flex; align-items: center; gap: .3rem; color: var(--ink-3); }
 .facthead svg { flex: none; }
 
