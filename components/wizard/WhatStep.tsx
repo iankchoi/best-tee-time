@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import type { Quality } from '../../lib/search/quality';
 import { Icon } from './icons';
 
@@ -14,13 +15,17 @@ type Props = {
   onQualityChange: (q: Quality) => void;
   minTempF: number;
   onTempChange: (t: number) => void;
+  /** Receives focus on arrival at this step; see SearchWizard's step-change effect. */
+  headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
 /** Step 3: what. Marks tee times rather than hiding courses — a later screen's job, not this one's. */
-export function WhatStep({ minQuality, onQualityChange, minTempF, onTempChange }: Props) {
+export function WhatStep({ minQuality, onQualityChange, minTempF, onTempChange, headingRef }: Props) {
   return (
     <>
-      <h1>What do you want to play in?</h1>
+      <h1 ref={headingRef} tabIndex={-1}>
+        What do you want to play in?
+      </h1>
       <p className="sub">This marks tee times rather than hiding courses.</p>
       <div className="opts">
         {CONDITIONS.map((c) => (

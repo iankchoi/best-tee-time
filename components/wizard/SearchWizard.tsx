@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Quality } from '../../lib/search/quality';
+import { geocodeTown, type GeocodeMatch } from '../../lib/geo/geocode';
 import { Icon, IconSprite } from './icons';
 import { WhereStep } from './WhereStep';
 import { WhenStep } from './WhenStep';
@@ -9,8 +10,8 @@ import { WhatStep } from './WhatStep';
 import { WhoStep } from './WhoStep';
 import { generateDayOptions } from './days';
 import {
+  DEFAULT_ORIGIN,
   DEFAULT_PREFS,
-  FALLBACK_ORIGIN,
   prefsToQuery,
   readLastPrefs,
   saveLastPrefs,
@@ -24,17 +25,22 @@ const STEP_COUNT = 4;
  * screen, by design — an earlier single-screen version of this app
  * was abandoned because every filter competed for attention at once.
  *
- * Every step has a sensible default and Continue is never disabled:
- * nothing here blocks the user from reaching the end, which is also
- * what keeps geolocation a pure enhancement (see WhereStep) rather
- * than something the rest of the flow waits on.
+ * Every step has a sensible default and Continue is never disabled by
+ * *validation* — the one exception is the brief wait while a typed
+ * town is being resolved to coordinates (see handleContinue), which
+ * guards against a duplicate lookup rather than blocking the user.
  */
 export function SearchWizard() {
   const [step, setStep] = useState(0);
 
   const [located, setLocated] = useState(false);
-  const [coords, setCoords] = useState(FALLBACK_ORIGIN);
+  const [geoCoords, setGeoCoords] = useState(DEFAULT_ORIGIN);
   const [townText, setTownText] = useState('');
+  const [resolvedTown, setResolvedTown] = useState<{ text: string; match: GeocodeMatch } | null>(
+    null,
+  );
+  const [checkingTown, setCheckingTown] = useState(false);
+  const [townError, setTownError] = useState<'no-match' | 'unavailable' | null>(null);
   const [radiusMiles, setRadiusMiles] = useState(DEFAULT_PREFS.radiusMiles);
 
   const [days] = useState(() => generateDayOptions());
@@ -62,12 +68,49 @@ export function SearchWizard() {
     setLastPrefs(readLastPrefs());
   }, []);
 
+  // Moves focus to the new step's heading on every transition, so a
+  // screen-reader user hears where they landed rather than staying on
+  // a Continue/Back button that no longer describes the screen. Not
+  // run on the very first render — nothing has "transitioned" yet, and
+  // stealing focus from the page on load would be its own problem.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const hasMounted = useRef(false);
+  useEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [step]);
+
+  /**
+   * The origin to search from, right now. Geolocation wins when
+   * present; an empty town field is the only case allowed to fall
+   * back to `DEFAULT_ORIGIN` (nothing has been typed, so there is
+   * nothing to misrepresent); a non-empty town only ever contributes
+   * coordinates once `resolvedTown` confirms it matches the current
+   * text — see handleContinue, which is what keeps that in sync.
+   */
+  function currentOrigin(): Prefs['origin'] {
+    if (located) return { ...geoCoords, label: 'Your location' };
+
+    const trimmed = townText.trim();
+    if (trimmed === '') return { ...DEFAULT_ORIGIN, label: 'Massachusetts' };
+
+    if (resolvedTown && resolvedTown.text === trimmed) {
+      return { lat: resolvedTown.match.lat, lon: resolvedTown.match.lon, label: resolvedTown.match.label };
+    }
+
+    // Shouldn't be reachable: handleContinue never advances past step
+    // one without either of the above being true. Falling back here
+    // rather than throwing keeps a render-time call to this function
+    // safe regardless.
+    return { ...DEFAULT_ORIGIN, label: 'Massachusetts' };
+  }
+
   function currentPrefs(): Prefs {
     return {
-      origin: {
-        ...coords,
-        label: located ? 'Your location' : townText.trim() || 'Massachusetts',
-      },
+      origin: currentOrigin(),
       radiusMiles,
       date,
       minQuality,
@@ -84,13 +127,20 @@ export function SearchWizard() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoords({ lat: position.coords.latitude, lon: position.coords.longitude });
+        setGeoCoords({ lat: position.coords.latitude, lon: position.coords.longitude });
         setLocated(true);
       },
       () => {
         /* denied, unavailable, or timed out — stay on the town field */
       },
     );
+  }
+
+  function handleTownChange(value: string) {
+    setTownText(value);
+    // The error belonged to whatever was typed before; it may no
+    // longer apply once the user starts fixing it.
+    setTownError(null);
   }
 
   function finish(prefs: Prefs) {
@@ -104,7 +154,26 @@ export function SearchWizard() {
     window.location.assign(`/results?${prefsToQuery(prefs)}`);
   }
 
-  function handleContinue() {
+  async function handleContinue() {
+    if (step === 0 && !located) {
+      const trimmed = townText.trim();
+      const alreadyResolved = resolvedTown && resolvedTown.text === trimmed;
+      if (trimmed !== '' && !alreadyResolved) {
+        setCheckingTown(true);
+        setTownError(null);
+        const result = await geocodeTown(trimmed);
+        setCheckingTown(false);
+        if (result.status === 'ok') {
+          setResolvedTown({ text: trimmed, match: result.match });
+        } else {
+          // 'no-match' or 'unavailable': report it and stay on this
+          // step rather than guessing a location the user never typed.
+          setTownError(result.status);
+          return;
+        }
+      }
+    }
+
     if (step < STEP_COUNT - 1) {
       setStep(step + 1);
     } else {
@@ -145,18 +214,24 @@ export function SearchWizard() {
               originLabel={located ? 'Your location' : townText}
               townText={townText}
               radiusMiles={radiusMiles}
+              checkingTown={checkingTown}
+              townError={townError}
               onUseLocation={handleUseLocation}
-              onTownChange={setTownText}
+              onTownChange={handleTownChange}
               onRadiusChange={setRadiusMiles}
+              headingRef={headingRef}
             />
           )}
-          {step === 1 && <WhenStep days={days} selected={date} onSelect={setDate} />}
+          {step === 1 && (
+            <WhenStep days={days} selected={date} onSelect={setDate} headingRef={headingRef} />
+          )}
           {step === 2 && (
             <WhatStep
               minQuality={minQuality}
               onQualityChange={setMinQuality}
               minTempF={minTempF}
               onTempChange={setMinTempF}
+              headingRef={headingRef}
             />
           )}
           {step === 3 && (
@@ -165,12 +240,18 @@ export function SearchWizard() {
               onPlayersChange={setPlayers}
               holes={holes}
               onHolesChange={setHoles}
+              headingRef={headingRef}
             />
           )}
         </div>
 
-        <button type="button" className="cta" onClick={handleContinue}>
-          {step === STEP_COUNT - 1 ? 'Find me a course' : 'Continue'}
+        <button
+          type="button"
+          className="cta"
+          onClick={() => void handleContinue()}
+          disabled={checkingTown}
+        >
+          {checkingTown ? 'Checking…' : step === STEP_COUNT - 1 ? 'Find me a course' : 'Continue'}
         </button>
         {step === 0 && lastPrefs && (
           <button type="button" className="ghost" onClick={() => finish(lastPrefs)}>

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Icon } from './icons';
 
 type Props = {
@@ -5,9 +6,20 @@ type Props = {
   originLabel: string;
   townText: string;
   radiusMiles: number;
+  /** Set while a typed town is being resolved; disables nothing, just labels the wait. */
+  checkingTown: boolean;
+  /** Set when the last resolve attempt failed — shown near the field, never silently swallowed. */
+  townError: 'no-match' | 'unavailable' | null;
   onUseLocation: () => void;
   onTownChange: (value: string) => void;
   onRadiusChange: (value: number) => void;
+  /** Receives focus on arrival at this step; see SearchWizard's step-change effect. */
+  headingRef: RefObject<HTMLHeadingElement | null>;
+};
+
+const TOWN_ERROR_MESSAGE: Record<'no-match' | 'unavailable', string> = {
+  'no-match': "Can't find that town in Massachusetts. Check the spelling, or use your location instead.",
+  unavailable: "Couldn't check that town name just now. Try again in a moment.",
 };
 
 /**
@@ -16,19 +28,29 @@ type Props = {
  * and always enabled, whether or not a permission prompt has resolved
  * (or exists at all), so a denial or a browser with no Geolocation API
  * never traps the user.
+ *
+ * A typed town is resolved to coordinates (see lib/geo/geocode.ts)
+ * before the wizard trusts it. An unresolved or failed lookup is
+ * reported here rather than silently centering the search somewhere
+ * the user never asked for.
  */
 export function WhereStep({
   located,
   originLabel,
   townText,
   radiusMiles,
+  checkingTown,
+  townError,
   onUseLocation,
   onTownChange,
   onRadiusChange,
+  headingRef,
 }: Props) {
   return (
     <>
-      <h1>Where are you starting from?</h1>
+      <h1 ref={headingRef} tabIndex={-1}>
+        Where are you starting from?
+      </h1>
       <p className="sub">Everything else is measured from here.</p>
       <div className="locbox">
         {located ? (
@@ -57,6 +79,16 @@ export function WhereStep({
               value={townText}
               onChange={(e) => onTownChange(e.target.value)}
             />
+            {checkingTown && (
+              <p className="sub" style={{ margin: 0 }}>
+                Checking that town…
+              </p>
+            )}
+            {townError && (
+              <div className="alert" role="alert">
+                <p>{TOWN_ERROR_MESSAGE[townError]}</p>
+              </div>
+            )}
           </>
         )}
       </div>

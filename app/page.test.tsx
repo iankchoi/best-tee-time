@@ -66,7 +66,17 @@ afterEach(() => {
   if ('geolocation' in navigator) {
     delete (navigator as unknown as { geolocation?: unknown }).geolocation;
   }
+  vi.unstubAllGlobals();
 });
+
+// A Massachusetts hit behind two same-named towns in other states —
+// the geocoder must pick the Massachusetts one, not the first one.
+const CONCORD_MA_RESULTS = {
+  results: [
+    { name: 'Concord', latitude: 37.97798, longitude: -122.03107, admin1: 'California', country_code: 'US' },
+    { name: 'Concord', latitude: 42.46037, longitude: -71.34895, admin1: 'Massachusetts', country_code: 'US' },
+  ],
+};
 
 /** Clicks "Continue" until the wizard reaches 1-indexed step `n`. */
 async function goToStep(n: number) {
@@ -103,5 +113,39 @@ describe('SearchWizard', () => {
   test('the progress bar reports four steps', async () => {
     render(<SearchWizard />);
     expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  test('a resolvable town advances past step one', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => CONCORD_MA_RESULTS }));
+    render(<SearchWizard />);
+    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Concord');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(await screen.findByText('2/4')).toBeInTheDocument();
+  });
+
+  test('a town with no Massachusetts match is reported, not silently guessed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) }));
+    render(<SearchWizard />);
+    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Nowhereville');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(await screen.findByText(/can.t find that town/i)).toBeInTheDocument();
+    // Still on step one: the search never proceeded with a guess.
+    expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  test('a geocoding provider failure is reported, not silently guessed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
+    render(<SearchWizard />);
+    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Concord');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(await screen.findByText(/couldn.t check that town/i)).toBeInTheDocument();
+    expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  test('focus moves to the new step heading after a transition', async () => {
+    render(<SearchWizard />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveFocus();
   });
 });

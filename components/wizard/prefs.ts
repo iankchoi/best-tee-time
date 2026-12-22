@@ -17,16 +17,15 @@ export type Prefs = {
 };
 
 /**
- * No geocoder exists anywhere in this app (none of the plan's tasks
- * build one) — typing a town name cannot be resolved to coordinates
- * yet. Rather than fake a lookup, a typed town keeps its label but
- * falls back to this fixed point (Boston) for distance math, which is
- * at least a reasonable center for "somewhere in Massachusetts".
+ * Only for the very first render, before the user has typed or
+ * clicked anything — never a stand-in for a town they actually typed.
+ * A typed town is resolved via `lib/geo/geocode.ts`; if it can't be
+ * resolved, the wizard reports that rather than falling back to this.
  */
-export const FALLBACK_ORIGIN = { lat: 42.3601, lon: -71.0589 };
+export const DEFAULT_ORIGIN = { lat: 42.3601, lon: -71.0589 };
 
 export const DEFAULT_PREFS: Prefs = {
-  origin: { ...FALLBACK_ORIGIN, label: '' },
+  origin: { ...DEFAULT_ORIGIN, label: '' },
   radiusMiles: 25,
   date: toISODate(new Date()),
   minQuality: 3,
