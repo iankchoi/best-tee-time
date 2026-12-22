@@ -33,3 +33,6 @@ coverage/
 # os / editor
 .DS_Store
 *.log
+
+# superpowers execution scratch (ledger, briefs, review packages)
+.superpowers/

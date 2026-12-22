@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { Quality } from '../../../lib/search/quality';
 import type { SortKey } from '../../../lib/search/sort';
-import { ensureDb } from './db';
+import { ensureDb } from '../../../lib/db/connect';
 import { search, type SearchPrefs } from './search';
 
 const SORT_KEYS: SortKey[] = ['distance', 'hours', 'temperature', 'rating'];

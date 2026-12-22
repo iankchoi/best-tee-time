@@ -5,7 +5,7 @@ import { sunTimes } from '../../../lib/daylight/sun';
 import { DEFAULT_PREFS } from '../../../components/wizard/prefs';
 import type { Quality } from '../../../lib/search/quality';
 import { CourseView } from '../../../components/course/CourseView';
-import { ensureDb } from '../../api/search/db';
+import { ensureDb } from '../../../lib/db/connect';
 import { search, type SearchPrefs } from '../../api/search/search';
 
 /**

@@ -13,7 +13,7 @@ import { GET } from './route';
 // allowed to run for real here — it would silently replace that
 // in-memory db with the real on-disk one on the first call, which both
 // breaks test isolation and leaves a stray .db file behind.
-vi.mock('./db', () => ({ ensureDb: vi.fn() }));
+vi.mock('../../../lib/db/connect', () => ({ ensureDb: vi.fn() }));
 
 // Concord MA, matching lib/daylight/sun.test.ts and lib/geo/distance.test.ts —
 // the standing fixture location used throughout this codebase's tests.

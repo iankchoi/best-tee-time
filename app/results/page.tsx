@@ -1,6 +1,6 @@
 import { DEFAULT_PREFS } from '../../components/wizard/prefs';
 import { ResultsView, type ResultsPrefs } from '../../components/results/ResultsView';
-import { ensureDb } from '../api/search/db';
+import { ensureDb } from '../../lib/db/connect';
 import { search } from '../api/search/search';
 
 type SearchParams = Record<string, string | string[] | undefined>;

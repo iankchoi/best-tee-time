@@ -26,4 +26,23 @@ describe('schema', () => {
     expect(row).toEqual({ course_id: 'george-wright-golf-course' });
     db.close();
   });
+
+  test('the round table round-trips a booking', () => {
+    const db = openDb(':memory:');
+    db.prepare(
+      `INSERT INTO round (course_id, date, tee_time, players, holes, booked_at, baseline_json, alert_state, alert_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('george-wright-golf-course', '2027-04-17', '14:20', 4, 18, new Date().toISOString(), '{}', 'none', null);
+    const row = db.prepare('SELECT * FROM round').get() as Record<string, unknown>;
+    expect(row.course_id).toBe('george-wright-golf-course');
+    expect(row.alert_state).toBe('none');
+    db.close();
+  });
+
+  test('opening a database creates the round table without disturbing snapshots', () => {
+    const db = openDb(':memory:');
+    expect(db.prepare('SELECT COUNT(*) AS n FROM round').get()).toEqual({ n: 0 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM forecast_snapshot').get()).toEqual({ n: 0 });
+    db.close();
+  });
 });
