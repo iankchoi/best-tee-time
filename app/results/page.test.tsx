@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, test, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Course, Platform } from '../../lib/courses/types';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
@@ -131,5 +131,65 @@ describe('results screen', () => {
     renderResults({ ...FIVE_ROWS, weather: 'beyond-horizon' });
     expect(screen.getAllByText(/not yet known/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Fits /)).toBeNull();
+  });
+
+  test('a failed refetch surfaces an error and keeps the old results visible', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    renderResults(FIVE_ROWS);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /25 mi/ }));
+    await user.click(screen.getByRole('button', { name: /50 mi/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    // The failed request never replaced the list already on screen.
+    expect(screen.getAllByRole('article')).toHaveLength(5);
+  });
+
+  test('a later chip change wins even when its response is not the last to resolve', async () => {
+    // Two requests are in flight at once (50mi, then 75mi before 50mi's
+    // response arrives). Resolving the stale one AFTER the winning one
+    // proves the component is guarding on something more than arrival
+    // order — if it just trusted whichever response landed last, this
+    // would show the 50-mile list instead of the 75-mile one.
+    const pending: Record<string, () => void> = {};
+    const rowsFor = (radius: string) => (radius === '75' ? EIGHT_ROWS : FIVE_ROWS.rows);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = new URL(String(input), 'http://localhost');
+        const radius = url.searchParams.get('radiusMiles') ?? '';
+        return new Promise<Response>((resolve) => {
+          pending[radius] = () => {
+            const rows = rowsFor(radius);
+            const body: SearchResponse = {
+              rows,
+              totalInRadius: rows.length,
+              weather: 'ok',
+              sunset: UNKNOWN_SUNSET,
+            };
+            resolve({ ok: true, json: async () => body } as Response);
+          };
+        });
+      }),
+    );
+
+    renderResults(FIVE_ROWS);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /25 mi/ }));
+    await user.click(screen.getByRole('button', { name: /50 mi/ })); // request #1
+    await user.click(screen.getByRole('button', { name: /75 mi/ })); // request #2, supersedes #1
+
+    // Resolve the superseded request first, then the winning one. Using
+    // `waitFor` here rather than `findAllByRole` matters: 5 articles are
+    // already on screen from the initial render, so a query that merely
+    // waits for *some* match would resolve immediately against the stale
+    // DOM, before either promise above even gets a microtask tick to
+    // flush into state — it would never actually observe the update.
+    pending['50']();
+    pending['75']();
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(8);
+    });
+    expect(screen.queryByText(/5 within 50 miles/i)).toBeNull();
   });
 });

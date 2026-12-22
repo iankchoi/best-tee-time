@@ -34,15 +34,18 @@ export type SearchResponse = {
 /**
  * Earliest hour (local, 0-23) a tee time is ever considered playable.
  *
- * `lib/daylight/sun.ts` only exposes the evening boundary — sunset and
- * civil twilight end — not a morning counterpart (no sunrise or civil
- * dawn function exists there, and reimplementing that solar-position math
- * here would duplicate reviewed code without its test coverage). No
- * course in this directory opens this early regardless of season, so a
- * fixed floor is a deliberate, stated simplification rather than a
- * computed one: it exists only to stop a clear, warm pre-dawn hour from
- * being counted as "playable" and dragging a fit window's start back to
- * something like 3am.
+ * `lib/daylight/sun.ts` exposes only the evening boundary — sunset and
+ * civil twilight end — not a morning counterpart; no sunrise or civil
+ * dawn function exists there, and adding one is out of this task's
+ * scope. 6am is a conservative, hand-picked floor chosen only to stop a
+ * clear, warm pre-dawn hour from being counted as "playable" and
+ * dragging a fit window's start back toward midnight — it is an
+ * assumption, not a fact derived from anything in this codebase (the
+ * `Course` type carries no opening-hours field). It is almost certainly
+ * too late for part of the season: Massachusetts sunrise is as early as
+ * ~5:10am in June, so this floor will clip genuinely playable early
+ * hours in late spring and summer. Revisit once a sunrise/civil-dawn
+ * calculation exists to replace this fixed number with a real one.
  */
 const PLAYABLE_START_HOUR = 6;
 

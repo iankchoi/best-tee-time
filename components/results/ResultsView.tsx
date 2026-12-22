@@ -70,6 +70,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
   const [sort, setSort] = useState<SortKey>('distance');
   const [data, setData] = useState(initialData);
   const [editing, setEditing] = useState<EditingChip>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Moves focus to the heading whenever a chip edit replaces the list —
   // this screen's equivalent of SearchWizard's step transitions, and the
@@ -87,10 +88,46 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
     headingRef.current?.focus();
   }, [data]);
 
+  // Guards against a slow, now-stale request overwriting a faster, later
+  // one: every call to refetch both aborts whatever request preceded it
+  // (so a real browser stops waiting on bytes nobody wants anymore) and
+  // claims a new, monotonically increasing request id. The id is checked
+  // again after each await, which is what actually decides whether a
+  // response is allowed to reach `setData` — it doesn't depend on the
+  // abort firing, so it holds even against a fetch stand-in (real or
+  // mocked) that ignores AbortSignal entirely.
+  const abortRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   async function refetch(nextPrefs: ResultsPrefs, nextSort: SortKey) {
-    const response = await fetch(`/api/search?${buildQuery(nextPrefs, nextSort)}`);
-    const next = (await response.json()) as SearchResponse;
-    setData(next);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const requestId = ++requestIdRef.current;
+
+    setError(null);
+    try {
+      const response = await fetch(`/api/search?${buildQuery(nextPrefs, nextSort)}`, {
+        signal: controller.signal,
+      });
+      if (requestId !== requestIdRef.current) return; // superseded while in flight
+
+      if (!response.ok) {
+        setError("Couldn't update the list just now. Try again.");
+        return;
+      }
+
+      const next = (await response.json()) as SearchResponse;
+      if (requestId !== requestIdRef.current) return; // superseded while the body was arriving
+
+      setData(next);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return; // intentional, not a failure
+      if (requestId !== requestIdRef.current) return;
+      setError("Couldn't update the list just now. Try again.");
+    }
   }
 
   function changeRadius(radiusMiles: number) {
@@ -243,6 +280,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
             </select>
           </div>
         </div>
+
+        {error && (
+          <div className="alert" role="alert">
+            <p>{error}</p>
+          </div>
+        )}
 
         {data.rows.length === 0 ? (
           <p className="empty">
