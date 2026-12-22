@@ -138,6 +138,13 @@ h2 { font-size: 1.15rem; font-weight: 800; margin: 1.4rem 0 .7rem; letter-spacin
 .opt[aria-pressed="true"] .lead, .opt[aria-pressed="true"] small { color: var(--brand); }
 .opt:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .opt.center { justify-content: center; text-align: center; }
+/* A day beyond the forecast horizon — still pickable, just visually
+ * distinct from a day the weather is actually known for (see B1 in the
+ * fix-wave report). Dashed border and the locked-schematic background
+ * echo the same "known but unconfirmed" treatment used elsewhere
+ * (.tag.none, the course page's map schematic). */
+.opt.horizon { border-style: dashed; background: var(--locked); }
+.opt.horizon[aria-pressed="true"] { border-style: solid; background: var(--brand-wash); }
 
 /* ---------- buttons ---------- */
 .cta {

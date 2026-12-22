@@ -104,10 +104,30 @@ describe('SearchWizard', () => {
   test('the day selector takes exactly one day', async () => {
     render(<SearchWizard />);
     await goToStep(2);
-    await userEvent.click(screen.getByRole('button', { name: /Fri/ }));
-    await userEvent.click(screen.getByRole('button', { name: /Sat/ }));
+    // The day picker now spans three weeks (see B1 in the fix-wave
+    // report), so "Fri"/"Sat" each match multiple buttons — one per
+    // week. Any pair of distinct day buttons exercises the same
+    // single-select behavior, so the first match of each is enough.
+    await userEvent.click(screen.getAllByRole('button', { name: /Fri/ })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /Sat/ })[0]);
     const pressed = screen.getAllByRole('button', { pressed: true });
     expect(pressed).toHaveLength(1);
+  });
+
+  // Regression (B1): the day picker must actually be able to reach a
+  // day beyond the forecast horizon, and that day must be visually
+  // distinguishable from one inside it, not just silently selectable.
+  test('a day beyond the forecast horizon is visibly distinct and still selectable', async () => {
+    render(<SearchWizard />);
+    await goToStep(2);
+    expect(screen.getAllByText(/weather not yet known/i).length).toBeGreaterThan(0);
+
+    const farDayLabel = screen.getAllByText(/weather not yet known/i)[0];
+    const farDayButton = farDayLabel.closest('button')!;
+    expect(farDayButton.className).toMatch(/\bhorizon\b/);
+
+    await userEvent.click(farDayButton);
+    expect(farDayButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('the progress bar reports four steps', async () => {
