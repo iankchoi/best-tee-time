@@ -1,0 +1,72 @@
+/**
+ * The wizard's icon set, ported from the symbol definitions in
+ * docs/mockups/tee-flow.html. Render <IconSprite /> once per page and
+ * reference a glyph with <Icon name="pin" />.
+ */
+export function IconSprite() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path
+          d="M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <circle cx="12" cy="10" r="2.6" fill="currentColor" />
+      </symbol>
+      <symbol id="i-back" viewBox="0 0 24 24">
+        <path
+          d="M15 5l-7 7 7 7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2.2" />
+        <path d="M3 10h18M8 2.6v4M16 2.6v4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4.6" fill="currentColor" />
+        <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+          <path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M19.2 4.8l-1.9 1.9M6.7 17.3l-1.9 1.9" />
+        </g>
+      </symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24">
+        <path
+          d="M6.6 19.5a4.6 4.6 0 0 1 .3-9.2 6.3 6.3 0 0 1 11.9 1.2 4 4 0 0 1-.8 8z"
+          fill="currentColor"
+        />
+      </symbol>
+      <symbol id="i-rain" viewBox="0 0 24 24">
+        <path
+          d="M6.6 15.4a4.4 4.4 0 0 1 .3-8.8 6 6 0 0 1 11.3 1.1 3.8 3.8 0 0 1-.7 7.7z"
+          fill="currentColor"
+        />
+        <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+          <path d="M8 18l-1 3.2M12.4 18l-1 3.2M16.8 18l-1 3.2" />
+        </g>
+      </symbol>
+      <symbol id="i-people" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.6" fill="currentColor" />
+        <path d="M2.6 20.5a6.4 6.4 0 0 1 12.8 0z" fill="currentColor" />
+        <circle cx="17.4" cy="9" r="2.8" fill="currentColor" opacity=".55" />
+        <path d="M14.6 20.5a5 5 0 0 1 8.8-3.2v3.2z" fill="currentColor" opacity=".55" />
+      </symbol>
+    </svg>
+  );
+}
+
+type IconName = 'pin' | 'back' | 'cal' | 'sun' | 'cloud' | 'rain' | 'people';
+
+export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+  return (
+    <svg width={size} height={size} aria-hidden="true">
+      <use href={`#i-${name}`} />
+    </svg>
+  );
+}

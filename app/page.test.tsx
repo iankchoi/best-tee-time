@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { afterEach, describe, test, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { SearchWizard } from '../components/wizard/SearchWizard';
+
+/**
+ * Stubs `navigator.geolocation` for one test.
+ *
+ * `{ missing: true }` genuinely removes the API (jsdom does not
+ * implement it by default, so this is really just making sure nothing
+ * left over from an earlier test re-adds it) rather than setting a
+ * flag the component reads, so a component that checks
+ * `navigator.geolocation` directly is tested honestly.
+ *
+ * `{ deny: true }` adds a `getCurrentPosition` that always calls its
+ * error callback, as a real browser does when the user clicks "Block".
+ * With neither flag, it succeeds with a fixed Massachusetts position.
+ */
+function stubGeolocation(opts: { deny?: boolean; missing?: boolean } = {}) {
+  if ('geolocation' in navigator) {
+    delete (navigator as unknown as { geolocation?: unknown }).geolocation;
+  }
+  if (opts.missing) return;
+
+  const getCurrentPosition = vi.fn(
+    (success: PositionCallback, error?: PositionErrorCallback) => {
+      if (opts.deny) {
+        error?.({
+          code: 1,
+          message: 'User denied Geolocation',
+          PERMISSION_DENIED: 1,
+          POSITION_UNAVAILABLE: 2,
+          TIMEOUT: 3,
+        } as GeolocationPositionError);
+      } else {
+        success({
+          coords: {
+            latitude: 42.46,
+            longitude: -71.35,
+            accuracy: 10,
+            altitude: null,
+            altitudeAccuracy: null,
+            heading: null,
+            speed: null,
+            toJSON() {
+              return this;
+            },
+          },
+          timestamp: Date.now(),
+          toJSON() {
+            return this;
+          },
+        } as GeolocationPosition);
+      }
+    },
+  );
+
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: { getCurrentPosition, watchPosition: vi.fn(), clearWatch: vi.fn() },
+  });
+}
+
+afterEach(() => {
+  if ('geolocation' in navigator) {
+    delete (navigator as unknown as { geolocation?: unknown }).geolocation;
+  }
+});
+
+/** Clicks "Continue" until the wizard reaches 1-indexed step `n`. */
+async function goToStep(n: number) {
+  const user = userEvent.setup();
+  for (let i = 1; i < n; i++) {
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+  }
+}
+
+describe('SearchWizard', () => {
+  test('geolocation denied still lets the user type a town and continue', async () => {
+    stubGeolocation({ deny: true });
+    render(<SearchWizard />);
+    expect(await screen.findByRole('textbox', { name: /town/i })).toBeEnabled();
+    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Concord');
+    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();
+  });
+
+  test('geolocation unavailable in the browser does not block the step', async () => {
+    stubGeolocation({ missing: true });
+    render(<SearchWizard />);
+    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();
+  });
+
+  test('the day selector takes exactly one day', async () => {
+    render(<SearchWizard />);
+    await goToStep(2);
+    await userEvent.click(screen.getByRole('button', { name: /Fri/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Sat/ }));
+    const pressed = screen.getAllByRole('button', { pressed: true });
+    expect(pressed).toHaveLength(1);
+  });
+
+  test('the progress bar reports four steps', async () => {
+    render(<SearchWizard />);
+    expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+});

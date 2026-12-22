@@ -1,0 +1,60 @@
+import type { Quality } from '../../lib/search/quality';
+import { Icon } from './icons';
+
+const CONDITIONS: { value: Quality; icon: 'sun' | 'cloud' | 'rain'; title: string; subtitle: string }[] = [
+  { value: 3, icon: 'sun', title: 'Sunny and dry', subtitle: 'Clear or close to it' },
+  { value: 1, icon: 'cloud', title: 'Dry is enough', subtitle: 'Cloud does not bother me' },
+  { value: 0, icon: 'rain', title: 'Anything playable', subtitle: 'I will take what I get' },
+];
+
+const TEMPS = [45, 55, 65];
+
+type Props = {
+  minQuality: Quality;
+  onQualityChange: (q: Quality) => void;
+  minTempF: number;
+  onTempChange: (t: number) => void;
+};
+
+/** Step 3: what. Marks tee times rather than hiding courses — a later screen's job, not this one's. */
+export function WhatStep({ minQuality, onQualityChange, minTempF, onTempChange }: Props) {
+  return (
+    <>
+      <h1>What do you want to play in?</h1>
+      <p className="sub">This marks tee times rather than hiding courses.</p>
+      <div className="opts">
+        {CONDITIONS.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            className="opt"
+            aria-pressed={c.value === minQuality}
+            onClick={() => onQualityChange(c.value)}
+          >
+            <span className="lead">
+              <Icon name={c.icon} size={24} />
+            </span>
+            <span className="txt">
+              {c.title}
+              <small>{c.subtitle}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <h2>Warmer than</h2>
+      <div className="opts three">
+        {TEMPS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className="opt center"
+            aria-pressed={t === minTempF}
+            onClick={() => onTempChange(t)}
+          >
+            {t}°
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
