@@ -1,0 +1,361 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type { Course } from '../../lib/courses/types';
+import type { PlaceInfo } from '../../lib/places/client';
+import type { DayForecast } from '../../lib/weather/types';
+import { formatFitWindow, type FitWindow } from '../../lib/search/fit-window';
+import type { Quality } from '../../lib/search/quality';
+import type { SunsetCall } from '../../lib/sunset/heuristic';
+import { buildTeeTimes, formatClockTime } from './teeTimes';
+import { AerialSchematic, LocationSchematic } from './schematics';
+import { Icon, IconSprite } from '../wizard/icons';
+
+export type CourseViewProps = {
+  course: Course;
+  place: PlaceInfo;
+  /** This course's own forecast-fetch status — see CourseCard's
+   * identical field (B5 in the fix-wave report) for why this, rather
+   * than a search-wide aggregate, decides whether weather-derived
+   * numbers are shown. The course page's own search always has exactly
+   * one row (it searches a 1-mile radius centered on the course
+   * itself), so this already agrees with the aggregate in practice —
+   * it's named to match CourseCard rather than because the two can
+   * disagree here. */
+  weather: 'ok' | 'beyond-horizon' | 'unavailable' | 'no-courses';
+  forecast: DayForecast | null;
+  fit: FitWindow | null;
+  sunset: SunsetCall;
+  /** Always computable from the course's own coordinates and `date`
+   * regardless of weather — sun position needs no forecast — so this is
+   * never null even when `forecast` is. */
+  civilTwilightEnd: Date;
+  /** YYYY-MM-DD, the day the tee-time grid and facts describe. */
+  date: string;
+  /** The search's own condition and temperature floor, used to dim a
+   * tee-time slot that fails them (see B2 in the fix-wave report).
+   * Default to "nothing is ever dimmed" so a caller that doesn't pass
+   * these (e.g. an older test fixture) sees the same grid as before
+   * this fix. */
+  minQuality?: Quality;
+  minTempF?: number;
+  /** The holes the golfer actually asked for (9 or 18) — the tee-time
+   * grid is built for `Math.min(course.holes, requestedHoles)`, not
+   * always the course's full holes, so a 9-hole request doesn't get an
+   * 18-hole best-light calculation (see A4 in the fix-wave report).
+   * Defaults to 18 — no additional restriction beyond the course's own
+   * holes and the 18-hole round cap buildTeeTimes already applies. */
+  requestedHoles?: 9 | 18;
+  /** The current moment, used only to floor the tee-time grid's first
+   * slot when `date` is today (see A1). Defaults to not flooring. */
+  now?: Date;
+};
+
+function starString(rating: number): string {
+  const full = Math.max(0, Math.min(5, Math.round(rating)));
+  return '★'.repeat(full) + '☆'.repeat(5 - full);
+}
+
+function parseLocalDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** "Saturday, April 17" — shown next to "The day" so a golfer looking
+ * at a future search's conditions can see which day this actually is,
+ * rather than the page silently assuming today (see task-12 fix
+ * round 1: the date now comes from the search, not `new Date()`). */
+function formatDayHeading(dateStr: string): string {
+  return parseLocalDate(dateStr).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+
+/** Just the weekday, e.g. "Saturday" — used in the no-slots message so
+ * it reads correctly for whichever day the search was actually for,
+ * not a hardcoded "today" that's wrong for every other day. */
+function formatWeekday(dateStr: string): string {
+  return parseLocalDate(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
+}
+
+/** Matches CourseCard's vocabulary for weather that just hasn't arrived
+ * yet (too far out) vs. weather the provider couldn't be reached for at
+ * all — the two are worded differently so a golfer doesn't read a
+ * network outage as "ask again closer to the date". ('no-courses' can't
+ * actually reach this page — see CourseViewProps's doc comment — but is
+ * included so the label is still sensible if it somehow did.) */
+function weatherUnknownLabel(weather: CourseViewProps['weather']): string {
+  return weather === 'unavailable' ? 'Weather unavailable' : 'Not yet known';
+}
+
+/**
+ * "Good sunset tonight" / "Good sunset tomorrow evening" / "Good sunset
+ * <Weekday> evening" — the sunset heading must describe the day this
+ * page is actually showing, not always claim to be about tonight (see
+ * A5 in the fix-wave report / the spec's "the sunset note describes the
+ * selected play day, not tonight"). Computed from the real wall clock
+ * rather than threaded down from the server, matching how `sunset.note`
+ * itself is already phrased server-side in search.ts.
+ */
+function sunsetHeading(dateStr: string): string {
+  const target = parseLocalDate(dateStr);
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysAhead = Math.round((target.getTime() - todayStart.getTime()) / 86400000);
+
+  if (daysAhead <= 0) return 'Good sunset tonight';
+  if (daysAhead === 1) return 'Good sunset tomorrow evening';
+  return `Good sunset ${formatWeekday(dateStr)} evening`;
+}
+
+/**
+ * The course page: what the course *is* on the left (photo, schematics,
+ * star rating, course numbers), what you can do about it on the right
+ * (the sunset note, the day's facts, and the tee-time grid). Follows
+ * ResultsView's pattern — a plain component taking its data as props,
+ * rendered directly in tests without a Next.js router context — which
+ * is why "back" uses `window.history.back()` rather than next/navigation.
+ */
+export function CourseView({
+  course,
+  place,
+  weather,
+  forecast,
+  fit,
+  sunset,
+  civilTwilightEnd,
+  date,
+  minQuality,
+  minTempF,
+  requestedHoles = 18,
+  now,
+}: CourseViewProps) {
+  // Moves focus to the heading whenever this view describes a different
+  // course — the same reasoning as ResultsView's chip-driven refetch:
+  // a screen-reader user should hear the new course's name rather than
+  // stay parked on a control that no longer describes the screen. Not
+  // run on the very first render, matching that same guard.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const hasMounted = useRef(false);
+  useEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [course.id]);
+
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const hasTeeSheet = course.platform !== 'none';
+  // Capped to what was actually asked for (A4) — a 9-hole request on an
+  // 18-hole course shouldn't have its best-light slot computed as if
+  // the round were 18.
+  const roundHoles = Math.min(course.holes, requestedHoles);
+  const slots = hasTeeSheet
+    ? buildTeeTimes(date, civilTwilightEnd, roundHoles, {
+        now,
+        forecastHours: forecast?.hours ?? [],
+        minQuality,
+        minTempF,
+      })
+    : [];
+  const unknownLabel = weatherUnknownLabel(weather);
+
+  return (
+    <div className="shell">
+      {/* the sprite must be present for <use href="#i-…"> to resolve,
+          same as ResultsView */}
+      <IconSprite />
+      <section id="sCourse">
+        <div className="topbar">
+          <button
+            type="button"
+            className="back"
+            aria-label="Back to results"
+            onClick={() => window.history.back()}
+          >
+            ←
+          </button>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h1 ref={headingRef} tabIndex={-1} style={{ fontSize: '1.3rem', margin: 0 }}>
+              {course.name}
+            </h1>
+          </div>
+        </div>
+
+        <div className="course-grid">
+          <div className="cleft">
+            <div className="gallery">
+              {/* The photo slot always occupies its place in the layout. Every
+                  course currently has placeId: null, so dropping the slot
+                  entirely left the page with two tiles instead of three and a
+                  lopsided left column. The empty state says why rather than
+                  pretending the course has no photograph. */}
+              {place.photoUrl ? (
+                <div className="hero">
+                  <img src={place.photoUrl} alt={`Photo of ${course.name}`} />
+                </div>
+              ) : (
+                <div className="hero">
+                  <div className="photo-empty">
+                    <Icon name="pin" size={26} />
+                    <span>No photo yet</span>
+                  </div>
+                  {/* deliberately avoids the word the attribution line uses,
+                      so a test asserting attribution is present stays precise */}
+                  <div className="holder">Needs an API key and a place id for this course</div>
+                </div>
+              )}
+              <div className="pair">
+                <div className="hero">
+                  <AerialSchematic />
+                  <div className="holder">Aerial — schematic</div>
+                </div>
+                <div className="hero">
+                  <LocationSchematic town={course.town} />
+                  <div className="holder">{course.town}, MA — schematic</div>
+                </div>
+              </div>
+            </div>
+
+            {place.rating !== null && (
+              <div className="ratingrow">
+                <span className="stars">
+                  <span className="s">{starString(place.rating)}</span>
+                  {place.rating.toFixed(1)}
+                </span>
+                {place.ratingCount !== null && (
+                  <span className="who">{place.ratingCount.toLocaleString()} ratings</span>
+                )}
+              </div>
+            )}
+
+            <div className="numbers">
+              {course.par !== null && (
+                <span className="n">
+                  Par <b>{course.par}</b>
+                </span>
+              )}
+              {course.yards !== null && (
+                <span className="n">
+                  <b>{course.yards.toLocaleString()}</b> yards
+                </span>
+              )}
+              {course.slope !== null && (
+                <span className="n">
+                  Slope <b>{course.slope}</b>
+                </span>
+              )}
+              {course.rating !== null && (
+                <span className="n">
+                  Rating <b>{course.rating.toFixed(1)}</b>
+                </span>
+              )}
+            </div>
+            <p className="sample">{place.attribution}</p>
+          </div>
+
+          <div className="cright">
+            {sunset.known && sunset.good && (
+              <div className="sunnote">
+                <b>{sunsetHeading(date)}</b>
+                <p>{sunset.note}</p>
+              </div>
+            )}
+
+            <h2>The day — {formatDayHeading(date)}</h2>
+            <div className="facts">
+              <div className="fact">
+                <span className="facthead">
+                  <Icon name="temp" size={15} />
+                  <small>High</small>
+                </span>
+                <b>{forecast ? `${Math.round(forecast.highF)}°` : unknownLabel}</b>
+              </div>
+              <div className="fact">
+                <span className="facthead">
+                  <Icon name="dusk" size={15} />
+                  <small>Last light</small>
+                </span>
+                <b>{formatClockTime(civilTwilightEnd)}</b>
+              </div>
+              <div className="fact">
+                <span className="facthead">
+                  <Icon name="check" size={15} />
+                  <small>Fits what you asked</small>
+                </span>
+                <b>{forecast ? formatFitWindow(fit) : unknownLabel}</b>
+              </div>
+            </div>
+
+            {hasTeeSheet ? (
+              <>
+                <h2>Open tee times</h2>
+                {slots.length > 0 ? (
+                  <div className="slotgrid">
+                    {slots.map((slot, i) => (
+                      <button
+                        key={slot.time.toISOString()}
+                        type="button"
+                        className={`slot${slot.dim ? ' dim' : ''}`}
+                        aria-pressed={selected === i}
+                        onClick={() => setSelected(i)}
+                      >
+                        {slot.bestLight && <span className="pick">Best light</span>}
+                        <b>{formatClockTime(slot.time)}</b>
+                        <small>
+                          {slot.tempF !== null && `${Math.round(slot.tempF)}° · `}
+                          {slot.holes} {slot.holes === 1 ? 'hole' : 'holes'}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="sample">
+                    Not enough daylight left on {formatWeekday(date)} to start a round here.
+                  </p>
+                )}
+                {slots.length > 0 && (
+                  <div className="stick">
+                    <a
+                      className="cta"
+                      href={course.bookingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {selected === null
+                        ? 'Open their booking site'
+                        : `Book ${formatClockTime(slots[selected].time)} on their site`}
+                    </a>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <h2>Tee times</h2>
+                <div className="nosheet">
+                  <b>No tee sheet here yet</b>
+                  <p>
+                    {course.name} books through a system this app cannot read. The weather above
+                    is real; the open times are on their own site.
+                  </p>
+                  <a
+                    className="cta"
+                    href={course.bookingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open their booking site
+                  </a>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

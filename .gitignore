@@ -5,9 +5,15 @@ node_modules/
 .next/
 out/
 next-env.d.ts
+*.tsbuildinfo
+
+# test coverage
+coverage/
 
 # local database
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 

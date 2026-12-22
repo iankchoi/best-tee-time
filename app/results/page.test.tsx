@@ -1,0 +1,238 @@
+// @vitest-environment jsdom
+import { afterEach, describe, test, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Course, Platform } from '../../lib/courses/types';
+import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
+import type { ScoredCourse } from '../../lib/search/sort';
+import type { SearchResponse } from '../api/search/search';
+import { ResultsView, type ResultsPrefs } from '../../components/results/ResultsView';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+let courseCounter = 0;
+
+/** A ScoredCourse with sensible, fully-populated defaults — mild, dry,
+ * comfortably within whatever quality/temperature floor a test cares
+ * about — so each test only has to override what it's actually testing. */
+function makeRow(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
+  courseCounter++;
+  const hour = (h: number): HourlyConditions => ({
+    hour: h,
+    tempF: 68,
+    precipProbability: 5,
+    cloudLow: 10,
+    cloudMid: 10,
+    cloudHigh: 10,
+    windMph: 6,
+  });
+  const course: Course = {
+    id: `course-${courseCounter}`,
+    name: `Course ${courseCounter}`,
+    town: 'Concord',
+    lat: 42.46,
+    lon: -71.35,
+    holes: 18,
+    par: 72,
+    yards: 6500,
+    slope: 130,
+    rating: 72.5,
+    placeId: null,
+    bookingUrl: 'https://example.com',
+    platform: 'chronogolf' as Platform,
+  };
+  const forecast: DayForecast = {
+    date: '2027-04-13',
+    highF: 68,
+    hours: Array.from({ length: 24 }, (_, h) => hour(h)),
+  };
+  return {
+    course,
+    miles: 10,
+    forecast,
+    fit: { fromHour: 11, toHour: 17, intermittent: false },
+    qualifyingHours: 6,
+    status: 'ok',
+    ...overrides,
+  };
+}
+
+const BASE_PREFS: ResultsPrefs = {
+  origin: { lat: 42.46, lon: -71.35, label: 'Concord' },
+  radiusMiles: 25,
+  date: '2027-04-13',
+  minQuality: 3,
+  minTempF: 55,
+};
+
+const UNKNOWN_SUNSET = { known: false as const, reason: 'unavailable' as const };
+
+function renderResults(data: Partial<SearchResponse>) {
+  const rows = data.rows ?? [];
+  const full: SearchResponse = {
+    rows,
+    totalInRadius: data.totalInRadius ?? rows.length,
+    weather: data.weather ?? 'ok',
+    sunset: data.sunset ?? UNKNOWN_SUNSET,
+  };
+  return render(<ResultsView initialPrefs={BASE_PREFS} initialData={full} />);
+}
+
+// 5 rows at 25 miles, 8 available at 50 — see stubWidenFetch below, which
+// serves the wider list once the radius chip is changed to 50 miles.
+const FIVE_ROWS: SearchResponse = {
+  rows: [8, 12, 15, 20, 24].map((miles) => makeRow({ miles })),
+  totalInRadius: 5,
+  weather: 'ok',
+  sunset: UNKNOWN_SUNSET,
+};
+
+const EIGHT_ROWS = [8, 12, 15, 20, 24, 30, 38, 45].map((miles) => makeRow({ miles }));
+
+/** Serves FIVE_ROWS by default and EIGHT_ROWS once the request asks for a
+ * 50-mile radius — standing in for the real /api/search route, which the
+ * widen test expects ResultsView to call rather than navigate away. */
+function stubWidenFetch() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string | URL) => {
+      const url = new URL(String(input), 'http://localhost');
+      const wide = url.searchParams.get('radiusMiles') === '50';
+      const rows = wide ? EIGHT_ROWS : FIVE_ROWS.rows;
+      const body: SearchResponse = {
+        rows,
+        totalInRadius: rows.length,
+        weather: 'ok',
+        sunset: UNKNOWN_SUNSET,
+      };
+      return { ok: true, json: async () => body } as Response;
+    }),
+  );
+}
+
+describe('results screen', () => {
+  test('an empty radius explains itself instead of showing a blank list', async () => {
+    renderResults({ rows: [], totalInRadius: 0, weather: 'ok' });
+    expect(await screen.findByText(/widen the distance/i)).toBeInTheDocument();
+  });
+
+  test('widening the radius chip adds courses without a navigation', async () => {
+    stubWidenFetch();
+    renderResults(FIVE_ROWS);
+    expect(screen.getAllByRole('article')).toHaveLength(5);
+    await userEvent.click(screen.getByRole('button', { name: /25 mi/ }));
+    await userEvent.click(screen.getByRole('button', { name: /50 mi/ }));
+    expect(await screen.findAllByRole('article')).toHaveLength(8);
+    expect(screen.getByText(/8 within 50 miles/i)).toBeInTheDocument();
+  });
+
+  test('beyond the horizon the card reports weather unknown rather than a window', () => {
+    // A real beyond-horizon search nulls out every row's own forecast
+    // and status, since the horizon check is pure date math that
+    // applies identically to every course — see search.ts's buildRow.
+    const rows = FIVE_ROWS.rows.map((row) => ({ ...row, forecast: null, fit: null, status: 'beyond-horizon' as const }));
+    renderResults({ ...FIVE_ROWS, rows, weather: 'beyond-horizon' });
+    expect(screen.getAllByText(/not yet known/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Fits /)).toBeNull();
+  });
+
+  // Regression (B2): a course whose daily high is below the search's
+  // own minTempF floor must stay on the list, marked rather than
+  // hidden — see the spec's "the cold starts dim and the warm
+  // afternoon stays visible".
+  test('a course colder than asked for stays on the list, marked rather than hidden', () => {
+    const cold = makeRow({ forecast: { date: '2027-04-13', highF: 48, hours: FIVE_ROWS.rows[0].forecast!.hours } });
+    renderResults({ rows: [cold], totalInRadius: 1, weather: 'ok' });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText(/under 55°/)).toBeInTheDocument();
+  });
+
+  // Regression (B5): a single course's own forecast fetch can fail
+  // even when the rest of the search succeeds (overall weather 'ok').
+  // The card must read that row's own status, not the aggregate, or it
+  // mislabels a real provider failure as "not yet known" (the wording
+  // reserved for a horizon limit).
+  test('a row whose own forecast failed reports weather unavailable even when the overall search is ok', () => {
+    const [first, ...rest] = FIVE_ROWS.rows;
+    const rows = [{ ...first, forecast: null, fit: null, status: 'unavailable' as const }, ...rest];
+    renderResults({ ...FIVE_ROWS, rows, weather: 'ok' });
+    expect(screen.getAllByText(/weather unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/not yet known/i)).toHaveLength(0);
+  });
+
+  test('a failed refetch surfaces an error and keeps the old results visible', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    renderResults(FIVE_ROWS);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /25 mi/ }));
+    await user.click(screen.getByRole('button', { name: /50 mi/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    // The failed request never replaced the list already on screen.
+    expect(screen.getAllByRole('article')).toHaveLength(5);
+  });
+
+  test('a later chip change wins even when its response is not the last to resolve', async () => {
+    // Two requests are in flight at once: 50mi (now stale) fires first,
+    // then 75mi (the current selection) supersedes it before 50mi's
+    // response arrives. Below, the WINNING (75mi) request is resolved
+    // first and the STALE (50mi) one resolves after it — the order that
+    // actually exercises the guard. In an unguarded implementation, each
+    // request runs the same two-await chain (fetch, then .json()), so
+    // whichever request's fetch settles first also reaches `setData`
+    // first, and whichever settles *second* reaches `setData` *last* and
+    // wins by simply overwriting the other. Resolving 75mi first and
+    // 50mi second means the stale request's setData would be the one
+    // that runs last in an unguarded implementation — exactly the
+    // real-world case of a straggling response clobbering a newer,
+    // already-correct result. (The reverse order — resolving the stale
+    // request first — would make the winning request's setData run last
+    // regardless of whether any guard exists, so it passes even with no
+    // guard at all and proves nothing; see the fix-round report.)
+    const pending: Record<string, () => void> = {};
+    const rowsFor = (radius: string) => (radius === '75' ? EIGHT_ROWS : FIVE_ROWS.rows);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL) => {
+        const url = new URL(String(input), 'http://localhost');
+        const radius = url.searchParams.get('radiusMiles') ?? '';
+        return new Promise<Response>((resolve) => {
+          pending[radius] = () => {
+            const rows = rowsFor(radius);
+            const body: SearchResponse = {
+              rows,
+              totalInRadius: rows.length,
+              weather: 'ok',
+              sunset: UNKNOWN_SUNSET,
+            };
+            resolve({ ok: true, json: async () => body } as Response);
+          };
+        });
+      }),
+    );
+
+    renderResults(FIVE_ROWS);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /25 mi/ }));
+    await user.click(screen.getByRole('button', { name: /50 mi/ })); // request #1
+    await user.click(screen.getByRole('button', { name: /75 mi/ })); // request #2, supersedes #1
+
+    // Resolve the winning (75mi) request first, then the superseded
+    // (50mi) one — see the header comment above for why this order, and
+    // not the reverse, is the one that actually exercises the guard.
+    // Using `waitFor` here rather than `findAllByRole` matters
+    // separately: 5 articles are already on screen from the initial
+    // render, so a query that merely waits for *some* match would
+    // resolve immediately against the stale DOM, before either promise
+    // above even gets a microtask tick to flush into state — it would
+    // never actually observe the update.
+    pending['75']();
+    pending['50']();
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(8);
+    });
+    expect(screen.queryByText(/5 within 50 miles/i)).toBeNull();
+  });
+});
