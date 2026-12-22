@@ -8,8 +8,11 @@ type Props = {
   radiusMiles: number;
   /** Set while a typed town is being resolved; disables nothing, just labels the wait. */
   checkingTown: boolean;
-  /** Set when the last resolve attempt failed — shown near the field, never silently swallowed. */
-  townError: 'no-match' | 'unavailable' | null;
+  /** Set when the last resolve attempt failed, or when the golfer
+   * reached the final step with no real origin at all (empty field,
+   * geolocation declined or unavailable — see SearchWizard's
+   * `hasValidOrigin`) — shown near the field, never silently swallowed. */
+  townError: 'no-match' | 'unavailable' | 'no-origin' | null;
   onUseLocation: () => void;
   onTownChange: (value: string) => void;
   onRadiusChange: (value: number) => void;
@@ -17,9 +20,10 @@ type Props = {
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
-const TOWN_ERROR_MESSAGE: Record<'no-match' | 'unavailable', string> = {
+const TOWN_ERROR_MESSAGE: Record<'no-match' | 'unavailable' | 'no-origin', string> = {
   'no-match': "Can't find that town in Massachusetts. Check the spelling, or use your location instead.",
   unavailable: "Couldn't check that town name just now. Try again in a moment.",
+  'no-origin': 'Pick a starting point before continuing — use your location or type a town.',
 };
 
 /**

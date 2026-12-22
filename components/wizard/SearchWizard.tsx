@@ -40,7 +40,7 @@ export function SearchWizard() {
     null,
   );
   const [checkingTown, setCheckingTown] = useState(false);
-  const [townError, setTownError] = useState<'no-match' | 'unavailable' | null>(null);
+  const [townError, setTownError] = useState<'no-match' | 'unavailable' | 'no-origin' | null>(null);
   const [radiusMiles, setRadiusMiles] = useState(DEFAULT_PREFS.radiusMiles);
 
   const [days] = useState(() => generateDayOptions());
@@ -84,28 +84,48 @@ export function SearchWizard() {
   }, [step]);
 
   /**
+   * Whether there is a real origin to search from right now: either
+   * geolocation succeeded, or the currently-typed town has actually
+   * been resolved to coordinates. An empty town with geolocation
+   * declined or unavailable does *not* count, even though an earlier
+   * version of this function quietly treated it as "search
+   * Massachusetts anyway" — see `currentOrigin`'s doc comment and A3
+   * in the fix-wave report. `handleContinue` calls this before
+   * `finish()` so the search never actually runs on a fabricated
+   * origin, even though the step-one Continue button itself is never
+   * disabled while this is false (see the module doc above).
+   */
+  function hasValidOrigin(): boolean {
+    if (located) return true;
+    const trimmed = townText.trim();
+    return trimmed !== '' && resolvedTown !== null && resolvedTown.text === trimmed;
+  }
+
+  /**
    * The origin to search from, right now. Geolocation wins when
-   * present; an empty town field is the only case allowed to fall
-   * back to `DEFAULT_ORIGIN` (nothing has been typed, so there is
-   * nothing to misrepresent); a non-empty town only ever contributes
-   * coordinates once `resolvedTown` confirms it matches the current
-   * text — see handleContinue, which is what keeps that in sync.
+   * present; a non-empty town only ever contributes coordinates once
+   * `resolvedTown` confirms it matches the current text — see
+   * handleContinue, which is what keeps that in sync. An empty town
+   * with no geolocation has no honest origin to report; `handleContinue`
+   * never lets `finish()` run in that state (see `hasValidOrigin`), so
+   * the fallback below is purely defensive and should never actually be
+   * shown to anyone — it still reads "Boston", not "Massachusetts" (a
+   * state is not a search origin), in case a future caller ever reaches
+   * it before that gate runs.
    */
   function currentOrigin(): Prefs['origin'] {
     if (located) return { ...geoCoords, label: 'Your location' };
 
     const trimmed = townText.trim();
-    if (trimmed === '') return { ...DEFAULT_ORIGIN, label: 'Massachusetts' };
-
     if (resolvedTown && resolvedTown.text === trimmed) {
       return { lat: resolvedTown.match.lat, lon: resolvedTown.match.lon, label: resolvedTown.match.label };
     }
 
-    // Shouldn't be reachable: handleContinue never advances past step
-    // one without either of the above being true. Falling back here
-    // rather than throwing keeps a render-time call to this function
-    // safe regardless.
-    return { ...DEFAULT_ORIGIN, label: 'Massachusetts' };
+    // Shouldn't be reachable: handleContinue gates finish() on
+    // hasValidOrigin(), which is false in exactly this situation.
+    // Falling back here rather than throwing keeps a render-time call
+    // to this function safe regardless.
+    return { ...DEFAULT_ORIGIN, label: 'Boston' };
   }
 
   function currentPrefs(): Prefs {
@@ -176,8 +196,17 @@ export function SearchWizard() {
 
     if (step < STEP_COUNT - 1) {
       setStep(step + 1);
-    } else {
+    } else if (hasValidOrigin()) {
       finish(currentPrefs());
+    } else {
+      // Reachable by emptying the town field after leaving step one —
+      // e.g. a failed lookup followed by clearing the text — which lets
+      // step one's own Continue advance (see its doc comment: the field
+      // is empty, so handleContinue's resolution branch above never
+      // runs) without ever having a real origin. Rather than run the
+      // search on a fabricated one, send the golfer back to fix it.
+      setStep(0);
+      setTownError('no-origin');
     }
   }
 

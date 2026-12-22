@@ -142,6 +142,51 @@ describe('SearchWizard', () => {
     expect(screen.getByText('1/4')).toBeInTheDocument();
   });
 
+  // Regression (A3): emptying the town field after a failed lookup
+  // (with geolocation declined/unavailable) used to let Continue sail
+  // straight through to the end, where the search would quietly run
+  // against a Massachusetts-labelled Boston nobody asked for. The
+  // final step must refuse to finish without a real origin.
+  test('an empty town with no geolocation is blocked from finishing, not silently defaulted', async () => {
+    stubGeolocation({ deny: true });
+
+    // jsdom's window.location.assign can't be spied on directly
+    // (it isn't configurable), so swap the whole object for a mock
+    // one with a stub assign, and put the real one back afterward.
+    const assignSpy = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, assign: assignSpy },
+    });
+
+    try {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) }));
+
+      render(<SearchWizard />);
+      const user = userEvent.setup();
+
+      // Type an unresolvable town, get turned back, then clear it — the
+      // loophole: an empty field never re-triggers the resolution check.
+      await user.type(screen.getByRole('textbox', { name: /town/i }), 'Nowhereville');
+      await user.click(screen.getByRole('button', { name: /continue/i }));
+      expect(await screen.findByText(/can.t find that town/i)).toBeInTheDocument();
+      await user.clear(screen.getByRole('textbox', { name: /town/i }));
+
+      const ctaName = /continue|find me a course/i;
+      await user.click(screen.getByRole('button', { name: ctaName })); // step 1 -> 2
+      await user.click(screen.getByRole('button', { name: ctaName })); // step 2 -> 3
+      await user.click(screen.getByRole('button', { name: ctaName })); // step 3 -> 4
+      await user.click(screen.getByRole('button', { name: ctaName })); // attempt to finish
+
+      expect(screen.getByText('1/4')).toBeInTheDocument();
+      expect(await screen.findByText(/pick a starting point/i)).toBeInTheDocument();
+      expect(assignSpy).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
+  });
+
   test('focus moves to the new step heading after a transition', async () => {
     render(<SearchWizard />);
     const user = userEvent.setup();
