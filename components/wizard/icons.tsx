@@ -57,11 +57,39 @@ export function IconSprite() {
         <circle cx="17.4" cy="9" r="2.8" fill="currentColor" opacity=".55" />
         <path d="M14.6 20.5a5 5 0 0 1 8.8-3.2v3.2z" fill="currentColor" opacity=".55" />
       </symbol>
+      <symbol id="i-temp" viewBox="0 0 24 24">
+        <path
+          d="M14 13.6V5a2 2 0 1 0-4 0v8.6a4.5 4.5 0 1 0 4 0z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+        />
+        <circle cx="12" cy="17.6" r="2.2" fill="currentColor" />
+      </symbol>
+      <symbol id="i-dusk" viewBox="0 0 24 24">
+        <circle cx="12" cy="14" r="4.2" fill="currentColor" />
+        <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+          <path d="M12 4.6v2.4M4.4 14H2M22 14h-2.4M5.6 7.6l1.7 1.7M18.4 7.6l-1.7 1.7" />
+        </g>
+        <path d="M2.4 20.4h19.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path
+          d="M4.5 12.8l5 5 10-10.6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </symbol>
     </svg>
   );
 }
 
-type IconName = 'pin' | 'back' | 'cal' | 'sun' | 'cloud' | 'rain' | 'people';
+type IconName =
+  | 'pin' | 'back' | 'cal' | 'sun' | 'cloud' | 'rain' | 'people'
+  | 'temp' | 'dusk' | 'check';
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   return (

@@ -1,5 +1,5 @@
 import { afterEach, describe, test, expect, vi } from 'vitest';
-import { geocodeTown } from './geocode';
+import { geocodeTown, suggestTowns } from './geocode';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -62,5 +62,61 @@ describe('geocodeTown', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }));
     const r = await geocodeTown('Concord');
     expect(r.status).toBe('unavailable');
+  });
+});
+
+describe('suggestTowns', () => {
+  test('returns every Massachusetts match, discarding same-named towns elsewhere', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => CONCORD_RESULTS }));
+    const result = await suggestTowns('Concord');
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.matches).toEqual([{ lat: 42.46037, lon: -71.34895, label: 'Concord, MA' }]);
+  });
+
+  test('de-duplicates towns the provider lists more than once', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          results: [
+            { name: 'Newton', latitude: 42.337, longitude: -71.2092, admin1: 'Massachusetts', country_code: 'US' },
+            { name: 'Newton', latitude: 42.3371, longitude: -71.2093, admin1: 'Massachusetts', country_code: 'US' },
+            { name: 'Needham', latitude: 42.2809, longitude: -71.2328, admin1: 'Massachusetts', country_code: 'US' },
+          ],
+        }),
+      }),
+    );
+    const result = await suggestTowns('Newt');
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    // Two Newton entries collapse to one; Needham survives alongside it.
+    expect(result.matches.map((m) => m.label)).toEqual(['Newton, MA', 'Needham, MA']);
+  });
+
+  test('a query under three characters costs no network call', async () => {
+    const spy = vi.fn();
+    vi.stubGlobal('fetch', spy);
+    const result = await suggestTowns('Co');
+    expect(result).toEqual({ status: 'ok', matches: [] });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  test('a provider failure reports unavailable rather than throwing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    await expect(suggestTowns('Concord')).resolves.toMatchObject({ status: 'unavailable' });
+  });
+
+  test('a non-200 reports unavailable rather than throwing', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }));
+    await expect(suggestTowns('Concord')).resolves.toMatchObject({ status: 'unavailable' });
+  });
+
+  test('honours the limit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => CONCORD_RESULTS }));
+    const result = await suggestTowns('Concord', 1);
+    if (result.status !== 'ok') return;
+    expect(result.matches).toHaveLength(1);
   });
 });

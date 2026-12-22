@@ -79,7 +79,10 @@ function formatHour(hour: number): string {
  * interpolates a null window into the string.
  */
 export function formatFitWindow(w: FitWindow | null): string {
-  if (w === null) return 'Never quite what you asked for';
+  // Short and factual. The earlier wording ("Never quite what you asked for")
+  // read as a verdict on the golfer's choices rather than a label on the day,
+  // and it repeated on every card in a cold-weather search.
+  if (w === null) return 'Not a match';
 
   const range = `Fits ${formatHour(w.fromHour)} to ${formatHour(w.toHour)}`;
   return w.intermittent ? `${range}, then on and off` : range;

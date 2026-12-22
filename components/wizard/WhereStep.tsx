@@ -1,7 +1,14 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import { Icon } from './icons';
+import { suggestTowns, type GeocodeMatch } from '../../lib/geo/geocode';
 
 type Props = {
+  /** Called when the golfer picks a suggestion, so the wizard can mark
+   * the town resolved without a second round trip to the geocoder. */
+  onTownPick: (match: GeocodeMatch) => void;
   located: boolean;
   originLabel: string;
   townText: string;
@@ -47,9 +54,33 @@ export function WhereStep({
   townError,
   onUseLocation,
   onTownChange,
+  onTownPick,
   onRadiusChange,
   headingRef,
 }: Props) {
+  // Type-ahead suggestions. Debounced so a fast typist costs one request
+  // rather than one per keystroke, and every in-flight request is
+  // discarded when the text moves on — the same stale-response concern
+  // ResultsView guards against, in miniature. Suggestions are cleared
+  // once geolocation succeeds, since the field is gone by then.
+  const [suggestions, setSuggestions] = useState<GeocodeMatch[]>([]);
+  useEffect(() => {
+    // Nothing to suggest once geolocation has succeeded — the town field
+    // and this list are unmounted in that branch, so leaving the state
+    // stale is harmless and avoids a setState inside the effect body.
+    if (located) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const result = await suggestTowns(townText);
+      if (cancelled) return;
+      setSuggestions(result.status === 'ok' ? result.matches : []);
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [townText, located]);
+
   return (
     <>
       <h1 ref={headingRef} tabIndex={-1}>
@@ -76,13 +107,41 @@ export function WhereStep({
             <label className="vh" htmlFor="locIn">
               Town
             </label>
-            <input
-              id="locIn"
-              className="textin"
-              placeholder="Or type a town"
-              value={townText}
-              onChange={(e) => onTownChange(e.target.value)}
-            />
+            <div className="suggestwrap">
+              <input
+                id="locIn"
+                className="textin"
+                placeholder="Or type a town"
+                value={townText}
+                onChange={(e) => onTownChange(e.target.value)}
+                role="combobox"
+                aria-expanded={suggestions.length > 0}
+                aria-controls="townSuggestions"
+                aria-autocomplete="list"
+                autoComplete="off"
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSuggestions([]);
+                }}
+              />
+              {suggestions.length > 0 && (
+                <ul className="suggestions" id="townSuggestions" role="listbox">
+                  {suggestions.map((m) => (
+                    <li key={m.label} role="option" aria-selected={false}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSuggestions([]);
+                          onTownPick(m);
+                        }}
+                      >
+                        <Icon name="pin" size={15} />
+                        {m.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             {checkingTown && (
               <p className="sub" style={{ margin: 0 }}>
                 Checking that town…

@@ -247,6 +247,14 @@ export function SearchWizard() {
               townError={townError}
               onUseLocation={handleUseLocation}
               onTownChange={handleTownChange}
+              onTownPick={(match) => {
+                // Picked from the suggestion list, so it is already resolved —
+                // record both so handleContinue's gate passes without a
+                // second geocode round trip.
+                setTownText(match.label);
+                setResolvedTown({ text: match.label, match });
+                setTownError(null);
+              }}
               onRadiusChange={setRadiusMiles}
               headingRef={headingRef}
             />

@@ -6,6 +6,7 @@ import type { Quality } from '../../lib/search/quality';
 import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
 import { CourseCard } from './CourseCard';
+import { TEMP_OPTIONS, formatTempFloor } from '../wizard/prefs';
 
 export type ResultsPrefs = {
   origin: { lat: number; lon: number; label: string };
@@ -35,7 +36,6 @@ const CONDITION_OPTIONS: { value: Quality; label: string; icon: 'sun' | 'cloud' 
   { value: 0, label: 'Anything playable', icon: 'rain' },
 ];
 
-const TEMP_OPTIONS = [45, 55, 65];
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'distance', label: 'Distance' },
@@ -216,7 +216,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
               aria-expanded={editing === 'temp'}
               onClick={() => toggleEditing('temp')}
             >
-              {prefs.minTempF}°+
+              {formatTempFloor(prefs.minTempF)}
             </button>
           </div>
 
@@ -267,20 +267,20 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
               <div className="opts three">
                 {TEMP_OPTIONS.map((t) => (
                   <button
-                    key={t}
+                    key={t.value}
                     type="button"
                     className="opt center"
-                    aria-pressed={t === prefs.minTempF}
-                    onClick={() => changeTemp(t)}
+                    aria-pressed={t.value === prefs.minTempF}
+                    onClick={() => changeTemp(t.value)}
                   >
-                    {t}°
+                    {t.label}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="sortrow" style={{ marginTop: '.8rem', display: 'flex', alignItems: 'center', gap: '.5rem' }}>
+          <div className="sortrow">
             <label htmlFor="resultsSort" className="adjlabel" style={{ margin: 0 }}>
               Sort by
             </label>

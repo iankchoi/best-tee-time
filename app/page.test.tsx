@@ -90,8 +90,8 @@ describe('SearchWizard', () => {
   test('geolocation denied still lets the user type a town and continue', async () => {
     stubGeolocation({ deny: true });
     render(<SearchWizard />);
-    expect(await screen.findByRole('textbox', { name: /town/i })).toBeEnabled();
-    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Concord');
+    expect(await screen.findByLabelText(/town/i)).toBeEnabled();
+    await userEvent.type(screen.getByLabelText(/town/i), 'Concord');
     expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();
   });
 
@@ -138,7 +138,7 @@ describe('SearchWizard', () => {
   test('a resolvable town advances past step one', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => CONCORD_MA_RESULTS }));
     render(<SearchWizard />);
-    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Concord');
+    await userEvent.type(screen.getByLabelText(/town/i), 'Concord');
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(await screen.findByText('2/4')).toBeInTheDocument();
   });
@@ -146,7 +146,7 @@ describe('SearchWizard', () => {
   test('a town with no Massachusetts match is reported, not silently guessed', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) }));
     render(<SearchWizard />);
-    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Nowhereville');
+    await userEvent.type(screen.getByLabelText(/town/i), 'Nowhereville');
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(await screen.findByText(/can.t find that town/i)).toBeInTheDocument();
     // Still on step one: the search never proceeded with a guess.
@@ -156,7 +156,7 @@ describe('SearchWizard', () => {
   test('a geocoding provider failure is reported, not silently guessed', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
     render(<SearchWizard />);
-    await userEvent.type(screen.getByRole('textbox', { name: /town/i }), 'Concord');
+    await userEvent.type(screen.getByLabelText(/town/i), 'Concord');
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(await screen.findByText(/couldn.t check that town/i)).toBeInTheDocument();
     expect(screen.getByText('1/4')).toBeInTheDocument();
@@ -188,10 +188,10 @@ describe('SearchWizard', () => {
 
       // Type an unresolvable town, get turned back, then clear it — the
       // loophole: an empty field never re-triggers the resolution check.
-      await user.type(screen.getByRole('textbox', { name: /town/i }), 'Nowhereville');
+      await user.type(screen.getByLabelText(/town/i), 'Nowhereville');
       await user.click(screen.getByRole('button', { name: /continue/i }));
       expect(await screen.findByText(/can.t find that town/i)).toBeInTheDocument();
-      await user.clear(screen.getByRole('textbox', { name: /town/i }));
+      await user.clear(screen.getByLabelText(/town/i));
 
       const ctaName = /continue|find me a course/i;
       await user.click(screen.getByRole('button', { name: ctaName })); // step 1 -> 2

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import type { Quality } from '../../lib/search/quality';
 import { Icon } from './icons';
+import { TEMP_OPTIONS } from './prefs';
 
 const CONDITIONS: { value: Quality; icon: 'sun' | 'cloud' | 'rain'; title: string; subtitle: string }[] = [
   { value: 3, icon: 'sun', title: 'Sunny and dry', subtitle: 'Clear or close to it' },
@@ -8,7 +9,6 @@ const CONDITIONS: { value: Quality; icon: 'sun' | 'cloud' | 'rain'; title: strin
   { value: 0, icon: 'rain', title: 'Anything playable', subtitle: 'I will take what I get' },
 ];
 
-const TEMPS = [45, 55, 65];
 
 type Props = {
   minQuality: Quality;
@@ -48,15 +48,15 @@ export function WhatStep({ minQuality, onQualityChange, minTempF, onTempChange, 
       </div>
       <h2>Warmer than</h2>
       <div className="opts three">
-        {TEMPS.map((t) => (
+        {TEMP_OPTIONS.map((t) => (
           <button
-            key={t}
+            key={t.value}
             type="button"
             className="opt center"
-            aria-pressed={t === minTempF}
-            onClick={() => onTempChange(t)}
+            aria-pressed={t.value === minTempF}
+            onClick={() => onTempChange(t.value)}
           >
-            {t}°
+            {t.label}
           </button>
         ))}
       </div>

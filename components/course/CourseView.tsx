@@ -9,6 +9,7 @@ import type { Quality } from '../../lib/search/quality';
 import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { buildTeeTimes, formatClockTime } from './teeTimes';
 import { AerialSchematic, LocationSchematic } from './schematics';
+import { Icon, IconSprite } from '../wizard/icons';
 
 export type CourseViewProps = {
   course: Course;
@@ -165,6 +166,9 @@ export function CourseView({
 
   return (
     <div className="shell">
+      {/* the sprite must be present for <use href="#i-…"> to resolve,
+          same as ResultsView */}
+      <IconSprite />
       <section id="sCourse">
         <div className="topbar">
           <button
@@ -185,9 +189,24 @@ export function CourseView({
         <div className="course-grid">
           <div className="cleft">
             <div className="gallery">
-              {place.photoUrl && (
+              {/* The photo slot always occupies its place in the layout. Every
+                  course currently has placeId: null, so dropping the slot
+                  entirely left the page with two tiles instead of three and a
+                  lopsided left column. The empty state says why rather than
+                  pretending the course has no photograph. */}
+              {place.photoUrl ? (
                 <div className="hero">
                   <img src={place.photoUrl} alt={`Photo of ${course.name}`} />
+                </div>
+              ) : (
+                <div className="hero">
+                  <div className="photo-empty">
+                    <Icon name="pin" size={26} />
+                    <span>No photo yet</span>
+                  </div>
+                  {/* deliberately avoids the word the attribution line uses,
+                      so a test asserting attribution is present stays precise */}
+                  <div className="holder">Needs an API key and a place id for this course</div>
                 </div>
               )}
               <div className="pair">
@@ -250,16 +269,25 @@ export function CourseView({
             <h2>The day — {formatDayHeading(date)}</h2>
             <div className="facts">
               <div className="fact">
+                <span className="facthead">
+                  <Icon name="temp" size={15} />
+                  <small>High</small>
+                </span>
                 <b>{forecast ? `${Math.round(forecast.highF)}°` : unknownLabel}</b>
-                <small>High</small>
               </div>
               <div className="fact">
+                <span className="facthead">
+                  <Icon name="dusk" size={15} />
+                  <small>Last light</small>
+                </span>
                 <b>{formatClockTime(civilTwilightEnd)}</b>
-                <small>Last light</small>
               </div>
               <div className="fact">
+                <span className="facthead">
+                  <Icon name="check" size={15} />
+                  <small>Fits what you asked</small>
+                </span>
                 <b>{forecast ? formatFitWindow(fit) : unknownLabel}</b>
-                <small>Fits what you asked</small>
               </div>
             </div>
 

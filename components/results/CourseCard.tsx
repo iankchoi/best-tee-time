@@ -3,6 +3,7 @@ import type { ScoredCourse } from '../../lib/search/sort';
 import { qualityOf, type Quality } from '../../lib/search/quality';
 import { formatFitWindow } from '../../lib/search/fit-window';
 import type { ResultsPrefs } from './ResultsView';
+import { NO_TEMP_FLOOR } from '../wizard/prefs';
 
 /** Icon's own name union isn't exported from components/wizard/icons.tsx,
  * which this results feature doesn't modify; this local alias is just the
@@ -74,7 +75,10 @@ export function CourseCard({ row, prefs }: Props) {
   // 8am should not vanish from a 55° search"). `cold` only describes
   // the whole-day high; a per-slot version of the same idea lives in
   // CourseView/teeTimes for the hour-by-hour grid.
-  const cold = forecast !== null && forecast.highF < prefs.minTempF;
+  // A golfer who chose "Any" temperature has no floor to fall below, so
+  // nothing should be marked cold against one.
+  const cold =
+    forecast !== null && prefs.minTempF > NO_TEMP_FLOOR && forecast.highF < prefs.minTempF;
 
   return (
     <article className="ccard">

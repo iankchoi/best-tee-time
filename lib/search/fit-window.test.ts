@@ -58,7 +58,7 @@ describe('formatFitWindow', () => {
   });
 
   test('formats the no-window case without an empty range', () => {
-    expect(formatFitWindow(null)).toBe('Never quite what you asked for');
+    expect(formatFitWindow(null)).toBe('Not a match');
   });
 
   test('formats noon without a zero', () => {

@@ -22,6 +22,33 @@ export type Prefs = {
  * A typed town is resolved via `lib/geo/geocode.ts`; if it can't be
  * resolved, the wizard reports that rather than falling back to this.
  */
+/**
+ * `minTempF` when the golfer does not care how cold it is. A real floor in
+ * Fahrenheit, not a sentinel like -Infinity, so it survives a round trip
+ * through the query string — `Number('-Infinity')` parses, but
+ * `String(-Infinity)` is not something to put in a URL.
+ */
+export const NO_TEMP_FLOOR = -99;
+
+/**
+ * Offered in both the wizard and the results chips. The old set started at
+ * 45°F, which quietly assumed summer: run a December search in Massachusetts
+ * and every course fails every option, so the whole list reads "Not a match"
+ * for a reason the golfer never chose.
+ */
+export const TEMP_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: NO_TEMP_FLOOR, label: 'Any' },
+  { value: 35, label: '35°' },
+  { value: 45, label: '45°' },
+  { value: 55, label: '55°' },
+  { value: 65, label: '65°' },
+];
+
+/** "Any temp" or "55°+", for a chip or a summary line. */
+export function formatTempFloor(minTempF: number): string {
+  return minTempF <= NO_TEMP_FLOOR ? 'Any temp' : `${minTempF}°+`;
+}
+
 export const DEFAULT_ORIGIN = { lat: 42.3601, lon: -71.0589 };
 
 export const DEFAULT_PREFS: Prefs = {
