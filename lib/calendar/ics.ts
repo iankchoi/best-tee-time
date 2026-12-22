@@ -74,7 +74,11 @@ export function eventLocation(course: Course): string {
  */
 export function buildIcs(event: RoundEvent, course: Course): string {
   const { start, end } = roundSpan(event);
-  const stampedNow = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  // DTSTAMP comes from the round, never from the clock. This function is
+  // called on the server and again in the browser for the same round, and
+  // a timestamp would differ between the two — React reported it as a
+  // hydration mismatch on every page load that listed a round.
+  const stamp = `${start}Z`;
   const uid = `${event.courseId}-${event.date}-${event.teeTime.replace(':', '')}@best-tee-time`;
   const description = `${event.players} players · ${event.holes} holes · ${course.bookingUrl}`;
 
@@ -85,7 +89,7 @@ export function buildIcs(event: RoundEvent, course: Course): string {
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
-    `DTSTAMP:${stampedNow}`,
+    `DTSTAMP:${stamp}`,
     `DTSTART;TZID=${EVENT_TIMEZONE}:${start}`,
     `DTEND;TZID=${EVENT_TIMEZONE}:${end}`,
     `SUMMARY:${escapeText(eventTitle(course))}`,

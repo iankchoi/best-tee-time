@@ -417,6 +417,9 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
   background: none; color: var(--brand); border: 2px solid var(--brand);
   border-radius: 12px; padding: .5rem .9rem; min-height: 44px;
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  /* the mockup only ever used <button> here; an <a> carries the browser's
+     underline into a control that is drawn as a button */
+  text-decoration: none;
 }
 .linkbtn:hover { background: var(--brand); color: var(--on-brand); }
 .linkbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

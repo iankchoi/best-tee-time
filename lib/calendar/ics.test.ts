@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Course } from '../courses/types';
 import { courseById } from '../courses/directory';
 import type { RoundEvent } from '../rounds/types';
@@ -63,6 +63,27 @@ describe('buildIcs', () => {
 
   test('the group size is on the event, not left to memory', () => {
     expect(buildIcs(EVENT, GW)).toMatch(/DESCRIPTION:.*4 players/);
+  });
+});
+
+describe('the same round always produces the same file', () => {
+  // Regression: DTSTAMP was `new Date()`, so the server and the browser
+  // built different hrefs for the same round and React reported a
+  // hydration mismatch on every page load that listed one.
+  test('two calls a minute apart are byte-identical', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2027-04-10T09:30:00Z'));
+      const first = buildIcs(EVENT, GW);
+      vi.setSystemTime(new Date('2027-04-10T09:31:00Z'));
+      expect(buildIcs(EVENT, GW)).toBe(first);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('a different round still produces a different file', () => {
+    expect(buildIcs({ ...EVENT, teeTime: '08:10' }, GW)).not.toBe(buildIcs(EVENT, GW));
   });
 });
 
