@@ -303,7 +303,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
             </p>
             <div className="clist">
               {data.rows.map((row) => (
-                <CourseCard key={row.course.id} row={row} weather={data.weather} />
+                <CourseCard key={row.course.id} row={row} weather={data.weather} prefs={prefs} />
               ))}
             </div>
           </>

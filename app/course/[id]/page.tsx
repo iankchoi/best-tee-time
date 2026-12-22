@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { courseById } from '../../../lib/courses/directory';
 import { getPlaceInfo } from '../../../lib/places/client';
 import { sunTimes } from '../../../lib/daylight/sun';
-import { DEFAULT_PREFS, toISODate } from '../../../components/wizard/prefs';
+import { DEFAULT_PREFS } from '../../../components/wizard/prefs';
+import type { Quality } from '../../../lib/search/quality';
 import { CourseView } from '../../../components/course/CourseView';
 import { ensureDb } from '../../api/search/db';
 import { search, type SearchPrefs } from '../../api/search/search';
@@ -19,8 +20,40 @@ function localNoonFor(dateStr: string): Date {
   return new Date(year, month - 1, day, 12, 0, 0);
 }
 
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+type DayPrefs = { date: string; minQuality: Quality; minTempF: number };
+
+/**
+ * Reads the day and condition thresholds CourseCard's link now carries
+ * (see components/results/CourseCard.tsx's `courseHref`), the same way
+ * app/results/page.tsx's `parsePrefs` reads its own query string:
+ * anything missing or malformed — a stale bookmark, a hand-typed URL,
+ * or simply no query string at all (a course reached some other way,
+ * or an old link from before this fix) — falls back field-by-field to
+ * DEFAULT_PREFS rather than failing the page. Only the fields the
+ * course page actually uses are read; origin and radius don't affect
+ * anything shown here (see the module doc below).
+ */
+function parseDayPrefs(params: SearchParams): DayPrefs {
+  const minQuality = Number(first(params.minQuality));
+  const minTempF = Number(first(params.minTempF));
+  const date = first(params.date);
+
+  return {
+    date: date ?? DEFAULT_PREFS.date,
+    minQuality: (Number.isFinite(minQuality) ? minQuality : DEFAULT_PREFS.minQuality) as Quality,
+    minTempF: Number.isFinite(minTempF) ? minTempF : DEFAULT_PREFS.minTempF,
+  };
+}
+
 type Props = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
 };
 
 /**
@@ -28,29 +61,34 @@ type Props = {
  * results page's pattern: it calls `search()` directly rather than
  * going over HTTP.
  *
- * The course list that links here (CourseCard) doesn't carry the
- * user's search prefs in its URL, so there is no real "distance from
- * the golfer" or "day they asked about" available at this route — only
- * the course id. Rather than invent one, this page runs its own
- * single-course search centered on the course itself (radius 1 mile,
- * so only it can match) for today's date, reusing the exact same
+ * The day and condition thresholds (`date`, `minQuality`, `minTempF`)
+ * come from the query string CourseCard's link now carries, falling
+ * back to DEFAULT_PREFS field-by-field when absent or malformed — see
+ * `parseDayPrefs`. There is still no real "distance from the golfer"
+ * available at this route (CourseCard doesn't carry the user's origin,
+ * and nothing here needs it — the deferred "Distance" fact would be
+ * the only consumer), so this page runs its own single-course search
+ * centered on the course itself (radius 1 mile, so only it can match)
+ * rather than inventing a origin. That reuses the exact same
  * forecast/fit-window/sunset pipeline the results page uses rather
  * than duplicating it. Civil twilight end, unlike the forecast, needs
  * no weather at all — it's pure sun geometry — so it's always
  * available even when the weather fetch itself fails.
  */
-export default async function CoursePage({ params }: Props) {
+export default async function CoursePage({ params, searchParams }: Props) {
   const { id } = await params;
   const course = courseById(id);
   if (!course) notFound();
 
-  const date = toISODate(new Date());
+  const query = await searchParams;
+  const { date, minQuality, minTempF } = parseDayPrefs(query);
+
   const prefs: SearchPrefs = {
     origin: { lat: course.lat, lon: course.lon },
     radiusMiles: 1,
     date,
-    minQuality: DEFAULT_PREFS.minQuality,
-    minTempF: DEFAULT_PREFS.minTempF,
+    minQuality,
+    minTempF,
   };
 
   ensureDb();

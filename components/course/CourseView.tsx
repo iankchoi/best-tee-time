@@ -32,6 +32,30 @@ function starString(rating: number): string {
   return '★'.repeat(full) + '☆'.repeat(5 - full);
 }
 
+function parseLocalDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** "Saturday, April 17" — shown next to "The day" so a golfer looking
+ * at a future search's conditions can see which day this actually is,
+ * rather than the page silently assuming today (see task-12 fix
+ * round 1: the date now comes from the search, not `new Date()`). */
+function formatDayHeading(dateStr: string): string {
+  return parseLocalDate(dateStr).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+
+/** Just the weekday, e.g. "Saturday" — used in the no-slots message so
+ * it reads correctly for whichever day the search was actually for,
+ * not a hardcoded "today" that's wrong for every other day. */
+function formatWeekday(dateStr: string): string {
+  return parseLocalDate(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
+}
+
 /** Matches CourseCard's vocabulary for weather that just hasn't arrived
  * yet (too far out) vs. weather the provider couldn't be reached for at
  * all — the two are worded differently so a golfer doesn't read a
@@ -163,7 +187,7 @@ export function CourseView({
               </div>
             )}
 
-            <h2>The day</h2>
+            <h2>The day — {formatDayHeading(date)}</h2>
             <div className="facts">
               <div className="fact">
                 <b>{forecast ? `${Math.round(forecast.highF)}°` : unknownLabel}</b>
@@ -199,7 +223,9 @@ export function CourseView({
                     ))}
                   </div>
                 ) : (
-                  <p className="sample">Not enough daylight left today to start a round here.</p>
+                  <p className="sample">
+                    Not enough daylight left on {formatWeekday(date)} to start a round here.
+                  </p>
                 )}
                 {slots.length > 0 && (
                   <div className="stick">

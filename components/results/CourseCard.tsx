@@ -3,6 +3,7 @@ import type { ScoredCourse } from '../../lib/search/sort';
 import { qualityOf, type Quality } from '../../lib/search/quality';
 import { formatFitWindow } from '../../lib/search/fit-window';
 import type { SearchResponse } from '../../app/api/search/search';
+import type { ResultsPrefs } from './ResultsView';
 
 /** Icon's own name union isn't exported from components/wizard/icons.tsx,
  * which this results feature doesn't modify; this local alias is just the
@@ -16,7 +17,27 @@ type Props = {
    * (a 'beyond-horizon' search always nulls out every row's forecast),
    * but this card never has to trust that: it reads `weather` first. */
   weather: SearchResponse['weather'];
+  /** The day and condition thresholds this search asked for. Carried
+   * into the course link's query string so /course/[id] can compute
+   * "Fits what you asked" against the same day and thresholds this
+   * card is showing, rather than silently substituting today and
+   * generic defaults. Only `date`/`minQuality`/`minTempF` are read —
+   * origin and radius don't affect anything the course page shows. */
+  prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF'>;
 };
+
+/** Builds the course link's query string from the search's day and
+ * condition thresholds — read back by app/course/[id]/page.tsx the
+ * same way app/results/page.tsx reads its own query string, with the
+ * same per-field DEFAULT_PREFS fallback discipline on that end. */
+function courseHref(courseId: string, prefs: Props['prefs']): string {
+  const params = new URLSearchParams({
+    date: prefs.date,
+    minQuality: String(prefs.minQuality),
+    minTempF: String(prefs.minTempF),
+  });
+  return `/course/${courseId}?${params.toString()}`;
+}
 
 /** Quality 0 (rain) through 3 (ideal) to the nearest icon this app has.
  * 1 and 2 share 'cloud' — there's no "partly sunny" glyph — so the
@@ -34,7 +55,7 @@ function formatMiles(miles: number): string {
   return miles < 10 ? miles.toFixed(1) : String(Math.round(miles));
 }
 
-export function CourseCard({ row, weather }: Props) {
+export function CourseCard({ row, weather, prefs }: Props) {
   const forecast = weather === 'ok' ? row.forecast : null;
   const teeSheetOk = row.course.platform !== 'none';
 
@@ -45,7 +66,7 @@ export function CourseCard({ row, weather }: Props) {
     <article className="ccard">
       <div className="crow1">
         <span className="cnm">
-          <a href={`/course/${row.course.id}`}>{row.course.name}</a>
+          <a href={courseHref(row.course.id, prefs)}>{row.course.name}</a>
         </span>
         <span className="cmi">{formatMiles(row.miles)} mi</span>
       </div>
