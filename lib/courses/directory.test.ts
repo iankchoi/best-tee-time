@@ -26,4 +26,41 @@ describe('directory', () => {
     const [first] = allCourses();
     expect(courseById(first.id)).toEqual(first);
   });
+
+  test('sorting the result of one call does not reorder a later call', () => {
+    // A caller (coursesWithin, Task 2) sorts its array in place. allCourses()
+    // must hand back a fresh array each time, not a reference to a shared
+    // module-level one, or that sort would permanently reorder every other
+    // caller's view of the directory for the life of the process.
+    const original = allCourses().map((c) => c.id);
+    const sorted = allCourses();
+    sorted.sort((a, b) => a.id.localeCompare(b.id));
+
+    expect(allCourses().map((c) => c.id)).toEqual(original);
+  });
+
+  test('every non-null par, yards, slope and rating is a plausible golf number', () => {
+    // Pins the auditing discipline from the brief: a fabricated-looking
+    // value (e.g. a slope outside the USGA range) must fail loudly here
+    // instead of silently shipping as fact.
+    for (const c of allCourses()) {
+      if (c.par !== null) {
+        expect(c.par).toBeGreaterThanOrEqual(27);
+        expect(c.par).toBeLessThanOrEqual(76);
+      }
+      if (c.yards !== null) {
+        expect(c.yards).toBeGreaterThanOrEqual(1500);
+        expect(c.yards).toBeLessThanOrEqual(8200);
+      }
+      if (c.slope !== null) {
+        // USGA Slope Rating is defined on a 55-155 scale.
+        expect(c.slope).toBeGreaterThanOrEqual(55);
+        expect(c.slope).toBeLessThanOrEqual(155);
+      }
+      if (c.rating !== null) {
+        expect(c.rating).toBeGreaterThanOrEqual(25);
+        expect(c.rating).toBeLessThanOrEqual(80);
+      }
+    }
+  });
 });
