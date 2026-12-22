@@ -40,4 +40,25 @@ describe('getPlaceInfo', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     await expect(getPlaceInfo('abc')).resolves.toMatchObject({ photoUrl: null, rating: null });
   });
+
+  test('a response body that is the bare JSON value null degrades to empty fields rather than throwing', async () => {
+    // Valid JSON, but `.json()` resolves to `null` rather than an
+    // object - field access on it must not throw.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => null }));
+    await expect(getPlaceInfo('abc')).resolves.toMatchObject({
+      photoUrl: null,
+      rating: null,
+      ratingCount: null,
+    });
+  });
+
+  test('a photo URL points at the local proxy route rather than exposing the API key', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ photos: [{ name: 'places/abc123/photos/xyz789' }] }),
+    }));
+    const info = await getPlaceInfo('abc');
+    expect(info.photoUrl).toBe('/api/place-photo?name=places%2Fabc123%2Fphotos%2Fxyz789');
+    expect(info.photoUrl).not.toMatch(/key=/);
+  });
 });

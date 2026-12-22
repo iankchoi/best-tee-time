@@ -26,7 +26,20 @@ const ATTRIBUTION = 'Photo and rating provided by Google';
 // Places API (New) field mask: request only what we display.
 const FIELD_MASK = 'photos,rating,userRatingCount';
 const PLACE_DETAILS_BASE_URL = 'https://places.googleapis.com/v1/places';
-const PHOTO_MAX_WIDTH_PX = 800;
+
+/**
+ * Shape of a Places API (New) photo resource name, e.g.
+ * `places/ChIJ.../photos/AUc7...`. Shared with `app/api/place-photo`,
+ * which re-validates any `name` it's given before forwarding it to
+ * Google - this is the one place that knows what a well-formed name
+ * looks like, so both the client and the route import it from here
+ * instead of duplicating the pattern.
+ */
+export const PLACE_PHOTO_NAME_PATTERN = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
+
+export function isValidPlacePhotoName(name: string): boolean {
+  return PLACE_PHOTO_NAME_PATTERN.test(name);
+}
 
 /** The subset of the Places API (New) Place resource we read. */
 type PlaceDetailsResponse = {
@@ -39,8 +52,15 @@ function emptyPlaceInfo(): PlaceInfo {
   return { photoUrl: null, rating: null, ratingCount: null, attribution: ATTRIBUTION };
 }
 
-function buildPhotoUrl(photoName: string, apiKey: string): string {
-  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${PHOTO_MAX_WIDTH_PX}&key=${apiKey}`;
+/**
+ * Points at our own `/api/place-photo` proxy rather than Google's media
+ * URL directly. The Google URL only works with `?key=<apiKey>` attached,
+ * and this value ends up in a rendered `<img src>` - putting the key
+ * there would ship it in page source, devtools and browser history. The
+ * proxy route holds the key server-side instead.
+ */
+function buildPhotoUrl(photoName: string): string {
+  return `/api/place-photo?name=${encodeURIComponent(photoName)}`;
 }
 
 /**
@@ -70,17 +90,24 @@ export async function getPlaceInfo(placeId: string | null): Promise<PlaceInfo> {
     return emptyPlaceInfo();
   }
 
-  let data: PlaceDetailsResponse;
+  let parsed: unknown;
   try {
-    data = (await response.json()) as PlaceDetailsResponse;
+    parsed = await response.json();
   } catch {
     return emptyPlaceInfo();
   }
 
+  // Valid JSON can still be `null`, a string, a number, or an array -
+  // none of which have the fields below. Only a plain object does.
+  if (typeof parsed !== 'object' || parsed === null) {
+    return emptyPlaceInfo();
+  }
+
+  const data = parsed as PlaceDetailsResponse;
   const photoName = data.photos?.[0]?.name;
 
   return {
-    photoUrl: typeof photoName === 'string' ? buildPhotoUrl(photoName, apiKey) : null,
+    photoUrl: typeof photoName === 'string' ? buildPhotoUrl(photoName) : null,
     rating: typeof data.rating === 'number' ? data.rating : null,
     ratingCount: typeof data.userRatingCount === 'number' ? data.userRatingCount : null,
     attribution: ATTRIBUTION,
