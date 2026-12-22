@@ -19,11 +19,25 @@ function isCalendarDate(value: unknown): value is string {
   );
 }
 
-function isClockTime(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
+/**
+ * A tee time as `HH:MM`, zero-padded, or null.
+ *
+ * The padding is not cosmetic. Both the store's `ORDER BY date, tee_time`
+ * and the home screen's calendar flag compare this column as a string,
+ * so an unpadded `8:10` would sort after `15:40` and the flag would
+ * light up the later round. Accept the loose form and normalise it
+ * rather than rejecting it, since `8:10` is a real time a person means.
+ */
+function asClockTime(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
   const match = value.match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return false;
-  return Number(match[1]) <= 23 && Number(match[2]) <= 59;
+  if (!match) return null;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
 /**
@@ -39,14 +53,16 @@ function parseRoundEvent(body: unknown): RoundEvent | null {
 
   if (typeof courseId !== 'string' || !courseById(courseId)) return null;
   if (!isCalendarDate(date)) return null;
-  if (!isClockTime(teeTime)) return null;
+
+  const clockTime = asClockTime(teeTime);
+  if (clockTime === null) return null;
   if (typeof players !== 'number' || !PLAYER_COUNTS.includes(players)) return null;
   if (typeof holes !== 'number' || !HOLE_COUNTS.includes(holes)) return null;
 
   return {
     courseId,
     date,
-    teeTime,
+    teeTime: clockTime,
     players: players as RoundEvent['players'],
     holes: holes as RoundEvent['holes'],
   };

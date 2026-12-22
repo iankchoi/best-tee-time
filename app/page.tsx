@@ -22,6 +22,6 @@ export const dynamic = 'force-dynamic';
  * running.
  */
 export default async function Home() {
-  const { rounds, changes } = await refreshRounds(toISODate(new Date()));
-  return <HomeView rounds={rounds} changes={changes} />;
+  const { rounds, changes, highs } = await refreshRounds(toISODate(new Date()));
+  return <HomeView rounds={rounds} changes={changes} highs={highs} />;
 }

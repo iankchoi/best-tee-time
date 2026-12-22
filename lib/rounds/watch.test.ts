@@ -59,7 +59,10 @@ describe('detectChange', () => {
     expect(detectChange(AFTERNOON, dryDay(), rainyAfternoon())?.kind).toBe('rain-appeared');
   });
 
-  test('rain clearing is said once', () => {
+  // "Said once" is the caller's job and lives in app/refresh-rounds.ts —
+  // a pure function called once cannot demonstrate it. This only pins
+  // that a round booked in the rain which dries out is reported at all.
+  test('a round booked in the rain reports when it dries out', () => {
     expect(detectChange(AFTERNOON, rainyAfternoon(), dryDay())?.kind).toBe('rain-cleared');
   });
 

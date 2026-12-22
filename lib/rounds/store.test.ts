@@ -55,7 +55,31 @@ describe('the round store', () => {
     expect(upcomingRounds('2027-04-15')).toHaveLength(1);
   });
 
-  test('a round round-trips every field it was given', () => {
+  test('a round round-trips every field through SQLite, not just the return value', () => {
+    // createRound returns an echo of its input. Reading the row back is
+    // the only thing that would catch a mis-bound parameter — with the
+    // echo alone, swapping `players` and `holes` in the INSERT passes.
+    createRound(EVENT);
+    const [stored] = allRounds();
+    expect(stored).toMatchObject({
+      courseId: 'george-wright-golf-course',
+      date: '2027-04-17',
+      teeTime: '14:20',
+      players: 4,
+      holes: 18,
+      bookedAt: '2027-04-10T09:30:00.000Z',
+      baselineJson: '{}',
+    });
+  });
+
+  test('a nine-hole twosome is stored as a nine-hole twosome', () => {
+    // players and holes are both small integers in adjacent columns;
+    // this is the pair a mis-bound INSERT would swap silently.
+    createRound({ ...EVENT, players: 2, holes: 9 });
+    expect(allRounds()[0]).toMatchObject({ players: 2, holes: 9 });
+  });
+
+  test('the returned round agrees with the stored one', () => {
     const r = createRound(EVENT);
     expect(r).toMatchObject({
       courseId: 'george-wright-golf-course',

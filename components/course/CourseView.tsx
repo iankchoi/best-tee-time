@@ -63,6 +63,18 @@ function toTeeTime(at: Date): string {
   return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
+/** Whether `date` is a real calendar day. The course page takes it from
+ * the query string, where a stale bookmark or a hand-typed URL can put
+ * anything; an unchecked value reaches the calendar builders and comes
+ * out as `DTSTART;TZID=America/New_York:NaNNaNNaNTNaNNaNNaN` in a file
+ * the golfer would download without noticing. */
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const at = new Date(year, month - 1, day);
+  return at.getFullYear() === year && at.getMonth() === month - 1 && at.getDate() === day;
+}
+
 /** Whether a typed tee time is a complete, real time of day. A partially
  * typed "08:" must produce no calendar links at all rather than an event
  * at some guessed hour. */
@@ -210,7 +222,7 @@ export function CourseView({
       : null;
 
   const roundEvent: RoundEvent | null =
-    teeTime === null
+    teeTime === null || !isCalendarDate(date)
       ? null
       : {
           courseId: course.id,

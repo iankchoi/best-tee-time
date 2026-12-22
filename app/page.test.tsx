@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, test, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Round } from '../lib/rounds/types';
 import type { RoundChange } from '../lib/rounds/watch';
@@ -53,13 +53,16 @@ const COLDER: RoundChange = {
  * rather than on whatever month the test is run in. */
 const APRIL_2027 = { year: 2027, month: 3 };
 
-function renderHome(
-  props: { rounds: Round[]; changes?: Record<number, RoundChange> },
-) {
+function renderHome(props: {
+  rounds: Round[];
+  changes?: Record<number, RoundChange>;
+  highs?: Record<number, number>;
+}) {
   return render(
     <HomeView
       rounds={props.rounds}
       changes={props.changes ?? {}}
+      highs={props.highs ?? {}}
       initialMonth={APRIL_2027}
     />,
   );
@@ -188,10 +191,26 @@ describe('home screen', () => {
     );
   });
 
-  test('a round beyond the forecast horizon is listed without a weather claim', () => {
-    renderHome({ rounds: [{ ...GW_ROUND, baselineJson: null }] });
+  test('a round shows the forecast as it stands now, not as it stood at booking', () => {
+    // The alert beside the card reports the current high. A card reading
+    // the baseline would contradict it on exactly the rounds the watcher
+    // has most to say about.
+    renderHome({
+      // booked when the high was 64°
+      rounds: [{ ...GW_ROUND, baselineJson: JSON.stringify({ highF: 64 }) }],
+      highs: { [GW_ROUND.id]: 52 },
+    });
+    // Scoped to the card: the alert's own text also carries a figure, and
+    // a screen-wide query would pass on that alone.
+    const card = screen.getByRole('article');
+    expect(within(card).getByText(/52°/)).toBeInTheDocument();
+    expect(within(card).queryByText(/64°/)).toBeNull();
+  });
+
+  test('a round with no forecast yet is listed without a weather claim', () => {
+    renderHome({ rounds: [GW_ROUND] }); // no high supplied
     expect(screen.getByText(/George Wright/)).toBeInTheDocument();
-    expect(screen.getByText(/not yet known/i)).toBeInTheDocument();
+    expect(within(screen.getByRole('article')).getByText(/not yet known/i)).toBeInTheDocument();
   });
 
   test('a round at a course no longer in the directory is skipped, not crashed on', () => {

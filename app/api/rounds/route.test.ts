@@ -107,6 +107,15 @@ describe('POST /api/rounds', () => {
     expect((await postRound({ ...EVENT, teeTime: 'half four' })).status).toBe(400);
   });
 
+  test('an unpadded tee time is stored padded, so it still sorts by hour', async () => {
+    // Both the store's ordering and the home screen's calendar flag
+    // compare tee_time as a string. "8:10" would sort after "15:40" and
+    // light up the wrong round.
+    const { round } = await (await postRound({ ...EVENT, teeTime: '8:10' })).json();
+    expect(round.teeTime).toBe('08:10');
+    expect(allRounds()[0].teeTime).toBe('08:10');
+  });
+
   test('an impossible tee time is rejected', async () => {
     expect((await postRound({ ...EVENT, teeTime: '25:00' })).status).toBe(400);
   });

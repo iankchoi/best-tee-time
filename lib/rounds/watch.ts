@@ -61,42 +61,82 @@ function wettestHour(hours: HourlyConditions[]): number {
  * reading them. Cloud cover and sunset quality are never a change: they
  * move constantly and nobody rebooks over them.
  */
-export function detectChange(
+export function detectChanges(
   event: RoundEvent,
   baseline: DayForecast | null,
   current: DayForecast | null,
-): RoundChange | null {
-  if (baseline === null || current === null) return null;
+): RoundChange[] {
+  if (baseline === null || current === null) return [];
 
   const baselineHours = roundHours(event, baseline.hours);
   const currentHours = roundHours(event, current.hours);
-  if (baselineHours.length === 0 || currentHours.length === 0) return null;
+  if (baselineHours.length === 0 || currentHours.length === 0) return [];
+
+  const found: RoundChange[] = [];
 
   const was = wettestHour(baselineHours);
   const now = wettestHour(currentHours);
 
   if (was < RAIN_THRESHOLD && now >= RAIN_THRESHOLD) {
-    return {
+    found.push({
       kind: 'rain-appeared',
       note: `Rain now ${Math.round(now)}% during your round, up from ${Math.round(was)}%.`,
-    };
-  }
-
-  if (was >= RAIN_THRESHOLD && now < RAIN_THRESHOLD) {
-    return {
+    });
+  } else if (was >= RAIN_THRESHOLD && now < RAIN_THRESHOLD) {
+    found.push({
       kind: 'rain-cleared',
       note: `Rain down to ${Math.round(now)}% during your round, from ${Math.round(was)}%.`,
-    };
+    });
   }
 
   const swing = current.highF - baseline.highF;
   if (Math.abs(swing) >= TEMP_SWING_THRESHOLD) {
     const direction = swing < 0 ? 'colder' : 'warmer';
-    return {
+    found.push({
       kind: direction,
       note: `High now ${Math.round(current.highF)}°, ${Math.abs(Math.round(swing))}° ${direction} than when you booked.`,
-    };
+    });
   }
 
-  return null;
+  return found;
+}
+
+/**
+ * The most severe change, or null. The home screen shows one alert per
+ * round, and this is the one it would pick — but the caller that owns
+ * the alert lifecycle reads the whole list, because a golfer who has
+ * dismissed the rain still needs to hear that the temperature collapsed.
+ */
+export function detectChange(
+  event: RoundEvent,
+  baseline: DayForecast | null,
+  current: DayForecast | null,
+): RoundChange | null {
+  return detectChanges(event, baseline, current)[0] ?? null;
+}
+
+/**
+ * The sentence said once when rain that had appeared is gone again.
+ *
+ * Needed because the baseline is never rewritten: a round booked in dry
+ * weather whose forecast turns wet and then dry again compares equal to
+ * its baseline, so `detectChanges` correctly reports nothing. Silence
+ * there would be wrong — the spec asks for one sentence — and only the
+ * caller, which knows what was said last time, can tell that case apart
+ * from a round that was never rained on at all.
+ *
+ * Null when the rain is in fact still there, so this can never contradict
+ * a standing warning.
+ */
+export function rainCleared(event: RoundEvent, current: DayForecast): RoundChange | null {
+  const hours = roundHours(event, current.hours);
+  if (hours.length === 0) return null;
+
+  const now = wettestHour(hours);
+  if (now >= RAIN_THRESHOLD) return null;
+
+  return {
+    kind: 'rain-cleared',
+    note: `Rain has dropped back to ${Math.round(now)}% during your round.`,
+  };
 }

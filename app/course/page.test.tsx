@@ -333,4 +333,14 @@ describe('course page', () => {
       expect(screen.getByRole('button', { name: /i booked this/i })).toBeInTheDocument();
     });
   });
+
+  // Regression: `date` reached the calendar builders unvalidated, so a
+  // stale bookmark or a hand-typed URL produced
+  // `DTSTART;TZID=America/New_York:NaNNaNNaNTNaNNaNNaN` in a file the
+  // golfer would have downloaded without noticing.
+  test('a nonsense date never reaches a calendar link', async () => {
+    renderCourse({ ...STOW, platform: 'none' }, { date: 'nonsense' });
+    await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+    expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+  });
 });

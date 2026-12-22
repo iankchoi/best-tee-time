@@ -66,6 +66,43 @@ describe('buildIcs', () => {
   });
 });
 
+describe('RFC 5545 line length', () => {
+  // Every content line must be 75 octets or fewer, folded otherwise.
+  // 5 of the 28 seeded courses have a booking URL long enough to push
+  // DESCRIPTION well past that; the fixture course alone does not.
+  const LONGEST = courseById('mount-hood-golf-course') as Course;
+
+  function octets(line: string): number {
+    return Buffer.byteLength(line, 'utf8');
+  }
+
+  test('no line exceeds 75 octets, even for the longest course', () => {
+    const lines = buildIcs(EVENT, LONGEST).split('\r\n').filter(Boolean);
+    const tooLong = lines.filter((line) => octets(line) > 75);
+    expect(tooLong).toEqual([]);
+  });
+
+  test('a folded line continues with a single leading space', () => {
+    const lines = buildIcs(EVENT, LONGEST).split('\r\n');
+    const continuations = lines.filter((line) => line.startsWith(' '));
+    expect(continuations.length).toBeGreaterThan(0);
+    expect(continuations.every((line) => !line.startsWith('  '))).toBe(true);
+  });
+
+  test('unfolding a folded file recovers the original content', () => {
+    const folded = buildIcs(EVENT, LONGEST);
+    const unfolded = folded.replace(/\r\n /g, '');
+    expect(unfolded).toContain(`DESCRIPTION:4 players · 18 holes · ${LONGEST.bookingUrl}`);
+  });
+
+  test('a multi-byte character is never split across a fold', () => {
+    const unfolded = buildIcs(EVENT, LONGEST).replace(/\r\n /g, '');
+    // A fold mid-character would leave a replacement char behind.
+    expect(unfolded).not.toContain('\ufffd');
+    expect(unfolded).toContain('·');
+  });
+});
+
 describe('the same round always produces the same file', () => {
   // Regression: DTSTAMP was `new Date()`, so the server and the browser
   // built different hrefs for the same round and React reported a

@@ -2,7 +2,7 @@ import { ensureDb } from '../lib/db/connect';
 import { courseById } from '../lib/courses/directory';
 import { updateAlert, upcomingRounds } from '../lib/rounds/store';
 import type { Round } from '../lib/rounds/types';
-import { detectChange, type RoundChange } from '../lib/rounds/watch';
+import { detectChanges, rainCleared, type RoundChange } from '../lib/rounds/watch';
 import type { DayForecast } from '../lib/weather/types';
 import { fetchDayForecast } from '../lib/weather/open-meteo';
 
@@ -30,34 +30,72 @@ function parseChange(json: string | null): RoundChange | null {
  * Decides what the home screen says about one round, and what the
  * database should remember about it.
  *
- * The three states are the spec's alert lifecycle, and the whole point
- * of storing the change rather than a flag:
+ * This is where the spec's alert lifecycle lives, and the whole reason
+ * the row stores the change itself rather than a flag:
  *
  * - `none` → raise whatever was found.
- * - `raised` → keep raising it; the golfer hasn't acknowledged it yet.
- * - `dismissed` → stay quiet for *that* change, and speak again for a
- *   different one. Dismissing re-arms the round rather than muting it.
+ * - `raised` → keep raising it; the golfer hasn't acknowledged it yet,
+ *   and rain still in the forecast is still true on the second look.
+ * - `dismissed` → stay quiet for *that* change and speak for any other.
+ *   Dismissing re-arms the round rather than muting it.
  *
- * A round whose change has gone away returns to `none`, which is what
- * lets "clearing is said once" work: the clearing itself is a change and
- * gets raised, and once it too has passed there is nothing left to say.
+ * Clearing is the exception to "raised keeps raising": it is news, not a
+ * condition, so it is said once and then the round goes quiet. It
+ * reaches here two ways — reported by `detectChanges` when the round was
+ * booked in the rain, or synthesised by `rainCleared` when rain appeared
+ * after booking and has since gone, which `detectChanges` cannot see
+ * because the baseline it compares against was dry all along.
  */
 function verdict(
   round: Round,
-  found: RoundChange | null,
+  found: RoundChange[],
+  current: DayForecast,
 ): { show: RoundChange | null; state: Round['alertState']; json: string | null } {
-  if (found === null) {
-    return { show: null, state: 'none', json: null };
-  }
-
   const previous = parseChange(round.alertJson);
-  const sameAsDismissed = round.alertState === 'dismissed' && previous?.kind === found.kind;
 
-  if (sameAsDismissed) {
-    return { show: null, state: 'dismissed', json: round.alertJson };
+  // Dismissing re-arms for a *different* change rather than muting the
+  // round, so the dismissed kind is skipped and the next one down is
+  // still heard. Rain outranks temperature, but a golfer who has already
+  // read about the rain must not be kept from hearing the cold.
+  const dismissedKind = round.alertState === 'dismissed' ? previous?.kind : undefined;
+  let candidate = found.find((change) => change.kind !== dismissedKind) ?? null;
+
+  // Clearing is news, not a condition. Rain still in the forecast is
+  // worth repeating because it is still true on the second look; rain
+  // that has gone is worth exactly one sentence.
+  if (candidate?.kind === 'rain-cleared' && previous?.kind === 'rain-cleared') {
+    candidate =
+      found.find(
+        (change) => change.kind !== 'rain-cleared' && change.kind !== dismissedKind,
+      ) ?? null;
   }
 
-  return { show: found, state: 'raised', json: JSON.stringify(found) };
+  if (candidate) {
+    return { show: candidate, state: 'raised', json: JSON.stringify(candidate) };
+  }
+
+  // Nothing to raise. If rain had appeared and is now gone, that is the
+  // one sentence the spec asks for — said here and not again, because
+  // the next pass sees `rain-cleared` rather than `rain-appeared` on the
+  // row and falls through to silence.
+  if (previous?.kind === 'rain-appeared') {
+    const cleared = rainCleared(round, current);
+    if (cleared) return { show: cleared, state: 'none', json: JSON.stringify(cleared) };
+  }
+
+  // Quiet. A dismissal survives as long as the change it dismissed is
+  // still there — clearing the state would re-raise the very thing the
+  // golfer just waved away. The last thing said stays on the row either
+  // way: it is what stops a clearing being repeated, and what a later
+  // dismissal is measured against.
+  const stillDismissed =
+    round.alertState === 'dismissed' && found.some((change) => change.kind === previous?.kind);
+
+  return {
+    show: null,
+    state: stillDismissed ? 'dismissed' : 'none',
+    json: round.alertJson,
+  };
 }
 
 /**
@@ -84,11 +122,16 @@ function verdict(
 export async function refreshRounds(today: string): Promise<{
   rounds: Round[];
   changes: Record<number, RoundChange>;
+  highs: Record<number, number>;
 }> {
   ensureDb();
 
   const rounds = upcomingRounds(today);
   const changes: Record<number, RoundChange> = {};
+  // The current high per round. The forecast is already in hand here, and
+  // the alternative — letting the card read its own baseline — puts the
+  // weather at booking next to an alert about the weather now.
+  const highs: Record<number, number> = {};
 
   for (const round of rounds) {
     const course = courseById(round.courseId);
@@ -104,8 +147,10 @@ export async function refreshRounds(today: string): Promise<{
       continue;
     }
 
-    const found = detectChange(round, parseForecast(round.baselineJson), result.forecast);
-    const { show, state, json } = verdict(round, found);
+    highs[round.id] = result.forecast.highF;
+
+    const found = detectChanges(round, parseForecast(round.baselineJson), result.forecast);
+    const { show, state, json } = verdict(round, found, result.forecast);
 
     if (state !== round.alertState || json !== round.alertJson) {
       updateAlert(round.id, state, json);
@@ -113,5 +158,5 @@ export async function refreshRounds(today: string): Promise<{
     if (show) changes[round.id] = show;
   }
 
-  return { rounds, changes };
+  return { rounds, changes, highs };
 }

@@ -14,6 +14,9 @@ export type HomeViewProps = {
   rounds: Round[];
   /** Keyed by round id. Absent means nothing to say about that round. */
   changes: Record<number, RoundChange>;
+  /** The day's high for each round as the forecast stands now, keyed by
+   * round id. Absent means no forecast is knowable yet. */
+  highs: Record<number, number>;
   /** The month the calendar opens on. Defaults to the current one; tests
    * pin it so a fixture round in April is visible in December. */
   initialMonth?: CalendarMonth;
@@ -24,7 +27,7 @@ function thisMonth(): CalendarMonth {
   return { year: now.getFullYear(), month: now.getMonth() };
 }
 
-export function HomeView({ rounds, changes, initialMonth }: HomeViewProps) {
+export function HomeView({ rounds, changes, highs, initialMonth }: HomeViewProps) {
   // The round a flagged calendar day points at. Null until one is clicked.
   const [litRoundId, setLitRoundId] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState<ReadonlySet<number>>(new Set());
@@ -115,6 +118,7 @@ export function HomeView({ rounds, changes, initialMonth }: HomeViewProps) {
                   key={round.id}
                   round={round}
                   course={course}
+                  highF={highs[round.id]}
                   lit={litRoundId === round.id}
                 />
               ))

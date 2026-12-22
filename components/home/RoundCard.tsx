@@ -9,6 +9,12 @@ import { Icon } from '../wizard/icons';
 type Props = {
   round: Round;
   course: Course;
+  /** The day's high as the forecast stands now, or undefined when no
+   * forecast is knowable yet. Deliberately not read off the round's
+   * baseline: the baseline is what the weather looked like at booking,
+   * and a card showing that would contradict the alert beside it on
+   * exactly the rounds the watcher has most to say about. */
+  highF?: number;
   /** True when a flagged calendar day pointed at this round. */
   lit: boolean;
 };
@@ -36,16 +42,12 @@ function formatTeeTime(teeTime: string): string {
  * size, holes), a way back to the course's own site, and the two calendar
  * exports.
  *
- * The weather line reads from the baseline recorded at booking. A round
- * with no baseline says so rather than showing a blank: beyond the 7-day
- * horizon there is genuinely nothing to report, and this app does not
- * guess.
+ * The weather line is the current forecast, handed down by the watcher
+ * pass that just fetched it. A round too far out for a forecast says so
+ * rather than showing a blank: beyond the 7-day horizon there is
+ * genuinely nothing to report, and this app does not guess.
  */
-export function RoundCard({ round, course, lit }: Props) {
-  const highF = round.baselineJson
-    ? (JSON.parse(round.baselineJson) as { highF?: number }).highF
-    : undefined;
-
+export function RoundCard({ round, course, highF, lit }: Props) {
   return (
     <article className={`round${lit ? ' lit' : ''}`} id={`round-${round.id}`}>
       <div className="rwhen">

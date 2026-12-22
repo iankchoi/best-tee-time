@@ -10,9 +10,42 @@ import { PACE_MINUTES_PER_18 } from '../daylight/holes';
  */
 export const EVENT_TIMEZONE = 'America/New_York';
 
-/** RFC 5545 3.3.11: backslash first, or escaping the escapes doubles them. */
+/** RFC 5545 §3.3.11: backslash first, or escaping the escapes doubles them. */
 function escapeText(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+}
+
+/**
+ * Folds one content line to RFC 5545 §3.1's 75-octet limit, continuing
+ * with CRLF + a single space.
+ *
+ * Counts octets, not characters: `·` is two bytes and `—` is three, so a
+ * course whose name or URL is long enough to need folding would be
+ * mis-measured by `.length`. Breaks only between whole characters —
+ * splitting a multi-byte sequence would corrupt it — which is why this
+ * walks code points rather than slicing the string.
+ */
+function foldLine(line: string): string {
+  if (Buffer.byteLength(line, 'utf8') <= 75) return line;
+
+  const parts: string[] = [];
+  let current = '';
+  // The first line gets 75 octets; a continuation's leading space costs
+  // one of its own, leaving 74.
+  let budget = 75;
+
+  for (const char of line) {
+    const size = Buffer.byteLength(char, 'utf8');
+    if (Buffer.byteLength(current, 'utf8') + size > budget) {
+      parts.push(current);
+      current = '';
+      budget = 74;
+    }
+    current += char;
+  }
+  parts.push(current);
+
+  return parts.join('\r\n ');
 }
 
 function pad(n: number): string {
@@ -99,7 +132,7 @@ export function buildIcs(event: RoundEvent, course: Course): string {
     'END:VCALENDAR',
   ];
 
-  return `${lines.join('\r\n')}\r\n`;
+  return `${lines.map(foldLine).join('\r\n')}\r\n`;
 }
 
 /**

@@ -213,4 +213,12 @@ describe('SearchWizard', () => {
     await user.click(screen.getByRole('button', { name: /continue/i }));
     expect(await screen.findByRole('heading', { level: 1 })).toHaveFocus();
   });
+
+  // Home is the app's front door now, so the first step of the wizard
+  // must lead back to it. A disabled control there is a dead end.
+  test('the first step leads back to the home screen', () => {
+    stubGeolocation({ missing: true });
+    render(<SearchWizard />);
+    expect(screen.getByRole('link', { name: /back|home/i })).toHaveAttribute('href', '/');
+  });
 });

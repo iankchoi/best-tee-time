@@ -360,6 +360,8 @@ test('no calendar links appear before a time is picked', () => {
 
 Minimum viable VEVENT: `UID`, `DTSTAMP`, `DTSTART`/`DTEND` with `TZID=America/New_York`, `SUMMARY`, `LOCATION`, `DESCRIPTION`. Duration is `PACE_MINUTES_PER_18 * holes / 18`, which is not a whole number of minutes for 9 holes — carry the seconds rather than rounding, as the test pins. Escape `\`, `;` and `,` in text fields per RFC 5545, backslash first; fold nothing, since no line here reaches 75 octets.
 
+> **Corrected during execution.** That last clause was wrong: 5 of the 28 seeded courses have a booking URL long enough to push `DESCRIPTION` past 75 octets (Mount Hood reaches 107), and `·` costs two octets while `—` costs three, so the count is not the character count. Folding is implemented, measured in octets and broken only between whole characters.
+
 - [ ] **Step 4: Implement `googleCalendarUrl` in `lib/calendar/google.ts`**
 
 Google's template takes UTC in `dates` — note the test's `Z` suffix and the 4-hour offset from Eastern Daylight Time in April.
