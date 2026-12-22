@@ -235,7 +235,7 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
 
 /* ---------- course ---------- */
 .hero { border-radius: 18px; overflow: hidden; border: 2px solid var(--line-2); background: var(--card); }
-.hero svg { display: block; width: 100%; height: auto; }
+.hero svg, .hero img { display: block; width: 100%; height: auto; }
 .holder { padding: .5rem .8rem; font-size: .8rem; font-weight: 700; color: var(--ink-3); border-top: 2px solid var(--line); }
 /* the photograph leads; the two schematics sit under it as a pair */
 .gallery { display: grid; gap: .6rem; }

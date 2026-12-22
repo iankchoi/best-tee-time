@@ -3,8 +3,9 @@ import { holesBeforeDark } from '../../lib/daylight/holes';
 export type TeeSlot = {
   time: Date;
   /** Holes the round could complete before civil twilight ends, clamped
-   * to the number of holes this course actually has — holesBeforeDark
-   * itself only knows about an 18-hole scale. */
+   * to the number of holes this course actually has, capped at 18 — a
+   * round itself tops out there even if the course lists more (see
+   * buildTeeTimes). */
   holes: number;
   /** The single latest slot that still completes the whole round in the
    * light. Not the prettiest sunset — that's the sunset note's job. */
@@ -36,10 +37,18 @@ function slotTime(dateStr: string, minutesFromMidnight: number): Date {
 export function buildTeeTimes(dateStr: string, civilTwilightEnd: Date, courseHoles: number): TeeSlot[] {
   const endMinutes = civilTwilightEnd.getHours() * 60 + civilTwilightEnd.getMinutes();
 
+  // "A round" tops out at 18 — holesBeforeDark itself is scaled and
+  // clamped to that range (see its own doc comment). A couple of
+  // seeded directory entries list 36 holes (two 18s sharing one
+  // listing); without this cap no tee time could ever be flagged as
+  // finishing "the round" at such a course, because 36 is simply
+  // unreachable before dark.
+  const roundHoles = Math.min(courseHoles, 18);
+
   const raw: { time: Date; holes: number }[] = [];
   for (let m = TEE_START_HOUR * 60; m <= endMinutes; m += SLOT_INTERVAL_MINUTES) {
     const time = slotTime(dateStr, m);
-    const holes = Math.min(courseHoles, holesBeforeDark(time, civilTwilightEnd));
+    const holes = Math.min(roundHoles, holesBeforeDark(time, civilTwilightEnd));
     if (holes > 0) raw.push({ time, holes });
   }
 
@@ -47,7 +56,7 @@ export function buildTeeTimes(dateStr: string, civilTwilightEnd: Date, courseHol
   // completes the whole round — not the first, and not just "the last
   // slot overall", which might not finish the round at all.
   const lastFullRoundIndex = raw.reduce(
-    (best, slot, i) => (slot.holes === courseHoles ? i : best),
+    (best, slot, i) => (slot.holes === roundHoles ? i : best),
     -1,
   );
 
