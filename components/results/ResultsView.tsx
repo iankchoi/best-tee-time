@@ -7,6 +7,7 @@ import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
 import { CourseCard } from './CourseCard';
 import { TEMP_OPTIONS, formatTempFloor } from '../wizard/prefs';
+import { COURSE_DATA_ATTRIBUTION, COURSE_DATA_ATTRIBUTION_URL } from '../../lib/courses/attribution';
 
 export type ResultsPrefs = {
   origin: { lat: number; lon: number; label: string };
@@ -328,6 +329,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
             </div>
           </>
         )}
+
+        <p className="sample">
+          <a href={COURSE_DATA_ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {COURSE_DATA_ATTRIBUTION}
+          </a>
+        </p>
       </section>
     </div>
   );

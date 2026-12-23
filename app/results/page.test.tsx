@@ -271,4 +271,11 @@ describe('results screen', () => {
     // mean two tab stops for one destination.
     expect(within(card).getAllByRole('link')).toHaveLength(1);
   });
+
+  test('the course data licence is credited', () => {
+    // ODbL-1.0 permits this use and requires attribution. A licence term
+    // that only holds when someone remembers is not a licence term.
+    renderResults(FIVE_ROWS);
+    expect(screen.getByText(/OpenStreetMap contributors/i)).toBeInTheDocument();
+  });
 });

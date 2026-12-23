@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { Round } from '../lib/rounds/types';
 import type { RoundChange } from '../lib/rounds/watch';
 import { HomeView } from '../components/home/HomeView';
+import { courseById } from '../lib/courses/directory';
 
 /** Two real directory records, so the names and booking links under test
  * are the ones a golfer would actually see. */
@@ -103,7 +104,7 @@ describe('home screen', () => {
     renderHome({ rounds: [GW_ROUND] });
     expect(screen.getByRole('link', { name: /their site/i })).toHaveAttribute(
       'href',
-      'https://cityofbostongolf.com/',
+      courseById('george-wright-golf-course')!.bookingUrl!,
     );
   });
 

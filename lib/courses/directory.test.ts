@@ -49,7 +49,11 @@ describe('directory', () => {
         expect(c.par).toBeLessThanOrEqual(76);
       }
       if (c.yards !== null) {
-        expect(c.yards).toBeGreaterThanOrEqual(1500);
+        // 1,000 rather than 1,500: the directory now includes par-3 and
+        // executive nines — Fore Kicks is 1,003 yards over a par 27 —
+        // which the old floor, calibrated on 28 full-length courses,
+        // would reject as fabricated.
+        expect(c.yards).toBeGreaterThanOrEqual(1000);
         expect(c.yards).toBeLessThanOrEqual(8200);
       }
       if (c.slope !== null) {
