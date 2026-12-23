@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Quality } from '../../lib/search/quality';
 import { geocodeTown, type GeocodeMatch } from '../../lib/geo/geocode';
-import { Icon, IconSprite } from './icons';
+import { HomeLink, Icon, IconSprite } from './icons';
 import { WhereStep } from './WhereStep';
 import { WhenStep } from './WhenStep';
 import { WhatStep } from './WhatStep';
@@ -242,6 +242,7 @@ export function SearchWizard() {
           <span className="barnum">
             {step + 1}/{STEP_COUNT}
           </span>
+          <HomeLink />
         </div>
 
         <div>

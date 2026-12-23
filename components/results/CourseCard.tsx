@@ -82,7 +82,7 @@ export function CourseCard({ row, prefs }: Props) {
     forecast !== null && prefs.minTempF > NO_TEMP_FLOOR && forecast.highF < prefs.minTempF;
 
   return (
-    <article className="ccard">
+    <article className="ccard clickable">
       <div className="crow1">
         <span className="cnm">
           <a href={courseHref(row.course.id, prefs)}>{row.course.name}</a>

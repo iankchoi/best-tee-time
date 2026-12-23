@@ -343,4 +343,9 @@ describe('course page', () => {
     await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
     expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
   });
+
+  test('a home button leads back to your rounds', () => {
+    renderCourse(STOW);
+    expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
+  });
 });

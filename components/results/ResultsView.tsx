@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Icon, IconSprite } from '../wizard/icons';
+import { HomeLink, Icon, IconSprite } from '../wizard/icons';
 import type { Quality } from '../../lib/search/quality';
 import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
@@ -189,6 +189,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
               Courses that fit
             </h1>
           </div>
+          <HomeLink />
         </div>
 
         <div className="adjust">

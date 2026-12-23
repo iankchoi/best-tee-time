@@ -9,7 +9,7 @@ import type { Quality } from '../../lib/search/quality';
 import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { buildTeeTimes, formatClockTime } from './teeTimes';
 import { AerialSchematic, LocationSchematic } from './schematics';
-import { Icon, IconSprite } from '../wizard/icons';
+import { HomeLink, Icon, IconSprite } from '../wizard/icons';
 import type { RoundEvent } from '../../lib/rounds/types';
 import { icsDataUrl } from '../../lib/calendar/ics';
 import { googleCalendarUrl } from '../../lib/calendar/google';
@@ -315,6 +315,7 @@ export function CourseView({
               {course.name}
             </h1>
           </div>
+          <HomeLink />
         </div>
 
         <div className="course-grid">

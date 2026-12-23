@@ -219,6 +219,15 @@ describe('SearchWizard', () => {
   test('the first step leads back to the home screen', () => {
     stubGeolocation({ missing: true });
     render(<SearchWizard />);
-    expect(screen.getByRole('link', { name: /back|home/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /back to your rounds/i })).toHaveAttribute('href', '/');
+  });
+
+  test('a home button is there on every step, not only the first', async () => {
+    stubGeolocation({ missing: true });
+    render(<SearchWizard />);
+    expect(screen.getByRole('link', { name: /^home$/i })).toHaveAttribute('href', '/');
+
+    await userEvent.click(screen.getByRole('button', { name: /next|continue/i }));
+    expect(screen.getByRole('link', { name: /^home$/i })).toHaveAttribute('href', '/');
   });
 });

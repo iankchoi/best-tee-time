@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, test, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Course, Platform } from '../../lib/courses/types';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
@@ -244,9 +244,29 @@ describe('results screen', () => {
   // by defaults two screens later.
   test("a course link carries the group size and holes the golfer asked for", () => {
     renderResults(FIVE_ROWS);
-    const href = screen.getAllByRole('link')[0].getAttribute('href')!;
+    // Scoped to a card: the topbar's home link is the first link on the
+    // page and carries no search preferences at all.
+    const card = screen.getAllByRole('article')[0];
+    const href = within(card).getByRole('link').getAttribute('href')!;
     const params = new URL(href, 'http://localhost').searchParams;
     expect(params.get('players')).toBe('2');
     expect(params.get('holes')).toBe('9');
+  });
+
+  test('a home button leads back to your rounds', () => {
+    renderResults(FIVE_ROWS);
+    expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
+  });
+
+  // The card is styled as a control — cursor: pointer, a hover border —
+  // but only the name was ever clickable, so the rest of the box looked
+  // interactive and did nothing.
+  test('the whole course card is the click target, not just the name', () => {
+    renderResults(FIVE_ROWS);
+    const card = screen.getAllByRole('article')[0];
+    expect(card.className).toMatch(/\bclickable\b/);
+    // Exactly one link per card: the stretched name. A second link would
+    // mean two tab stops for one destination.
+    expect(within(card).getAllByRole('link')).toHaveLength(1);
   });
 });
