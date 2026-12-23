@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from '
 import path from 'node:path';
 import type { Course, CourseAccess } from '../lib/courses/types';
 import { LEGACY_IDS, slugFor } from '../lib/courses/slug';
+import { findPlaceId } from '../lib/places/find';
 
 const API = 'https://api.opengolfapi.org/v1';
 const STATE = 'MA';
@@ -259,7 +260,15 @@ async function main(): Promise<void> {
     const id = LEGACY_IDS[listing.id] ?? slugFor(listing.name, listing.city ?? '', taken);
     taken.add(id);
 
-    const course = toCourse(listing, detail, teeBody?.tees ?? [], id, null);
+    // Only runs when GOOGLE_PLACES_API_KEY is set; without it every
+    // placeId stays null, which is where the directory already was.
+    const placeId =
+      listing.latitude !== null && listing.longitude !== null
+        ? await cached(`${listing.id}-place`, () =>
+            findPlaceId(listing.name, { lat: listing.latitude!, lon: listing.longitude! }))
+        : null;
+
+    const course = toCourse(listing, detail, teeBody?.tees ?? [], id, placeId ?? null);
     if (course) courses.push(course);
 
     if ((index + 1) % 25 === 0) console.log(`  ${index + 1}/${listings.length}`);
@@ -276,6 +285,12 @@ async function main(): Promise<void> {
   const missing = (field: keyof Course) => courses.filter((c) => c[field] === null).length;
   console.log(`\nWrote ${courses.length} courses to ${path.relative(process.cwd(), OUT)}`);
   console.log(`  no website: ${missing('bookingUrl')}  no par: ${missing('par')}  no slope: ${missing('slope')}  no rating: ${missing('rating')}`);
+  const withPlace = courses.length - missing('placeId');
+  console.log(
+    process.env.GOOGLE_PLACES_API_KEY
+      ? `  place ids matched: ${withPlace}/${courses.length}`
+      : '  no GOOGLE_PLACES_API_KEY — every placeId left null; re-run with one to fill them',
+  );
 }
 
 if (process.argv[1] && process.argv[1].includes('ingest-courses')) {
