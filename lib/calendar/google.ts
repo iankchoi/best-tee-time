@@ -1,6 +1,6 @@
 import type { Course } from '../courses/types';
 import type { RoundEvent } from '../rounds/types';
-import { eventLocation, eventTitle, roundDurationSeconds } from './ics';
+import { eventDescription, eventLocation, eventTitle, roundDurationSeconds } from './ics';
 
 const TEMPLATE_URL = 'https://calendar.google.com/calendar/render';
 
@@ -34,7 +34,7 @@ export function googleCalendarUrl(event: RoundEvent, course: Course): string {
   url.searchParams.set('location', eventLocation(course));
   url.searchParams.set(
     'details',
-    `${event.players} players · ${event.holes} holes · ${course.bookingUrl}`,
+    eventDescription(event, course),
   );
   return url.toString();
 }

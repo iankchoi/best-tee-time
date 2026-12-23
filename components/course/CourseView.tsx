@@ -237,7 +237,8 @@ export function CourseView({
   // At a course with no readable tee sheet the typed time *is* the
   // confirmation — the golfer is answering "booked one already?" — so
   // there is no link to have followed first.
-  const canRecord = roundEvent !== null && (hasTeeSheet ? wentToBook : true);
+  const canRecord =
+    roundEvent !== null && (hasTeeSheet && course.bookingUrl !== null ? wentToBook : true);
 
   async function recordRound() {
     if (!roundEvent) return;
@@ -452,17 +453,19 @@ export function CourseView({
                 )}
                 {slots.length > 0 && (
                   <div className="stick">
-                    <a
-                      className="cta"
-                      href={course.bookingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setWentToBook(true)}
-                    >
-                      {selected === null
-                        ? 'Open their booking site'
-                        : `Book ${formatClockTime(slots[selected].time)} on their site`}
-                    </a>
+                    {course.bookingUrl !== null && (
+                      <a
+                        className="cta"
+                        href={course.bookingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setWentToBook(true)}
+                      >
+                        {selected === null
+                          ? 'Open their booking site'
+                          : `Book ${formatClockTime(slots[selected].time)} on their site`}
+                      </a>
+                    )}
                     {recordRow}
                     {calendarRow}
                   </div>
@@ -477,14 +480,11 @@ export function CourseView({
                     {course.name} books through a system this app cannot read. The weather above
                     is real; the open times are on their own site.
                   </p>
-                  <a
-                    className="cta"
-                    href={course.bookingUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open their booking site
-                  </a>
+                  {course.bookingUrl !== null && (
+                    <a className="cta" href={course.bookingUrl} target="_blank" rel="noreferrer">
+                      Open their booking site
+                    </a>
+                  )}
                   {/* Booked on their site? Tell the app what time, and the
                       round can be watched and put in a calendar like any
                       other. This is the spec's "entered by hand", and it

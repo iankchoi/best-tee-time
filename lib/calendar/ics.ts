@@ -93,6 +93,16 @@ export function eventTitle(course: Course): string {
   return `Golf — ${course.name}`;
 }
 
+/**
+ * The event's description. The booking link is included only when the
+ * course has one: 11 Massachusetts courses have no website, and an invite
+ * reading "… · null" is worse than one with no link at all.
+ */
+export function eventDescription(event: RoundEvent, course: Course): string {
+  const base = `${event.players} players · ${event.holes} holes`;
+  return course.bookingUrl === null ? base : `${base} · ${course.bookingUrl}`;
+}
+
 /** "Boston, MA" — unescaped; callers escape. */
 export function eventLocation(course: Course): string {
   return `${course.town}, MA`;
@@ -113,7 +123,7 @@ export function buildIcs(event: RoundEvent, course: Course): string {
   // hydration mismatch on every page load that listed a round.
   const stamp = `${start}Z`;
   const uid = `${event.courseId}-${event.date}-${event.teeTime.replace(':', '')}@best-tee-time`;
-  const description = `${event.players} players · ${event.holes} holes · ${course.bookingUrl}`;
+  const description = eventDescription(event, course);
 
   const lines = [
     'BEGIN:VCALENDAR',

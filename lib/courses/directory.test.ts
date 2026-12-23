@@ -63,4 +63,23 @@ describe('directory', () => {
       }
     }
   });
+
+  test('every course declares how it can be played', () => {
+    const ACCESS = ['public', 'municipal', 'semi-private', 'resort'];
+    for (const c of allCourses()) expect(ACCESS).toContain(c.access);
+  });
+
+  test('a booking link, when there is one, is a real url', () => {
+    // 11 of the 276 ingested courses have no website at all, so the field
+    // is nullable — but a non-null value must still be usable.
+    for (const c of allCourses()) {
+      if (c.bookingUrl !== null) expect(c.bookingUrl).toMatch(/^https?:\/\//);
+    }
+  });
+
+  test('every course records where it came from, or that it was seeded by hand', () => {
+    for (const c of allCourses()) {
+      expect(c.sourceId === null || typeof c.sourceId === 'string').toBe(true);
+    }
+  });
 });

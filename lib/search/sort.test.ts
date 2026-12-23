@@ -26,6 +26,8 @@ function row(overrides: Partial<ScoredCourse> & { courseOverrides?: Partial<Cour
     placeId: null,
     bookingUrl: 'https://example.com',
     platform: 'none' as Platform,
+    access: 'public',
+    sourceId: null,
   };
 
   const defaultHour: HourlyConditions = {

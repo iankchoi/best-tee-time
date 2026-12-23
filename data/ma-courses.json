@@ -12,7 +12,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://cityofbostongolf.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "a0258dd8-3ef4-486a-a115-a18eb36e52d2"
   },
   {
     "id": "franklin-park-devine-golf-course",
@@ -27,7 +29,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://cityofbostongolf.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "ponkapoag-golf-club",
@@ -42,7 +46,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.statemadcrgolf.com/contact-ponkapoag/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "fresh-pond-golf-course",
@@ -57,7 +63,9 @@
     "rating": 35.1,
     "placeId": null,
     "bookingUrl": "https://freshpondgolf.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "c33bad28-ceaf-4dc1-82fe-de94bc7fe085"
   },
   {
     "id": "unicorn-golf-course",
@@ -72,7 +80,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.unicorngc.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "56039ccf-cb32-4499-b1f7-d7ed8eb1a64d"
   },
   {
     "id": "gannon-municipal-golf-course",
@@ -87,7 +97,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://gannongolfclub.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": null
   },
   {
     "id": "far-corner-golf-course",
@@ -102,7 +114,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://farcornergolf.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "mount-hood-golf-course",
@@ -117,7 +131,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.cityofmelrose.org/194/Mount-Hood-Memorial-Park-Golf-Course",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "a8511fe6-a1fb-4e84-b427-426db88f1f2b"
   },
   {
     "id": "braintree-municipal-golf-course",
@@ -132,7 +148,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.braintreegolf.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "c17a53ff-3974-4215-bfc6-c29399cd3dbf"
   },
   {
     "id": "widows-walk-golf-course",
@@ -147,7 +165,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://widowswalkgolf.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "420a5a46-870c-4b76-af46-334808b2eb4b"
   },
   {
     "id": "green-hill-golf-course",
@@ -162,7 +182,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.worcesterma.gov/parks/green-hill-golf-course",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "kettle-brook-golf-club",
@@ -177,14 +199,16 @@
     "rating": 73.1,
     "placeId": null,
     "bookingUrl": "https://kettlebrookgolfclub.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "7dce400e-6b65-41db-819f-96b5926a9f3f"
   },
   {
     "id": "cyprian-keyes-golf-club",
     "name": "Cyprian Keyes Golf Club",
     "town": "Boylston",
-    "lat": 42.3450,
-    "lon": -71.7290,
+    "lat": 42.345,
+    "lon": -71.729,
     "holes": 18,
     "par": null,
     "yards": null,
@@ -192,7 +216,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.cypriankeyes.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "f55477b5-bf57-483e-9444-5127f11cc556"
   },
   {
     "id": "highfields-golf-country-club",
@@ -207,14 +233,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.highfieldsgolfcc.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "4b278d5f-5935-475e-b0a9-388c3ed052ac"
   },
   {
     "id": "gardner-municipal-golf-course",
     "name": "Gardner Municipal Golf Course",
     "town": "Gardner",
     "lat": 42.5762,
-    "lon": -71.9930,
+    "lon": -71.993,
     "holes": 18,
     "par": null,
     "yards": null,
@@ -222,7 +250,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.gardnergolfcourse.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "ae5a9a76-a150-4ab8-87b4-eb67cba84823"
   },
   {
     "id": "juniper-hill-golf-course",
@@ -237,14 +267,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.juniperhillgc.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "the-ranch-golf-club",
     "name": "The Ranch Golf Club",
     "town": "Southwick",
-    "lat": 42.0520,
-    "lon": -72.7540,
+    "lat": 42.052,
+    "lon": -72.754,
     "holes": 18,
     "par": 72,
     "yards": 7174,
@@ -252,7 +284,9 @@
     "rating": 75.0,
     "placeId": null,
     "bookingUrl": "https://www.theranchgolfclub.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "d89fda03-d235-4e80-a55a-bb70a9d4ffd5"
   },
   {
     "id": "ledges-golf-club",
@@ -267,7 +301,9 @@
     "rating": 72.7,
     "placeId": null,
     "bookingUrl": "https://www.ledgesgc.com/",
-    "platform": "golfnow"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "ec6ccbc3-8b04-4715-99d8-464095bb0840"
   },
   {
     "id": "crumpin-fox-club",
@@ -282,14 +318,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://vip.teeitup.com/crumpinfox/contact-us/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "semi-private",
+    "sourceId": "1eef8c37-7859-4c57-9b97-1b0391df3bfc"
   },
   {
     "id": "agawam-municipal-golf-course",
     "name": "Agawam Municipal Golf Course",
     "town": "Agawam",
-    "lat": 42.0610,
-    "lon": -72.6760,
+    "lat": 42.061,
+    "lon": -72.676,
     "holes": 18,
     "par": null,
     "yards": null,
@@ -297,7 +335,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.agawamgolfcourse.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "25f03135-a8c7-4220-9bbe-22daa2be534f"
   },
   {
     "id": "waubeeka-golf-links",
@@ -312,14 +352,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "http://www.waubeeka.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "0f1512b5-6d16-4b67-915d-5b6b94006d15"
   },
   {
     "id": "berkshire-hills-country-club",
     "name": "Berkshire Hills Country Club",
     "town": "Pittsfield",
-    "lat": 42.4240,
-    "lon": -73.2610,
+    "lat": 42.424,
+    "lon": -73.261,
     "holes": 18,
     "par": null,
     "yards": null,
@@ -327,14 +369,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://berkshirehillscc.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": "4e3d9b5e-a4d4-4e6b-9c61-1eff2989e1ff"
   },
   {
     "id": "dennis-pines-golf-course",
     "name": "Dennis Pines Golf Course",
     "town": "Dennis",
-    "lat": 41.7510,
-    "lon": -70.1690,
+    "lat": 41.751,
+    "lon": -70.169,
     "holes": 18,
     "par": 72,
     "yards": 6949,
@@ -342,14 +386,16 @@
     "rating": 74.3,
     "placeId": null,
     "bookingUrl": "http://www.dennisgolf.com/",
-    "platform": "none"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "a1e1ff84-5e14-4e58-943b-02d1d1bc0be8"
   },
   {
     "id": "the-captains-golf-course",
     "name": "The Captains Golf Course",
     "town": "Brewster",
-    "lat": 41.7600,
-    "lon": -70.0710,
+    "lat": 41.76,
+    "lon": -70.071,
     "holes": 36,
     "par": null,
     "yards": null,
@@ -357,14 +403,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.captainsgolfcourse.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "cranberry-valley-golf-course",
     "name": "Cranberry Valley Golf Course",
     "town": "Harwich",
-    "lat": 41.6980,
-    "lon": -70.0810,
+    "lat": 41.698,
+    "lon": -70.081,
     "holes": 18,
     "par": null,
     "yards": null,
@@ -372,7 +420,9 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.cranberryvalley.golf/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "b3f1afad-b89e-44c4-ab7b-05f0a9454be8"
   },
   {
     "id": "bayberry-hills-golf-course",
@@ -387,14 +437,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.golfyarmouth.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "e9112253-093b-4f01-b954-25b9fd1ac867"
   },
   {
     "id": "falmouth-country-club",
     "name": "Falmouth Country Club",
     "town": "Falmouth",
-    "lat": 41.5860,
-    "lon": -70.5380,
+    "lat": 41.586,
+    "lon": -70.538,
     "holes": 27,
     "par": null,
     "yards": null,
@@ -402,14 +454,16 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://www.falmouthcountryclub.com/",
-    "platform": "chronogolf"
+    "platform": "none",
+    "access": "public",
+    "sourceId": null
   },
   {
     "id": "hyannis-golf-club",
     "name": "Hyannis Golf Club",
     "town": "Barnstable",
-    "lat": 41.6750,
-    "lon": -70.2950,
+    "lat": 41.675,
+    "lon": -70.295,
     "holes": 18,
     "par": 71,
     "yards": 6711,
@@ -417,6 +471,8 @@
     "rating": 69.4,
     "placeId": null,
     "bookingUrl": "https://www.barnstable.golf/hyannis-golf-course/",
-    "platform": "none"
+    "platform": "none",
+    "access": "municipal",
+    "sourceId": "8718c604-e782-45c6-89c3-6b090c3f37db"
   }
 ]

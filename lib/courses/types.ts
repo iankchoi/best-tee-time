@@ -5,6 +5,17 @@ export type LatLon = {
 
 export type Platform = 'golfnow' | 'foreup' | 'chronogolf' | 'teesnap' | 'none';
 
+/**
+ * How a course can be played. Semi-private and resort courses are in the
+ * directory because most of them take public play, but they are marked:
+ * the source cannot tell which ones in fact do not.
+ */
+export type CourseAccess = 'public' | 'municipal' | 'semi-private' | 'resort';
+
+export const COURSE_ACCESS_VALUES: readonly CourseAccess[] = [
+  'public', 'municipal', 'semi-private', 'resort',
+];
+
 export type Course = {
   id: string;
   name: string;
@@ -30,6 +41,17 @@ export type Course = {
    * not stored on `Course`.
    */
   placeId: string | null;
-  bookingUrl: string;
+  /**
+   * The course's own site. Null for the courses that have no website at
+   * all — 11 of the 276 in Massachusetts — so every control built from
+   * this has to cope with its absence rather than render a dead link.
+   */
+  bookingUrl: string | null;
+  access: CourseAccess;
+  /**
+   * The OpenGolfAPI record this came from, so a later ingest can match a
+   * course whose name has changed. Null for a record seeded by hand.
+   */
+  sourceId: string | null;
   platform: Platform;
 };

@@ -29,6 +29,8 @@ const STOW: Course = {
   placeId: 'stow-acres',
   bookingUrl: 'https://example.com/book',
   platform: 'chronogolf',
+  access: 'public',
+  sourceId: null,
 };
 
 // A mid-April date: long enough days that an early tee time comfortably
@@ -347,5 +349,29 @@ describe('course page', () => {
   test('a home button leads back to your rounds', () => {
     renderCourse(STOW);
     expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
+  });
+
+  describe('a course with no website', () => {
+    test('still renders, without a dead booking button', () => {
+      renderCourse({ ...STOW, bookingUrl: null, platform: 'none' });
+      expect(screen.getByText(STOW.name)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /booking site/i })).toBeNull();
+    });
+
+    test('can still have a round recorded', async () => {
+      // Gating "I booked this" on following a link would make rounds at
+      // these 11 courses unrecordable.
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } }))));
+      renderCourse({ ...STOW, bookingUrl: null, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
+      expect(screen.getByRole('button', { name: /i booked this/i })).toBeInTheDocument();
+    });
+
+    test('offers calendar exports that do not mention a missing link', async () => {
+      renderCourse({ ...STOW, bookingUrl: null, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
+      const href = screen.getByRole('link', { name: /apple calendar/i }).getAttribute('href')!;
+      expect(decodeURIComponent(href)).not.toContain('null');
+    });
   });
 });

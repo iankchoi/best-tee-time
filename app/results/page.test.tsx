@@ -42,6 +42,8 @@ function makeRow(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
     placeId: null,
     bookingUrl: 'https://example.com',
     platform: 'chronogolf' as Platform,
+    access: 'public',
+    sourceId: null,
   };
   const forecast: DayForecast = {
     date: '2027-04-13',
