@@ -26,6 +26,15 @@ export function IconSprite() {
           strokeLinejoin="round"
         />
       </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24">
+        <path
+          d="M4 10.4 12 3.6l8 6.8V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+      </symbol>
       <symbol id="i-cal" viewBox="0 0 24 24">
         <rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2.2" />
         <path d="M3 10h18M8 2.6v4M16 2.6v4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -88,7 +97,7 @@ export function IconSprite() {
 }
 
 type IconName =
-  | 'pin' | 'back' | 'cal' | 'sun' | 'cloud' | 'rain' | 'people'
+  | 'pin' | 'back' | 'home' | 'cal' | 'sun' | 'cloud' | 'rain' | 'people'
   | 'temp' | 'dusk' | 'check';
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
@@ -96,5 +105,22 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
     <svg width={size} height={size} aria-hidden="true">
       <use href={`#i-${name}`} />
     </svg>
+  );
+}
+
+/**
+ * The way back to the rounds screen, which is the app's front door.
+ * Sits at the right-hand end of every topbar: without it the only way
+ * out of the wizard, the results or a course page is the browser's own
+ * back button.
+ *
+ * Shares `.back`'s shape so the two ends of the topbar match, and
+ * `.homelink` pushes it to the right.
+ */
+export function HomeLink() {
+  return (
+    <a className="back homelink" href="/" aria-label="Home">
+      <Icon name="home" size={22} />
+    </a>
   );
 }

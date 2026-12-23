@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, test, expect, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
@@ -210,5 +211,141 @@ describe('course page', () => {
     expect(morningButtons.length).toBeGreaterThan(0);
     const morningButton = morningButtons[0].closest('button')!;
     expect(morningButton.className).toMatch(/\bdim\b/);
+  });
+
+  // Every seeded course currently has platform 'none', so the tee-sheet
+  // branch below is the one a fixture reaches and the hand-entry branch
+  // is the one the real app reaches. Both must offer the calendar.
+  describe('calendar export', () => {
+    test('no calendar links appear before a time is picked', () => {
+      renderCourse(STOW);
+      expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+    });
+
+    test('picking a tee time offers both calendar exports', async () => {
+      renderCourse(STOW);
+      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
+      expect(screen.getByRole('link', { name: /apple calendar/i })).toHaveAttribute(
+        'href',
+        expect.stringContaining('text/calendar'),
+      );
+      expect(screen.getByRole('link', { name: /google calendar/i })).toHaveAttribute(
+        'href',
+        expect.stringContaining('calendar.google.com'),
+      );
+    });
+
+    test('the exported event follows the slot that was picked', async () => {
+      renderCourse(STOW);
+      const slots = screen.getAllByRole('button', { name: /[ap]m/ });
+      const hrefFor = () =>
+        screen.getByRole('link', { name: /google calendar/i }).getAttribute('href');
+
+      await userEvent.click(slots[0]);
+      const first = hrefFor();
+      await userEvent.click(slots[slots.length - 1]);
+
+      // A link that didn't move when the selection did would be exporting
+      // some fixed default rather than the round the golfer chose.
+      expect(hrefFor()).not.toBe(first);
+    });
+
+    test('a course with no tee sheet can still export, once a time is typed', async () => {
+      renderCourse({ ...STOW, platform: 'none' });
+      expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      expect(screen.getByRole('link', { name: /apple calendar/i })).toBeInTheDocument();
+      expect(
+        new URL(screen.getByRole('link', { name: /google calendar/i }).getAttribute('href')!)
+          .searchParams.get('dates'),
+      ).toMatch(/^20270413T1210/);
+    });
+
+    test('a half-typed time offers nothing rather than a wrong event', async () => {
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:');
+      expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+    });
+  });
+
+  describe('recording a round', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    test('the offer is absent until a time is picked', () => {
+      renderCourse(STOW);
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('a picked time alone is not a booking', async () => {
+      // The spec is explicit that the app prompts on return from the deep
+      // link rather than assuming: picking a slot is browsing, not booking.
+      renderCourse(STOW);
+      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('the offer appears once the booking link has been followed', async () => {
+      renderCourse(STOW);
+      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
+      await userEvent.click(screen.getByRole('link', { name: /on their site/i }));
+      expect(await screen.findByRole('button', { name: /i booked this/i })).toBeInTheDocument();
+    });
+
+    test('confirming posts the round the golfer actually picked', async () => {
+      const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } })));
+      vi.stubGlobal('fetch', fetchSpy);
+
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe('/api/rounds');
+      expect(JSON.parse(init.body as string)).toEqual({
+        courseId: STOW.id,
+        date: DATE,
+        teeTime: '08:10',
+        players: 4,
+        holes: 18,
+      });
+    });
+
+    test('a recorded round says so rather than inviting a second one', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } }))));
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+
+      expect(await screen.findByText(/on your home screen/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('a failed save says so and leaves the offer in place', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
+      renderCourse({ ...STOW, platform: 'none' });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+
+      expect(await screen.findByText(/could not save/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /i booked this/i })).toBeInTheDocument();
+    });
+  });
+
+  // Regression: `date` reached the calendar builders unvalidated, so a
+  // stale bookmark or a hand-typed URL produced
+  // `DTSTART;TZID=America/New_York:NaNNaNNaNTNaNNaNNaN` in a file the
+  // golfer would have downloaded without noticing.
+  test('a nonsense date never reaches a calendar link', async () => {
+    renderCourse({ ...STOW, platform: 'none' }, { date: 'nonsense' });
+    await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
+    expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
+  });
+
+  test('a home button leads back to your rounds', () => {
+    renderCourse(STOW);
+    expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
   });
 });

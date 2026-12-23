@@ -20,7 +20,7 @@ type Props = {
    * generic defaults and 18 holes (see A4 in the fix-wave report).
    * Origin and radius don't affect anything the course page shows, so
    * they aren't carried. */
-  prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF' | 'holes'>;
+  prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF' | 'holes' | 'players'>;
 };
 
 /** Builds the course link's query string from the search's day,
@@ -37,6 +37,7 @@ function courseHref(courseId: string, prefs: Props['prefs']): string {
     minQuality: String(prefs.minQuality),
     minTempF: String(prefs.minTempF),
     holes: String(prefs.holes ?? 18),
+    players: String(prefs.players ?? 4),
   });
   return `/course/${courseId}?${params.toString()}`;
 }
@@ -81,7 +82,7 @@ export function CourseCard({ row, prefs }: Props) {
     forecast !== null && prefs.minTempF > NO_TEMP_FLOOR && forecast.highF < prefs.minTempF;
 
   return (
-    <article className="ccard">
+    <article className="ccard clickable">
       <div className="crow1">
         <span className="cnm">
           <a href={courseHref(row.course.id, prefs)}>{row.course.name}</a>

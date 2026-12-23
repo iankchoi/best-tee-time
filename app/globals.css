@@ -106,6 +106,8 @@ body {
   display: grid; place-items: center; cursor: pointer;
 }
 .back:hover { border-color: var(--brand); color: var(--brand); }
+/* the topbar's right-hand end, whatever sits at its left */
+.homelink { margin-left: auto; text-decoration: none; }
 .back:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .bar { flex: 1; height: 16px; border-radius: 999px; background: var(--locked); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
@@ -262,6 +264,12 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
   border-radius: 18px; padding: 1rem; display: grid; gap: .6rem; color: var(--ink);
 }
 .ccard:hover { border-color: var(--brand); }
+/* The whole card is the click target, not just the name. The name's own
+   <a> is stretched over the card rather than the card being wrapped in a
+   second link: one link, one tab stop, and the text stays selectable. */
+.ccard.clickable { position: relative; }
+.ccard.clickable .cnm a::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+.ccard.clickable:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
 .ccard:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .crow1 { display: flex; align-items: flex-start; gap: .7rem; }
 .cnm { font-weight: 800; font-size: 1.12rem; line-height: 1.25; flex: 1; min-width: 0; letter-spacing: -.01em; }
@@ -417,6 +425,9 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
   background: none; color: var(--brand); border: 2px solid var(--brand);
   border-radius: 12px; padding: .5rem .9rem; min-height: 44px;
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  /* the mockup only ever used <button> here; an <a> carries the browser's
+     underline into a control that is drawn as a button */
+  text-decoration: none;
 }
 .linkbtn:hover { background: var(--brand); color: var(--on-brand); }
 .linkbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

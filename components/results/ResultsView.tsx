@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Icon, IconSprite } from '../wizard/icons';
+import { HomeLink, Icon, IconSprite } from '../wizard/icons';
 import type { Quality } from '../../lib/search/quality';
 import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
@@ -21,6 +21,12 @@ export type ResultsPrefs = {
    * sent; a stale/bookmarked results link without it just means the
    * course page falls back to its own 18-hole default. */
   holes?: 9 | 18;
+  /** The group size the wizard's "who" step asked for, carried through
+   * for the same reason as `holes`: the course page records it on a
+   * round and on its calendar event, and has no other way to know it.
+   * Optional on the same terms — a link without it falls back to the
+   * course page's own default. */
+  players?: 1 | 2 | 3 | 4;
 };
 
 type Props = {
@@ -183,6 +189,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
               Courses that fit
             </h1>
           </div>
+          <HomeLink />
         </div>
 
         <div className="adjust">

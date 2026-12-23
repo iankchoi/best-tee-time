@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Quality } from '../../lib/search/quality';
 import { geocodeTown, type GeocodeMatch } from '../../lib/geo/geocode';
-import { Icon, IconSprite } from './icons';
+import { HomeLink, Icon, IconSprite } from './icons';
 import { WhereStep } from './WhereStep';
 import { WhenStep } from './WhenStep';
 import { WhatStep } from './WhatStep';
@@ -219,21 +219,30 @@ export function SearchWizard() {
       <section id="sSetup">
         <IconSprite />
         <div className="topbar">
-          <button
-            type="button"
-            className="back"
-            aria-label="Previous step"
-            onClick={handleBack}
-            disabled={step === 0}
-          >
-            <Icon name="back" size={22} />
-          </button>
+          {/* On the first step there is no previous step — but there is
+              somewhere to go. Home is the app's front door, and a
+              disabled control here would make the wizard a dead end. */}
+          {step === 0 ? (
+            <a className="back" href="/" aria-label="Back to your rounds">
+              <Icon name="back" size={22} />
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="back"
+              aria-label="Previous step"
+              onClick={handleBack}
+            >
+              <Icon name="back" size={22} />
+            </button>
+          )}
           <div className="bar">
             <i style={{ width: `${((step + 1) / STEP_COUNT) * 100}%` }} />
           </div>
           <span className="barnum">
             {step + 1}/{STEP_COUNT}
           </span>
+          <HomeLink />
         </div>
 
         <div>
