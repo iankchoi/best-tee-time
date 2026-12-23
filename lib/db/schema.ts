@@ -24,6 +24,17 @@ const CREATE_FORECAST_SNAPSHOT_TABLE = `
  * dismissing an alert re-arms the round for a *different* change and that
  * comparison needs the dismissed one to still be on record.
  */
+/**
+ * One snapshot per course, per target date, per day it was predicted.
+ * Without this a 50-mile search writes ~190 rows every time it runs, and
+ * a dozen searches in a day is megabytes. The point of snapshots is
+ * watching a prediction change across days, which one row a day captures.
+ */
+const CREATE_SNAPSHOT_DEDUPE_INDEX = `
+  CREATE UNIQUE INDEX IF NOT EXISTS forecast_snapshot_daily
+    ON forecast_snapshot (course_id, target_date, date(predicted_at))
+`;
+
 const CREATE_ROUND_TABLE = `
   CREATE TABLE IF NOT EXISTS round (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -40,6 +51,19 @@ const CREATE_ROUND_TABLE = `
 `;
 
 /**
+ * Courses the author has taken out of his own searches. The directory is
+ * community-derived at 275 courses and some entries are wrong; this is
+ * how he corrects for that without deleting a record a booked round may
+ * still point at.
+ */
+const CREATE_HIDDEN_COURSE_TABLE = `
+  CREATE TABLE IF NOT EXISTS hidden_course (
+    course_id TEXT PRIMARY KEY,
+    hidden_at TEXT NOT NULL
+  )
+`;
+
+/**
  * Opens (creating if necessary) the SQLite database at `path` and ensures
  * every table this app needs exists. Safe to call on every process start:
  * `CREATE TABLE IF NOT EXISTS` is a no-op once the schema is in place.
@@ -49,5 +73,7 @@ export function openDb(path: string): Database.Database {
   db.pragma('journal_mode = WAL');
   db.exec(CREATE_FORECAST_SNAPSHOT_TABLE);
   db.exec(CREATE_ROUND_TABLE);
+  db.exec(CREATE_HIDDEN_COURSE_TABLE);
+  db.exec(CREATE_SNAPSHOT_DEDUPE_INDEX);
   return db;
 }

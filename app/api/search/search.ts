@@ -1,8 +1,9 @@
 import type { Course, LatLon } from '../../../lib/courses/types';
 import { allCourses } from '../../../lib/courses/directory';
+import { hiddenCourseIds } from '../../../lib/courses/hidden';
 import { coursesWithin, distanceMiles } from '../../../lib/geo/distance';
 import { sunTimes } from '../../../lib/daylight/sun';
-import { fetchDayForecast } from '../../../lib/weather/open-meteo';
+import { fetchDayForecast, fetchDayForecasts } from '../../../lib/weather/open-meteo';
 import type { DayForecast, HourlyConditions } from '../../../lib/weather/types';
 import { qualityOf, type Quality } from '../../../lib/search/quality';
 import { bestFitWindow } from '../../../lib/search/fit-window';
@@ -205,11 +206,20 @@ export async function search(
   sortKey: SortKey = 'distance',
   now: Date = new Date(),
 ): Promise<SearchResponse> {
-  const inRadius = coursesWithin(allCourses(), prefs.origin, prefs.radiusMiles);
+  // A course the author has hidden never reaches the forecast call, and
+  // is not counted among what was in radius — it is not a course he was
+  // offered and declined, it is one he has taken out of his own search.
+  const hidden = hiddenCourseIds();
+  const inRadius = coursesWithin(allCourses(), prefs.origin, prefs.radiusMiles).filter(
+    (course) => !hidden.has(course.id),
+  );
   const totalInRadius = inRadius.length;
 
+  // One request for every course in radius rather than one each. At 275
+  // courses a 50-mile search is ~190 of them; as separate requests that
+  // is slow and close to Open-Meteo's free-tier ceiling.
   const [rowResults, sunset] = await Promise.all([
-    Promise.all(inRadius.map((course) => fetchDayForecast(course, prefs.date, now))),
+    fetchDayForecasts(inRadius, prefs.date, now),
     assembleSunset(prefs, now),
   ]);
 

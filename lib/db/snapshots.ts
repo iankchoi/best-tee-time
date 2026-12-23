@@ -14,8 +14,14 @@ export function recordSnapshot(courseId: string, targetDate: string, payload: un
   const predictedAt = new Date().toISOString();
   const payloadJson = JSON.stringify(payload);
 
+  // One row per course, per target date, per day. A 50-mile search now
+  // touches ~190 courses; an un-deduped insert per search per course
+  // grows the database by megabytes a day for no extra information.
   db.prepare(
-    'INSERT INTO forecast_snapshot (course_id, target_date, predicted_at, payload_json) VALUES (?, ?, ?, ?)',
+    `INSERT INTO forecast_snapshot (course_id, target_date, predicted_at, payload_json)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT (course_id, target_date, date(predicted_at))
+     DO UPDATE SET predicted_at = excluded.predicted_at, payload_json = excluded.payload_json`,
   ).run(courseId, targetDate, predictedAt, payloadJson);
 }
 
