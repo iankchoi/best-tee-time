@@ -185,10 +185,12 @@ describe('search', () => {
     expect(res.sunset).toEqual({ known: false, reason: 'too-far-out' });
     // One fetch per in-radius course, and none at all for the sunset
     // assembly (which would otherwise add 4 more).
-    // Reversed by the batching change: the search used to make one
-    // request per course, which at 275 courses is ~190 for a 50-mile
-    // search. It now makes one for all of them.
-    expect(batchedCalls(fetchSpy)).toHaveLength(1);
+    // One batched call for the courses and nothing else. Counting ALL
+    // calls, not just batched ones, is what proves the sunset assembly
+    // made none — a filtered count would still pass with the
+    // beyond-horizon short-circuit removed, since the sunset's four
+    // single-point requests are exactly what the filter drops.
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
 

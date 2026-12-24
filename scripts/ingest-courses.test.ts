@@ -165,3 +165,31 @@ describe('data the source gets wrong', () => {
   });
 });
 
+describe('hole counts the source gets wrong in the other direction', () => {
+  const T = (over: Partial<SourceTee> = {}): SourceTee[] => [
+    { tee_key: 'white-male', tee_name: 'White', gender: 'Male', course_rating: 70, slope: 120, par: 72, yardage: 6200, ...over },
+  ];
+
+  test('a short course is a nine however many holes it claims', () => {
+    // Millwood Farms reports 18 holes and par 70 — the 18-loop par of a
+    // nine — over 3,798 yards. No eighteen-hole course is under 4,000.
+    expect(toCourse({ ...LISTING, par: 70 }, { holes: 18 }, T({ yardage: 3798 }), 'x', null)!.holes).toBe(9);
+  });
+
+  test('a full-length course is unaffected by the yardage check', () => {
+    expect(toCourse({ ...LISTING, par: 72 }, { holes: 18 }, T({ yardage: 6200 }), 'x', null)!.holes).toBe(18);
+  });
+
+  test('a course reporting zero holes is dropped, not defaulted to eighteen', () => {
+    // Sammy K's Golf reports 0 holes, no website and no yardage. It is a
+    // driving range, and shipping it as an 18-hole course is worse than
+    // missing it.
+    expect(toCourse({ ...LISTING, par: null }, { holes: 0 }, [], 'x', null)).toBeNull();
+  });
+
+  test('a course with no hole count at all is still kept', () => {
+    // An absent count is a failed request, not a claim of zero.
+    expect(toCourse(LISTING, null, T(), 'x', null)).not.toBeNull();
+  });
+});
+

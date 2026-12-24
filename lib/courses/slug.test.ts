@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { allCourses } from './directory';
 import { LEGACY_IDS, slugFor } from './slug';
 
 describe('slugFor', () => {
@@ -72,19 +71,11 @@ describe('slugFor', () => {
 });
 
 describe('LEGACY_IDS', () => {
-  test('every legacy id names a course that exists today', () => {
-    // These ids are referenced by already-booked rounds, which carry no
-    // foreign key. An id that stops existing makes its round vanish from
-    // the home screen and the watcher with no error at all.
-    const ids = new Set(allCourses().map((c) => c.id));
-    for (const id of Object.values(LEGACY_IDS)) expect(ids.has(id)).toBe(true);
-  });
-
-  test('every hand-seeded course that knows its source is in the map', () => {
-    for (const c of allCourses()) {
-      if (c.sourceId !== null) expect(LEGACY_IDS[c.sourceId]).toBe(c.id);
-    }
-  });
+  // The guard that ids do not move lives in historical-ids.test.ts,
+  // against a committed fixture the ingest cannot regenerate. Two tests
+  // that used to live here compared LEGACY_IDS against the very file it
+  // is built from, so they held by construction and could not fail —
+  // which is why nine ids were lost with a green suite.
 
   test('no two source records map to the same id', () => {
     const ids = Object.values(LEGACY_IDS);

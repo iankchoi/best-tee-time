@@ -68,12 +68,42 @@ const CREATE_HIDDEN_COURSE_TABLE = `
  * every table this app needs exists. Safe to call on every process start:
  * `CREATE TABLE IF NOT EXISTS` is a no-op once the schema is in place.
  */
-export function openDb(path: string): Database.Database {
-  const db = new Database(path);
-  db.pragma('journal_mode = WAL');
+/**
+ * Collapses snapshots that predate the daily-dedupe index, keeping the
+ * latest row for each course, target date and day.
+ *
+ * Required before the index can be created at all. `CREATE UNIQUE INDEX
+ * IF NOT EXISTS` does not save a database written before the index
+ * existed: the index is absent *and* the data violates it, so the
+ * statement throws — on every request path, leaving the author with an
+ * app that will not start and a database whose only obvious fix is
+ * deleting it, along with every round he has booked.
+ */
+const COLLAPSE_DUPLICATE_SNAPSHOTS = `
+  DELETE FROM forecast_snapshot
+   WHERE id NOT IN (
+     SELECT MAX(id) FROM forecast_snapshot
+      GROUP BY course_id, target_date, date(predicted_at)
+   )
+`;
+
+/**
+ * Creates every table and index this app needs on an already-open
+ * database, migrating data where a new constraint demands it. Split out
+ * from `openDb` so a test can drive it against a database it built to
+ * look like an older version.
+ */
+export function prepareSchema(db: Database.Database): void {
   db.exec(CREATE_FORECAST_SNAPSHOT_TABLE);
   db.exec(CREATE_ROUND_TABLE);
   db.exec(CREATE_HIDDEN_COURSE_TABLE);
+  db.exec(COLLAPSE_DUPLICATE_SNAPSHOTS);
   db.exec(CREATE_SNAPSHOT_DEDUPE_INDEX);
+}
+
+export function openDb(path: string): Database.Database {
+  const db = new Database(path);
+  db.pragma('journal_mode = WAL');
+  prepareSchema(db);
   return db;
 }

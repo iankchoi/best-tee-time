@@ -119,6 +119,9 @@ const REAL_HOLE_COUNTS = [9, 18, 27, 36];
  */
 const MAX_NINE_HOLE_PAR = 37;
 
+/** No eighteen-hole course is shorter than this, even a short one. */
+const MIN_EIGHTEEN_HOLE_YARDS = 4000;
+
 /**
  * How many holes this course has.
  *
@@ -132,8 +135,13 @@ const MAX_NINE_HOLE_PAR = 37;
  * it, so a believed 18 at a nine-hole course puts a wrong number in front
  * of the golfer.
  */
-function holesFor(detail: SourceDetail | null, par: number | null): number {
+function holesFor(detail: SourceDetail | null, par: number | null, yards: number | null): number {
   if (par !== null && par <= MAX_NINE_HOLE_PAR) return 9;
+
+  // Yardage is the second witness, for the courses whose par is the
+  // 18-loop par of a nine: Millwood Farms reports 18 holes and par 70
+  // over 3,798 yards. No eighteen-hole course is under 4,000.
+  if (yards !== null && yards < MIN_EIGHTEEN_HOLE_YARDS) return 9;
 
   const reported = detail?.holes ?? null;
   if (reported !== null && REAL_HOLE_COUNTS.includes(reported)) return reported;
@@ -155,9 +163,15 @@ export function toCourse(
 ): Course | null {
   if (typeof listing.latitude !== 'number' || typeof listing.longitude !== 'number') return null;
   if (!inMassachusetts(listing.latitude, listing.longitude)) return null;
+  // A reported zero is a claim, not an absence: these records are
+  // driving ranges and teaching centres, and shipping one as an
+  // eighteen-hole course is worse than missing it. An absent count is
+  // different — that is a failed request, and the course is kept.
+  if (detail?.holes === 0) return null;
 
   const tee = pickTee(tees);
   const par = plausible(listing.par ?? tee?.par ?? null, 27, 73);
+  const yards = plausible(tee?.yardage ?? null, 1000, 8500);
 
   return {
     id,
@@ -165,11 +179,11 @@ export function toCourse(
     town: listing.city ?? '',
     lat: listing.latitude,
     lon: listing.longitude,
-    holes: holesFor(detail, par),
+    holes: holesFor(detail, par, yards),
     par,
     // 1,000 as the floor, not 1,500: par-3 and executive nines are real
     // golf courses and Fore Kicks is 1,003 yards.
-    yards: plausible(tee?.yardage ?? null, 1000, 8500),
+    yards,
     slope: plausible(tee?.slope ?? null, 55, 155),
     rating: plausible(tee?.course_rating ?? null, 55, 80),
     placeId,
@@ -217,11 +231,29 @@ function sleep(ms: number): Promise<void> {
 async function cached<T>(key: string, fetcher: () => Promise<T>): Promise<T | null> {
   mkdirSync(CACHE_DIR, { recursive: true });
   const file = path.join(CACHE_DIR, `${key}.json`);
-  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8')) as T;
+
+  if (existsSync(file)) {
+    try {
+      const hit = JSON.parse(readFileSync(file, 'utf8')) as T | null;
+      // A null is an absence, not an answer — most often "there was no
+      // API key when this ran". Caching it would mean a later run with a
+      // key skipped the lookup and filled in nothing, which is the
+      // difference between a deferred step and an unfinishable one.
+      if (hit !== null) return hit;
+    } catch {
+      // A truncated cache file, from a run killed mid-write. Refetch
+      // rather than dying with a SyntaxError that names no file.
+      console.warn(`  ! ${key}: unreadable cache entry, refetching`);
+    }
+  }
 
   try {
     const value = await fetcher();
-    writeFileSync(file, JSON.stringify(value));
+    if (value !== null && value !== undefined) {
+      const temp = `${file}.partial`;
+      writeFileSync(temp, JSON.stringify(value));
+      renameSync(temp, file);
+    }
     await sleep(REQUEST_SPACING_MS);
     return value;
   } catch (error) {
@@ -274,6 +306,29 @@ async function main(): Promise<void> {
     if ((index + 1) % 25 === 0) console.log(`  ${index + 1}/${listings.length}`);
   }
 
+  // A degraded network must not quietly replace a good directory with a
+  // worse one. If the source returned far fewer courses than last time,
+  // something is wrong upstream — stop, and leave the committed file be.
+  const previousForCheck: Course[] = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
+  if (previousForCheck.length > 0 && courses.length < previousForCheck.length * 0.9) {
+    console.error(
+      `\nRefusing to write: produced ${courses.length} courses against ${previousForCheck.length} already on file.`,
+    );
+    console.error('Re-run when the source is healthy; the cache makes it cheap.');
+    process.exit(1);
+  }
+
+  // Merge, never replace. A course the source has stopped listing —
+  // Berkshire Hills is one — would otherwise be deleted outright, taking
+  // any round booked against it out of the app with it.
+  const produced = new Set(courses.map((c) => c.id));
+  const previous: Course[] = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
+  const carried = previous.filter((c) => !produced.has(c.id));
+  if (carried.length > 0) {
+    console.log(`  carrying ${carried.length} course(s) the source no longer lists: ${carried.map((c) => c.id).join(', ')}`);
+  }
+
+  courses.push(...carried);
   courses.sort((a, b) => a.name.localeCompare(b.name));
 
   // Written and renamed, so an interrupted run never leaves the committed
