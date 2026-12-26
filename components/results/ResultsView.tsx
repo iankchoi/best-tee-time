@@ -6,6 +6,7 @@ import type { Quality } from '../../lib/search/quality';
 import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
 import { CourseCard } from './CourseCard';
+import { partition, type Filters } from '../../lib/search/match';
 import { TEMP_OPTIONS, formatTempFloor } from '../wizard/prefs';
 import { COURSE_DATA_ATTRIBUTION, COURSE_DATA_ATTRIBUTION_URL } from '../../lib/courses/attribution';
 
@@ -90,6 +91,10 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
   const [sort, setSort] = useState<SortKey>('distance');
   const [data, setData] = useState(initialData);
   const [editing, setEditing] = useState<EditingChip>(null);
+  // The radius the rows on screen were fetched for. Narrowing below it
+  // is free; going past it needs the server.
+  const [fetchedRadius, setFetchedRadius] = useState(initialPrefs.radiusMiles);
+  const [openGroup, setOpenGroup] = useState<'none' | 'unfit' | 'unknown'>('none');
   const [error, setError] = useState<string | null>(null);
 
   // Moves focus to the heading whenever a chip edit replaces the list —
@@ -150,22 +155,32 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
     }
   }
 
+  /**
+   * Narrowing is free; widening is not.
+   *
+   * The server returned every course out to the radius that was asked
+   * for, so pulling the slider in is a filter over data already here.
+   * Pushing it out is a genuinely different set of courses and has to
+   * be fetched — the one control on this screen that still waits.
+   */
   function changeRadius(radiusMiles: number) {
+    const widening = radiusMiles > fetchedRadius;
     const next = { ...prefs, radiusMiles };
     setPrefs(next);
-    void refetch(next, sort);
+    if (widening) {
+      setFetchedRadius(radiusMiles);
+      void refetch(next, sort);
+    }
   }
 
+  // Conditions and temperature never go back to the server: every row
+  // carries the hours, and `partition` re-decides them here.
   function changeQuality(minQuality: Quality) {
-    const next = { ...prefs, minQuality };
-    setPrefs(next);
-    void refetch(next, sort);
+    setPrefs({ ...prefs, minQuality });
   }
 
   function changeTemp(minTempF: number) {
-    const next = { ...prefs, minTempF };
-    setPrefs(next);
-    void refetch(next, sort);
+    setPrefs({ ...prefs, minTempF });
   }
 
   function changeSort(nextSort: SortKey) {
@@ -176,6 +191,16 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
   function toggleEditing(chip: Exclude<EditingChip, null>) {
     setEditing((current) => (current === chip ? null : chip));
   }
+
+  // Re-decided here rather than on the server, which is what makes a
+  // chip change instant.
+  const filters: Filters = {
+    minQuality: prefs.minQuality,
+    minTempF: prefs.minTempF,
+    maxMiles: prefs.radiusMiles,
+  };
+  const { fits, doesNotFit, unknown } = partition(data.rows, filters);
+  const inRadius = data.rows.length;
 
   const locationLabel = prefs.origin.label || 'Massachusetts';
   const condition = CONDITION_OPTIONS.find((c) => c.value === prefs.minQuality);
@@ -320,13 +345,62 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
                 recursive textContent, so splitting this across elements
                 would make "8 within 50 miles" unmatchable as one phrase. */}
             <p className="count">
-              {data.rows.length} within {prefs.radiusMiles} miles of {locationLabel}.
+              {inRadius} within {prefs.radiusMiles} miles of {locationLabel}.
             </p>
+            {fits.length > 0 && <p className="count">{fits.length} fit.</p>}
+
+            {fits.length === 0 && (
+              <p className="empty">
+                None of the {inRadius} courses within {prefs.radiusMiles} miles fit what you asked
+                for. Loosen the conditions or the temperature above.
+              </p>
+            )}
+
             <div className="clist">
-              {data.rows.map((row) => (
+              {fits.map((row) => (
                 <CourseCard key={row.course.id} row={row} prefs={prefs} />
               ))}
             </div>
+
+            {doesNotFit.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="linkbtn"
+                  aria-expanded={openGroup === 'unfit'}
+                  onClick={() => setOpenGroup(openGroup === 'unfit' ? 'none' : 'unfit')}
+                >
+                  {doesNotFit.length} that didn&rsquo;t fit
+                </button>
+                {openGroup === 'unfit' && (
+                  <div className="clist">
+                    {doesNotFit.map((row) => (
+                      <CourseCard key={row.course.id} row={row} prefs={prefs} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {unknown.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="linkbtn"
+                  aria-expanded={openGroup === 'unknown'}
+                  onClick={() => setOpenGroup(openGroup === 'unknown' ? 'none' : 'unknown')}
+                >
+                  {unknown.length} with weather not known yet
+                </button>
+                {openGroup === 'unknown' && (
+                  <div className="clist">
+                    {unknown.map((row) => (
+                      <CourseCard key={row.course.id} row={row} prefs={prefs} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
 

@@ -134,12 +134,14 @@ describe('results screen', () => {
     expect(screen.getByText(/8 within 50 miles/i)).toBeInTheDocument();
   });
 
-  test('beyond the horizon the card reports weather unknown rather than a window', () => {
+  test('beyond the horizon the card reports weather unknown rather than a window', async () => {
     // A real beyond-horizon search nulls out every row's own forecast
     // and status, since the horizon check is pure date math that
     // applies identically to every course — see search.ts's buildRow.
     const rows = FIVE_ROWS.rows.map((row) => ({ ...row, forecast: null, fit: null, status: 'beyond-horizon' as const }));
     renderResults({ ...FIVE_ROWS, rows, weather: 'beyond-horizon' });
+    // Those rows are weather nobody has, so they sit in their own group.
+    await userEvent.click(screen.getByRole('button', { name: /not known yet/i }));
     expect(screen.getAllByText(/not yet known/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^Fits /)).toBeNull();
   });
@@ -160,10 +162,11 @@ describe('results screen', () => {
   // The card must read that row's own status, not the aggregate, or it
   // mislabels a real provider failure as "not yet known" (the wording
   // reserved for a horizon limit).
-  test('a row whose own forecast failed reports weather unavailable even when the overall search is ok', () => {
+  test('a row whose own forecast failed reports weather unavailable even when the overall search is ok', async () => {
     const [first, ...rest] = FIVE_ROWS.rows;
     const rows = [{ ...first, forecast: null, fit: null, status: 'unavailable' as const }, ...rest];
     renderResults({ ...FIVE_ROWS, rows, weather: 'ok' });
+    await userEvent.click(screen.getByRole('button', { name: /not known yet/i }));
     expect(screen.getAllByText(/weather unavailable/i).length).toBeGreaterThan(0);
     expect(screen.queryAllByText(/not yet known/i)).toHaveLength(0);
   });
@@ -279,5 +282,124 @@ describe('results screen', () => {
     // that only holds when someone remembers is not a licence term.
     renderResults(FIVE_ROWS);
     expect(screen.getByText(/OpenStreetMap contributors/i)).toBeInTheDocument();
+  });
+
+  describe('filters that filter', () => {
+    /** Nine courses: 4 warm, 3 cold, 2 whose forecast never arrived. */
+    const hoursAt = (tempF: number): HourlyConditions[] =>
+      Array.from({ length: 10 }, (_, i) => ({
+        hour: i + 7, tempF, precipProbability: 5,
+        cloudLow: 10, cloudMid: 10, cloudHigh: 10, windMph: 6,
+      }));
+
+    function mixed(): SearchResponse {
+      const at = (tempF: number, miles: number) =>
+        makeRow({ miles, playableHours: hoursAt(tempF) });
+      const unknown = (miles: number) =>
+        makeRow({ miles, forecast: null, playableHours: [], status: 'beyond-horizon' as const });
+      return {
+        // 60° clears the default 55° floor and fails a 65° one; the
+        // distances straddle 10 miles so narrowing has something to do.
+        rows: [
+          at(60, 4), at(60, 8), at(60, 12), at(60, 20),
+          at(42, 9), at(42, 11), at(42, 12),
+          unknown(13), unknown(14),
+        ],
+        totalInRadius: 9,
+        weather: 'ok',
+        sunset: UNKNOWN_SUNSET,
+      };
+    }
+
+    test('only the courses that fit are listed', () => {
+      renderResults(mixed());
+      // The temperature chip defaults to 55°, so the three 42° courses
+      // and the two unknowns are not in the list.
+      expect(screen.getAllByRole('article')).toHaveLength(4);
+    });
+
+    test('the count line reconciles with what is on screen', () => {
+      renderResults(mixed());
+      expect(screen.getByText(/9 within 25 miles/)).toBeInTheDocument();
+      expect(screen.getByText(/4 fit/)).toBeInTheDocument();
+    });
+
+    test('tightening a filter does not go back to the server', async () => {
+      const spy = vi.fn();
+      vi.stubGlobal('fetch', spy);
+      renderResults(mixed());
+      await userEvent.click(screen.getByRole('button', { name: /sunny and dry/i }));
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    test('loosening the temperature lengthens the list, instantly', async () => {
+      renderResults(mixed());
+      expect(screen.getAllByRole('article')).toHaveLength(4);
+      await userEvent.click(screen.getByRole('button', { name: /55°\+/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Any$/ }));
+      expect(screen.getAllByRole('article')).toHaveLength(7);
+    });
+
+    // Review focus 1: reachable in one click.
+    test('filtering everything out explains itself rather than going blank', async () => {
+      renderResults(mixed());
+      await userEvent.click(screen.getByRole('button', { name: /55°\+/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^65°$/ }));
+      expect(screen.queryAllByRole('article')).toHaveLength(0);
+      expect(screen.getByText(/none of the 9/i)).toBeInTheDocument();
+    });
+
+    test('and the way back is still on screen', async () => {
+      renderResults(mixed());
+      await userEvent.click(screen.getByRole('button', { name: /55°\+/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^65°$/ }));
+      expect(screen.getByRole('button', { name: /65°\+/ })).toBeEnabled();
+    });
+
+    test('the courses that did not fit can be opened', async () => {
+      renderResults(mixed());
+      await userEvent.click(screen.getByRole('button', { name: /didn.t fit/i }));
+      expect(screen.getAllByRole('article')).toHaveLength(7);
+    });
+
+    // Review focus 2 and 3.
+    test('courses with no forecast get their own group, not the reject pile', async () => {
+      renderResults(mixed());
+      expect(screen.getByText(/not known yet/i)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /didn.t fit/i }));
+      // The unknown rows are not among the ones the reject group shows.
+      expect(screen.getAllByRole('article')).toHaveLength(7);
+    });
+
+    test('a day past the horizon lists every course under weather not known yet', async () => {
+      const allUnknown = {
+        rows: [0, 1, 2].map(() => makeRow({ forecast: null, playableHours: [], status: 'beyond-horizon' as const })),
+        totalInRadius: 3,
+        weather: 'beyond-horizon' as const,
+      };
+      renderResults(allUnknown);
+      expect(screen.getByText(/not known yet/i)).toBeInTheDocument();
+      expect(screen.queryByText(/didn.t fit/i)).toBeNull();
+    });
+
+    // Review focus 4.
+    test('narrowing the distance is instant; widening asks the server', async () => {
+      const spy = vi.fn(async () => ({ ok: true, json: async () => mixed() }));
+      vi.stubGlobal('fetch', spy);
+      renderResults(mixed());                                   // rendered at 25 miles
+      await userEvent.click(screen.getByRole('button', { name: /25 mi/ }));
+      await userEvent.click(screen.getByRole('button', { name: /10 mi/ }));
+      expect(spy).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: /50 mi/ }));
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    test('narrowing the distance actually shortens the list', async () => {
+      renderResults(mixed());
+      const before = screen.getAllByRole('article').length;
+      await userEvent.click(screen.getByRole('button', { name: /25 mi/ }));
+      await userEvent.click(screen.getByRole('button', { name: /10 mi/ }));
+      expect(screen.getAllByRole('article').length).toBeLessThan(before);
+    });
   });
 });
