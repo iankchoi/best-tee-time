@@ -86,6 +86,23 @@ function stubDefaultWeather(highs?: (i: number) => number) {
   return spy;
 }
 
+/** Every hour at a given wind speed, otherwise a mild clear day. */
+function stubDefaultWeatherWithWind(windMph: number) {
+  const spy = vi.fn().mockImplementation(async (url: string) => {
+    const params = new URL(url as string).searchParams;
+    const count = (params.get('latitude') ?? '').split(',').filter(Boolean).length;
+    const one = () => {
+      const body = hourlyFixture();
+      body.hourly.wind_speed_10m = body.hourly.wind_speed_10m.map(() => windMph);
+      return body;
+    };
+    const body = count > 1 ? Array.from({ length: count }, one) : one();
+    return { ok: true, json: async () => body };
+  });
+  vi.stubGlobal('fetch', spy);
+  return spy;
+}
+
 /** Calls that asked for several coordinates at once — the course
  *  forecasts, as distinct from the sunset's single-point samples. */
 function batchedCalls(spy: { mock: { calls: unknown[][] } }): unknown[][] {
@@ -309,5 +326,27 @@ describe('GET /api/search', () => {
     const spy = stubDefaultWeather();
     await search({ ...PREFS, radiusMiles: 0.1 }, 'distance');
     expect(batchedCalls(spy)).toHaveLength(0);
+  });
+
+  // Review focus 5: the case a quality band could not express.
+  test('a windy hour leaves the playable day even at the loosest conditions', async () => {
+    stubDefaultWeatherWithWind(40);
+    const calm = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    stubDefaultWeatherWithWind(5);
+    const still = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    expect(calm.rows[0].qualifyingHours).toBeLessThan(still.rows[0].qualifyingHours);
+    expect(calm.rows[0].qualifyingHours).toBe(0);
+  });
+
+  test('a calm day is unaffected by the wind rule', async () => {
+    stubDefaultWeatherWithWind(5);
+    const data = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    expect(data.rows[0].qualifyingHours).toBeGreaterThan(0);
+  });
+
+  test('a course blown out all day reports no hours rather than a failure', async () => {
+    stubDefaultWeatherWithWind(40);
+    const data = await search(PREFS, 'distance');
+    expect(data.rows[0]).toMatchObject({ status: 'ok', qualifyingHours: 0, fit: null });
   });
 });

@@ -48,6 +48,7 @@ Five conditions no happy path exercises, most likely first.
 
 ```
 lib/search/wind.ts            The wind ceiling and the exclusion
+app/api/courses/hidden/route.ts      Hide and un-hide, over HTTP
 app/api/search/search.ts      MODIFY: return the day, not a verdict
 lib/search/match.ts           Pure: course + prefs → fit, hours, verdict
 lib/search/sort.ts            MODIFY: sort over the new row shape
@@ -420,7 +421,116 @@ Matches first. Below them, two collapsed disclosures: the courses that did not f
 
 ---
 
-## Task 5: The copy stops describing the old behaviour
+## Task 5: Hiding a course you do not want to see
+
+**Files:**
+- Create: `app/api/courses/hidden/route.ts`
+- Modify: `components/results/CourseCard.tsx`, `components/results/ResultsView.tsx`
+- Test: `app/api/courses/hidden/route.test.ts`, `app/results/page.test.tsx` (extend)
+
+**Interfaces:**
+- Consumes: `hideCourse`, `unhideCourse`, `hiddenCourseIds` from `lib/courses/hidden.ts` (plan A), `ensureDb`.
+- Produces: `POST /api/courses/hidden` `{ courseId, hidden }` → `{ ok: true }`.
+
+**Added after the plan was written, at the author's request.** Plan A built the store and taught the search to honour it, but nothing in the app can hide anything — so the directory's known-bad records (a semi-private that does not take public play, a driving range listed as a course, anything the source still gets wrong at 248 records) have a stated mitigation and no way to use it. The results screen is where you notice such a course, so that is where the control goes.
+
+Hiding is **not** a filter. A filter answers "not today"; hiding answers "not ever, this record is wrong". So a hidden course does not appear in the "didn't fit" group — it is gone from the screen, with a count at the foot of the list as the way back.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+// route
+test('hiding a course sticks', async () => {
+  expect((await post({ courseId: 'george-wright-golf-course', hidden: true })).status).toBe(200);
+  expect(hiddenCourseIds().has('george-wright-golf-course')).toBe(true);
+});
+
+test('un-hiding brings it back', async () => {
+  await post({ courseId: 'x', hidden: true });
+  await post({ courseId: 'x', hidden: false });
+  expect(hiddenCourseIds().has('x')).toBe(false);
+});
+
+test('a course this app has never heard of is rejected', async () => {
+  expect((await post({ courseId: 'not-a-course', hidden: true })).status).toBe(400);
+});
+
+test('a malformed body is rejected rather than throwing', async () => {
+  expect((await postRaw('not json')).status).toBe(400);
+});
+
+test('nothing is written when validation fails', async () => {
+  await post({ courseId: 'not-a-course', hidden: true });
+  expect(hiddenCourseIds().size).toBe(0);
+});
+```
+
+```ts
+// results screen
+test('each course offers a way to hide it', () => {
+  renderResults(mixedRows());
+  expect(screen.getAllByRole('button', { name: /hide/i }).length).toBeGreaterThan(0);
+});
+
+test('hiding a course removes it from the list at once', async () => {
+  stubFetchOk();
+  renderResults(mixedRows());
+  const before = screen.getAllByRole('article').length;
+  await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+  expect(screen.getAllByRole('article').length).toBe(before - 1);
+});
+
+test('hiding tells the server, so it stays hidden next search', async () => {
+  const spy = stubFetchOk();
+  renderResults(mixedRows());
+  await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+  expect(spy.mock.calls[0][0]).toContain('/api/courses/hidden');
+});
+
+test('a hidden course is not in the didn\'t-fit group either', async () => {
+  // Hiding says "this record is wrong", not "not today".
+  stubFetchOk();
+  renderResults(mixedRows());
+  const name = within(screen.getAllByRole('article')[0]).getByRole('link').textContent;
+  await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+  await userEvent.click(screen.getByRole('button', { name: /didn.t fit/i }));
+  expect(screen.queryByText(name!)).toBeNull();
+});
+
+test('the count of hidden courses is the way back', async () => {
+  stubFetchOk();
+  renderResults(mixedRows());
+  await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+  expect(screen.getByText(/1 hidden/i)).toBeInTheDocument();
+});
+
+test('a failed hide says so and leaves the course listed', async () => {
+  stubFetchFailure();
+  renderResults(mixedRows());
+  const before = screen.getAllByRole('article').length;
+  await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+  expect(await screen.findByText(/couldn.t hide/i)).toBeInTheDocument();
+  expect(screen.getAllByRole('article').length).toBe(before);
+});
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+- [ ] **Step 3: Implement the route**
+
+Validate `courseId` against the directory before writing, matching `app/api/rounds/route.ts`.
+
+- [ ] **Step 4: Add the control to the card and the count to the list**
+
+Reuse `.linkbtn`; no new classes. Unlike dismissing an alert, hiding is **not** optimistic — a failed hide must leave the course on screen, because a course that vanishes locally and reappears next search is worse than one that never vanished.
+
+- [ ] **Step 5: Run the full suite**
+
+- [ ] **Step 6: Commit**
+
+---
+
+## Task 6: The copy stops describing the old behaviour
 
 **Files:**
 - Modify: `components/wizard/WhatStep.tsx`, `components/results/CourseCard.tsx`
@@ -481,6 +591,7 @@ Run: `npx vitest run && npx next build`
 - Searching a day two weeks out lists every course under "weather not known yet" rather than nothing.
 - Dragging the radius down is instant; dragging it up fetches once.
 - Nothing anywhere on the results screen mentions tee times.
+- Hiding a course removes it from the list and from the didn't-fit group, survives a reload, and can be undone from the count at the foot of the list.
 
 ## Deliberately left for plan C
 

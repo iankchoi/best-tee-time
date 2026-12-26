@@ -6,6 +6,7 @@ import { sunTimes } from '../../../lib/daylight/sun';
 import { fetchDayForecast, fetchDayForecasts } from '../../../lib/weather/open-meteo';
 import type { DayForecast, HourlyConditions } from '../../../lib/weather/types';
 import { qualityOf, type Quality } from '../../../lib/search/quality';
+import { isWindPlayable } from '../../../lib/search/wind';
 import { bestFitWindow } from '../../../lib/search/fit-window';
 import { sortCourses, type ScoredCourse, type SortKey } from '../../../lib/search/sort';
 import { recordSnapshot } from '../../../lib/db/snapshots';
@@ -89,7 +90,13 @@ function playableHours(
   startHour: number,
 ): HourlyConditions[] {
   const lastPlayableHour = civilTwilightEnd.getHours();
-  return hours.filter((h) => h.hour >= startHour && h.hour <= lastPlayableHour);
+  // Wind joins daylight here rather than in the quality grade, so every
+  // consumer downstream — the fit window, the qualifying-hour count,
+  // the course page's grid — inherits it without knowing about wind.
+  // An hour removed cannot be argued back in by a conditions chip.
+  return hours.filter(
+    (h) => h.hour >= startHour && h.hour <= lastPlayableHour && isWindPlayable(h),
+  );
 }
 
 /**
