@@ -169,6 +169,23 @@ describe('home screen', () => {
     expect(screen.getByText(/George Wright/).closest('.round')).toHaveClass('lit');
   });
 
+  // Highlighting a round that is off-screen does nothing on its own, so
+  // the scroll is half this feature. jsdom implements no scrolling, so
+  // vitest.setup.ts fills in `scrollIntoView` as a spy — until it did,
+  // this call threw inside the click handler and the suite reported an
+  // unhandled error while still passing.
+  test('clicking a flagged day scrolls to the round it highlighted', async () => {
+    renderHome({ rounds: [GW_ROUND] });
+    const round = document.getElementById(`round-${GW_ROUND.id}`);
+    expect(round, 'the round needs a DOM id for the scroll to find it').not.toBeNull();
+
+    const scrolled = vi.mocked(round!.scrollIntoView);
+    scrolled.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: /17 April/ }));
+
+    expect(scrolled).toHaveBeenCalledTimes(1);
+  });
+
   test('two rounds on one day get one flag, and clicking it reaches the earlier one', async () => {
     renderHome({ rounds: [EARLY_ROUND, LATE_ROUND] });
     const flagged = screen.getAllByRole('button', { name: /17 April/ });

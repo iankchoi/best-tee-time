@@ -58,11 +58,6 @@ export type CourseViewProps = {
   playableHours?: HourlyConditions[];
 };
 
-/** "14:20" from a Date, in local time — the form RoundEvent stores. */
-function toTeeTime(at: Date): string {
-  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-}
-
 /** A local Date for an HH:MM on a YYYY-MM-DD, never through UTC. */
 function localTimeOn(date: string, teeTime: string): Date {
   const [year, month, day] = date.split('-').map(Number);
