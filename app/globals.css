@@ -269,6 +269,12 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
    second link: one link, one tab stop, and the text stays selectable. */
 .ccard.clickable { position: relative; }
 .ccard.clickable .cnm a::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+/* Anything genuinely interactive on the card has to sit above that
+   overlay, or the overlay takes the click and the control silently
+   navigates instead of doing its job. Verified with elementFromPoint:
+   without this, a click on Hide lands on the course-name <a>. */
+.ccard.clickable .ctags button { position: relative; z-index: 1; }
+.ccard.clickable .ctags button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .ccard.clickable:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
 .ccard:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .crow1 { display: flex; align-items: flex-start; gap: .7rem; }

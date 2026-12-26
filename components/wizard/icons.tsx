@@ -118,6 +118,10 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
  * `.homelink` pushes it to the right.
  */
 export function HomeLink() {
+  // A plain anchor, not next/link: this renders directly in tests with no
+  // App Router context, the same reason SearchWizard's finish() uses
+  // window.location.assign.
+  // eslint-disable-next-line @next/next/no-html-link-for-pages
   return (
     <a className="back homelink" href="/" aria-label="Home">
       <Icon name="home" size={22} />

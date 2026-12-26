@@ -1,6 +1,6 @@
 import type { Quality } from './quality';
 import { bestFitWindow, countQualifyingHours, type FitWindow } from './fit-window';
-import type { ScoredCourse } from './sort';
+import type { ScoredCourse, SortKey } from './sort';
 
 /**
  * What the golfer asked for. Everything here is a threshold on figures
@@ -80,4 +80,32 @@ export function partition(
   }
 
   return { fits, doesNotFit, unknown };
+}
+
+/**
+ * Orders matched rows by the key the golfer chose.
+ *
+ * Has to happen here, after `matchRow`, rather than on the server: the
+ * server's hour count was computed under whatever filters the search ran
+ * with, and chips no longer refetch. Sorting on the server's figure
+ * froze the order — a course that gained hours when the conditions were
+ * loosened stayed where it was, with a card that said otherwise.
+ *
+ * Ties break on distance, matching the server's own rule.
+ */
+export function sortMatched(rows: MatchedRow[], key: SortKey): MatchedRow[] {
+  const byDistance = (a: MatchedRow, b: MatchedRow) => a.miles - b.miles;
+
+  return [...rows].sort((a, b) => {
+    switch (key) {
+      case 'hours':
+        return b.qualifyingHours - a.qualifyingHours || byDistance(a, b);
+      case 'temperature':
+        return (b.forecast?.highF ?? -Infinity) - (a.forecast?.highF ?? -Infinity) || byDistance(a, b);
+      case 'rating':
+        return (b.course.rating ?? -Infinity) - (a.course.rating ?? -Infinity) || byDistance(a, b);
+      default:
+        return byDistance(a, b);
+    }
+  });
 }

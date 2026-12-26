@@ -346,7 +346,7 @@ describe('results screen', () => {
       await userEvent.click(screen.getByRole('button', { name: /55°\+/ }));
       await userEvent.click(screen.getByRole('button', { name: /^65°$/ }));
       expect(screen.queryAllByRole('article')).toHaveLength(0);
-      expect(screen.getByText(/none of the 9/i)).toBeInTheDocument();
+      expect(screen.getByText(/none of the 7 courses/i)).toBeInTheDocument();
     });
 
     test('and the way back is still on screen', async () => {
@@ -404,10 +404,14 @@ describe('results screen', () => {
   });
 
   describe('hiding a course', () => {
+    /** Answers both endpoints this screen talks to: the hide route with
+     *  an ack, the search route with a real response. A single generic
+     *  stub would feed the component a body that is not a SearchResponse
+     *  and crash it on the refetch. */
     const okFetch = () => {
-      const spy = vi.fn(async (_url: string, _init: RequestInit) => ({
+      const spy = vi.fn(async (url: string, _init?: RequestInit) => ({
         ok: true,
-        json: async () => ({ ok: true }),
+        json: async () => (String(url).includes('/api/search') ? FIVE_ROWS : { ok: true }),
       }));
       vi.stubGlobal('fetch', spy);
       return spy;
@@ -430,7 +434,7 @@ describe('results screen', () => {
       renderResults(FIVE_ROWS);
       await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
       expect(spy.mock.calls[0][0]).toContain('/api/courses/hidden');
-      expect(JSON.parse(spy.mock.calls[0][1].body as string)).toMatchObject({
+      expect(JSON.parse(spy.mock.calls[0][1]!.body as string)).toMatchObject({
         hidden: true,
       });
     });
@@ -471,7 +475,9 @@ describe('results screen', () => {
       renderResults(FIVE_ROWS);
       await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
       await userEvent.click(screen.getByRole('button', { name: /show them again/i }));
-      const sent = spy.mock.calls.map((c) => JSON.parse(c[1].body as string));
+      const sent = spy.mock.calls
+        .filter((c) => c[1]?.body)
+        .map((c) => JSON.parse(c[1]!.body as string));
       expect(sent).toContainEqual(expect.objectContaining({ hidden: false }));
       expect(screen.getAllByRole('article')).toHaveLength(5);
     });
@@ -497,5 +503,143 @@ describe('results screen', () => {
     expect(within(card).getByText(/\d+°/)).toBeInTheDocument();
     expect(within(card).getByText(/fits/i)).toBeInTheDocument();
     expect(within(card).getByText(/\d+ mi/)).toBeInTheDocument();
+  });
+
+  describe('the radius bookkeeping', () => {
+    const fetchSpy = () => {
+      const spy = vi.fn(async (_url: string, _init?: RequestInit) => ({
+        ok: true,
+        json: async () => FIVE_ROWS,
+      }));
+      vi.stubGlobal('fetch', spy);
+      return spy;
+    };
+
+    async function openRadius() {
+      await userEvent.click(screen.getByRole('button', { name: /25 mi/ }));
+    }
+
+    test('sorting after narrowing does not strand the list at the narrow radius', async () => {
+      // Sorting refetches. If it refetches at the narrowed radius without
+      // recording that, widening back looks like a no-op and the missing
+      // courses never return.
+      const spy = fetchSpy();
+      renderResults(FIVE_ROWS);
+      await openRadius();
+      await userEvent.click(screen.getByRole('button', { name: /10 mi/ }));
+      await userEvent.selectOptions(screen.getByLabelText(/sort/i), 'temperature');
+      await openRadius();
+      await userEvent.click(screen.getAllByRole('button', { name: /25 mi/ }).at(-1)!);
+      const widenCalls = spy.mock.calls.filter((c) => String(c[0]).includes('radiusMiles=25'));
+      expect(widenCalls.length).toBeGreaterThan(0);
+    });
+
+    test('a failed widen can be retried', async () => {
+      // Advancing the recorded radius before the request succeeds makes
+      // the retry the error banner asks for impossible.
+      const spy = vi.fn(async () => ({ ok: false, status: 500 }));
+      vi.stubGlobal('fetch', spy);
+      renderResults(FIVE_ROWS);
+      await openRadius();
+      const fifty = () => screen.getAllByRole('button', { name: /50 mi/ }).at(-1)!;
+      await userEvent.click(fifty());
+      await screen.findByText(/couldn.t update/i);
+      await openRadius();
+      await userEvent.click(fifty());
+      expect(spy.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    test('a course outside the narrowed radius leaves the screen entirely', async () => {
+      // Not relabelled as a weather non-match: a sunny 68° course reading
+      // "Not a match" with nothing naming distance is a lie about why.
+      renderResults(FIVE_ROWS);
+      const before = screen.getAllByRole('article').length;
+      await openRadius();
+      await userEvent.click(screen.getByRole('button', { name: /10 mi/ }));
+      const group = screen.queryByRole('button', { name: /didn.t fit/i });
+      if (group) await userEvent.click(group);
+      expect(screen.getAllByRole('article').length).toBeLessThan(before);
+    });
+
+    test('the count line counts only what is within the radius asked for', async () => {
+      renderResults(FIVE_ROWS);
+      await openRadius();
+      await userEvent.click(screen.getByRole('button', { name: /10 mi/ }));
+      expect(screen.queryByText(/5 within 10 miles/)).toBeNull();
+    });
+  });
+
+  describe('a day whose weather is not known', () => {
+    const unknownRows = () => ({
+      rows: [0, 1, 2].map(() =>
+        makeRow({ forecast: null, playableHours: [], status: 'beyond-horizon' as const }),
+      ),
+      totalInRadius: 3,
+      weather: 'beyond-horizon' as const,
+      sunset: UNKNOWN_SUNSET,
+    });
+
+    test('does not tell you to loosen filters that cannot help', () => {
+      // The wizard says the forecast does not reach these days. The
+      // results screen must not contradict it.
+      renderResults(unknownRows());
+      expect(screen.queryByText(/loosen the conditions/i)).toBeNull();
+    });
+
+    test('says what is actually true instead', () => {
+      renderResults(unknownRows());
+      expect(screen.getByText(/the forecast doesn.t reach/i)).toBeInTheDocument();
+    });
+  });
+
+  test('sorting by good hours reorders when the conditions change', async () => {
+    // Sorting used to happen on the server, using the hour count it
+    // computed under the search's own filters. Chips no longer refetch,
+    // so the order froze: a course that gained hours when you loosened
+    // the conditions stayed where it was.
+    const cloudy = (h: number): HourlyConditions => ({
+      hour: h, tempF: 68, precipProbability: 5,
+      cloudLow: 95, cloudMid: 95, cloudHigh: 95, windMph: 6,
+    });
+    const clear = (h: number): HourlyConditions => ({
+      hour: h, tempF: 68, precipProbability: 5,
+      cloudLow: 5, cloudMid: 5, cloudHigh: 5, windMph: 6,
+    });
+    // Both courses qualify under both settings, so neither changes
+    // group — only their hour counts swap, which is purely a sort
+    // question.
+    //   mostly-cloudy: 2 clear hours + 9 cloudy  → 11 at 'anything', 2 at 'sunny'
+    //   short-but-clear: 4 clear hours           →  4 at either
+    const mostlyCloudy = makeRow({
+      miles: 2,
+      playableHours: [
+        ...Array.from({ length: 2 }, (_, i) => clear(i + 7)),
+        ...Array.from({ length: 9 }, (_, i) => cloudy(i + 9)),
+      ],
+    });
+    const shortButClear = makeRow({
+      miles: 9,
+      playableHours: Array.from({ length: 4 }, (_, i) => clear(i + 7)),
+    });
+    renderResults({
+      rows: [mostlyCloudy, shortButClear],   // server order: nearest first
+      totalInRadius: 2, weather: 'ok' as const, sunset: UNKNOWN_SUNSET,
+    });
+    await userEvent.selectOptions(screen.getByLabelText(/sort/i), 'hours');
+
+    // Sunny and dry is the default: 2 hours against 4, so the shorter
+    // clear day leads.
+    // Compare the course NAMES, not textContent: the fit window on each
+    // card changes with the conditions, so a textContent comparison
+    // passes on that alone and proves nothing about the order.
+    const names = () =>
+      screen.getAllByRole('article').map((a) => within(a).getByRole('link').textContent);
+    const whenStrict = names();
+
+    await userEvent.click(screen.getByRole('button', { name: /sunny and dry/i }));
+    await userEvent.click(screen.getByRole('button', { name: /anything playable/i }));
+
+    // Anything playable: 11 hours against 4, so the order must flip.
+    expect(names()).toEqual([...whenStrict].reverse());
   });
 });

@@ -6,7 +6,7 @@ import type { Quality } from '../../lib/search/quality';
 import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
 import { CourseCard } from './CourseCard';
-import { partition, type Filters } from '../../lib/search/match';
+import { partition, sortMatched, type Filters } from '../../lib/search/match';
 import { TEMP_OPTIONS, formatTempFloor } from '../wizard/prefs';
 import { COURSE_DATA_ATTRIBUTION, COURSE_DATA_ATTRIBUTION_URL } from '../../lib/courses/attribution';
 
@@ -37,6 +37,16 @@ type Props = {
 };
 
 const RADIUS_OPTIONS = [10, 25, 50, 75];
+
+/** "Sunday, January 4" from a YYYY-MM-DD, never through UTC. */
+function formatDayLabel(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}
 
 const CONDITION_OPTIONS: { value: Quality; label: string; icon: 'sun' | 'cloud' | 'rain' }[] = [
   { value: 3, label: 'Sunny and dry', icon: 'sun' },
@@ -150,6 +160,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
       if (requestId !== requestIdRef.current) return; // superseded while the body was arriving
 
       setData(next);
+      // Recorded here, not where the radius changed: every refetch —
+      // including a sort — fetches at whatever radius is current, and
+      // only a response that actually arrived tells us what the rows on
+      // screen cover. Setting it optimistically stranded the list at a
+      // narrow radius, and left a failed widen unable to be retried.
+      setFetchedRadius(nextPrefs.radiusMiles);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return; // intentional, not a failure
       if (requestId !== requestIdRef.current) return;
@@ -169,10 +185,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
     const widening = radiusMiles > fetchedRadius;
     const next = { ...prefs, radiusMiles };
     setPrefs(next);
-    if (widening) {
-      setFetchedRadius(radiusMiles);
-      void refetch(next, sort);
-    }
+    if (widening) void refetch(next, sort);
   }
 
   // Conditions and temperature never go back to the server: every row
@@ -204,8 +217,18 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
   // A hidden course is gone from the screen entirely — not in the
   // didn't-fit group, and not in the count. Hiding answers "this record
   // is wrong", which is a different question from "not today".
-  const visible = data.rows.filter((r) => !hidden.has(r.course.id));
-  const { fits, doesNotFit, unknown } = partition(visible, filters);
+  // Out of radius and hidden are both "not on this screen", not weather
+  // verdicts. A sunny 68° course reading "Not a match" because it is
+  // twelve miles away would be a lie about why.
+  const visible = data.rows.filter(
+    (r) => !hidden.has(r.course.id) && r.miles <= prefs.radiusMiles,
+  );
+  const grouped = partition(visible, filters);
+  // Sorted here, not on the server: the server's hour count was computed
+  // under the filters the search ran with, and chips no longer refetch.
+  const fits = sortMatched(grouped.fits, sort);
+  const doesNotFit = sortMatched(grouped.doesNotFit, sort);
+  const unknown = sortMatched(grouped.unknown, sort);
   const inRadius = visible.length;
 
   /**
@@ -246,6 +269,10 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
    *  it. */
   async function showHiddenAgain() {
     await Promise.all([...hidden].map((courseId) => hide(courseId, false)));
+    // The server drops hidden courses from `rows`, so anything hidden
+    // before the last fetch is not in the data we hold. Without this the
+    // tally disappears and the courses do not come back.
+    void refetch(prefs, sort);
   }
 
   const locationLabel = prefs.origin.label || 'Massachusetts';
@@ -396,15 +423,25 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
                 an element's own direct text-node children, not full
                 recursive textContent, so splitting this across elements
                 would make "8 within 50 miles" unmatchable as one phrase. */}
-            <p className="count">
+            {/* Chips no longer refetch, so `data` does not change and the
+                focus-moving effect below never runs for them. This is what
+                tells a screen-reader user the list resized. */}
+            <p className="count" role="status" aria-live="polite">
               {inRadius} within {prefs.radiusMiles} miles of {locationLabel}.
+              {fits.length > 0 && ` ${fits.length} fit.`}
             </p>
-            {fits.length > 0 && <p className="count">{fits.length} fit.</p>}
 
-            {fits.length === 0 && (
+            {fits.length === 0 && doesNotFit.length === 0 && unknown.length > 0 && (
               <p className="empty">
-                None of the {inRadius} courses within {prefs.radiusMiles} miles fit what you asked
-                for. Loosen the conditions or the temperature above.
+                The forecast doesn&rsquo;t reach {formatDayLabel(prefs.date)} yet. These courses are
+                within range; their weather isn&rsquo;t known.
+              </p>
+            )}
+
+            {fits.length === 0 && doesNotFit.length > 0 && (
+              <p className="empty">
+                None of the {doesNotFit.length} courses within {prefs.radiusMiles} miles fit what
+                you asked for. Loosen the conditions or the temperature above.
               </p>
             )}
 

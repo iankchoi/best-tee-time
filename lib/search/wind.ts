@@ -1,13 +1,15 @@
 import type { HourlyConditions } from '../weather/types';
 
 /**
- * Above this, the hour is not golf.
+ * The fastest wind still worth playing in. Named for what it permits
+ * rather than what it forbids, because the comparison is inclusive: an
+ * hour at exactly this speed is playable.
  *
  * Deliberately conservative: the job is to remove the handful of hours
  * nobody would play, not to second-guess a golfer who does not mind a
  * breeze. Tune it against real days rather than theory.
  */
-export const UNPLAYABLE_WIND_MPH = 30;
+export const MAX_PLAYABLE_WIND_MPH = 30;
 
 /**
  * Whether an hour's wind leaves it playable.
@@ -20,5 +22,5 @@ export const UNPLAYABLE_WIND_MPH = 30;
  * argued back in by a setting, the same way an hour after dark cannot.
  */
 export function isWindPlayable(hour: HourlyConditions): boolean {
-  return hour.windMph <= UNPLAYABLE_WIND_MPH;
+  return hour.windMph <= MAX_PLAYABLE_WIND_MPH;
 }

@@ -36,9 +36,19 @@ describe('POST /api/courses/hidden', () => {
     expect((await post({ courseId: 'not-a-course', hidden: true })).status).toBe(400);
   });
 
-  test('an id that used to exist is accepted, since a round may point at it', async () => {
-    // courseById resolves retired ids through the alias map.
-    expect((await post({ courseId: 'the-captains-golf-course', hidden: true })).status).toBe(200);
+  test('a retired id hides the course it now resolves to', async () => {
+    // courseById resolves retired ids through the alias map, but the
+    // search filters on the canonical id — so storing the id as supplied
+    // reported success and hid nothing.
+    const res = await post({ courseId: 'the-captains-golf-course', hidden: true });
+    expect(res.status).toBe(200);
+    expect(hiddenCourseIds().has('captains-golf-course-port')).toBe(true);
+  });
+
+  test('un-hiding by a retired id also reaches the canonical one', async () => {
+    await post({ courseId: 'the-captains-golf-course', hidden: true });
+    await post({ courseId: 'the-captains-golf-course', hidden: false });
+    expect(hiddenCourseIds().size).toBe(0);
   });
 
   test('a missing hidden flag is rejected rather than guessed', async () => {

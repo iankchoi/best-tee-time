@@ -332,11 +332,11 @@ describe('GET /api/search', () => {
   // Review focus 5: the case a quality band could not express.
   test('a windy hour leaves the playable day even at the loosest conditions', async () => {
     stubDefaultWeatherWithWind(40);
-    const calm = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    const blownOut = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
     stubDefaultWeatherWithWind(5);
-    const still = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
-    expect(calm.rows[0].qualifyingHours).toBeLessThan(still.rows[0].qualifyingHours);
-    expect(calm.rows[0].qualifyingHours).toBe(0);
+    const calm = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    expect(blownOut.rows[0].qualifyingHours).toBeLessThan(calm.rows[0].qualifyingHours);
+    expect(blownOut.rows[0].qualifyingHours).toBe(0);
   });
 
   test('a calm day is unaffected by the wind rule', async () => {

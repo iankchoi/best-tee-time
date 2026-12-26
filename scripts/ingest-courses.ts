@@ -283,7 +283,7 @@ export function collapseFacilities(input: Course[]): {
   courses: Course[];
   aliases: Record<string, string>;
 } {
-  let courses: Course[] = [];
+  const courses: Course[] = [];
   const aliases: Record<string, string> = {};
   const used = new Set<string>();
 

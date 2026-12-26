@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { HourlyConditions } from '../weather/types';
-import { UNPLAYABLE_WIND_MPH, isWindPlayable } from './wind';
+import { MAX_PLAYABLE_WIND_MPH, isWindPlayable } from './wind';
 
 function hour(over: Partial<HourlyConditions> = {}): HourlyConditions {
   return {
@@ -26,11 +26,11 @@ describe('isWindPlayable', () => {
   });
 
   test('the ceiling itself is still playable', () => {
-    expect(isWindPlayable(hour({ windMph: UNPLAYABLE_WIND_MPH }))).toBe(true);
+    expect(isWindPlayable(hour({ windMph: MAX_PLAYABLE_WIND_MPH }))).toBe(true);
   });
 
   test('a hair over the ceiling is not', () => {
-    expect(isWindPlayable(hour({ windMph: UNPLAYABLE_WIND_MPH + 0.1 }))).toBe(false);
+    expect(isWindPlayable(hour({ windMph: MAX_PLAYABLE_WIND_MPH + 0.1 }))).toBe(false);
   });
 
   test('dead calm is playable', () => {

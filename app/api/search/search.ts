@@ -5,7 +5,7 @@ import { coursesWithin, distanceMiles } from '../../../lib/geo/distance';
 import { sunTimes } from '../../../lib/daylight/sun';
 import { fetchDayForecast, fetchDayForecasts } from '../../../lib/weather/open-meteo';
 import type { DayForecast, HourlyConditions } from '../../../lib/weather/types';
-import { qualityOf, type Quality } from '../../../lib/search/quality';
+import type { Quality } from '../../../lib/search/quality';
 import { isWindPlayable } from '../../../lib/search/wind';
 import { bestFitWindow, countQualifyingHours } from '../../../lib/search/fit-window';
 import { sortCourses, type ScoredCourse, type SortKey } from '../../../lib/search/sort';

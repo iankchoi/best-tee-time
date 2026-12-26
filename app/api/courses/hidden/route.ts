@@ -28,15 +28,18 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // `courseById` resolves retired ids through the alias map, so a course
   // a golfer still has a round at can be hidden by the id he knows.
-  if (typeof courseId !== 'string' || !courseById(courseId)) {
+  const course = typeof courseId === 'string' ? courseById(courseId) : undefined;
+  if (!course) {
     return NextResponse.json({ error: 'No such course.' }, { status: 400 });
   }
   if (typeof hidden !== 'boolean') {
     return NextResponse.json({ error: 'Expected hidden: true or false.' }, { status: 400 });
   }
 
-  if (hidden) hideCourse(courseId);
-  else unhideCourse(courseId);
+  // Store what the search filters on. Writing the id as supplied meant a
+  // retired id reported success and hid nothing.
+  if (hidden) hideCourse(course.id);
+  else unhideCourse(course.id);
 
   return NextResponse.json({ ok: true });
 }
