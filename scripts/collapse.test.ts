@@ -7,7 +7,7 @@ function course(over: Partial<Course>): Course {
     id: 'x', name: 'X Golf Club', town: 'Boston', lat: 42.2, lon: -71.1,
     holes: 18, par: 72, yards: 6200, slope: 120, rating: 70,
     placeId: null, bookingUrl: 'https://x.com/', access: 'public',
-    sourceId: 'uuid-x', platform: 'none',
+    sourceId: 'uuid-x',
     ...over,
   };
 }

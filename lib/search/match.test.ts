@@ -16,7 +16,7 @@ function row(over: Partial<ScoredCourse> = {}): ScoredCourse {
   return {
     course: { id: 'a', name: 'A', town: 'T', lat: 42, lon: -71, holes: 18, par: 72,
       yards: 6200, slope: 120, rating: 70, placeId: null, bookingUrl: null,
-      access: 'public', sourceId: null, platform: 'none' },
+      access: 'public', sourceId: null },
     miles: 10,
     forecast: { date: '2027-05-15', highF: 64, hours: [] },
     fit: null,

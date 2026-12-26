@@ -3,8 +3,6 @@ export type LatLon = {
   lon: number;
 };
 
-export type Platform = 'golfnow' | 'foreup' | 'chronogolf' | 'teesnap' | 'none';
-
 /**
  * How a course can be played. Semi-private and resort courses are in the
  * directory because most of them take public play, but they are marked:
@@ -53,5 +51,4 @@ export type Course = {
    * course whose name has changed. Null for a record seeded by hand.
    */
   sourceId: string | null;
-  platform: Platform;
 };

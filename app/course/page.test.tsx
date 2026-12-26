@@ -7,6 +7,8 @@ import type { PlaceInfo } from '../../lib/places/client';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
 import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { sunTimes } from '../../lib/daylight/sun';
+import { bestFitWindow } from '../../lib/search/fit-window';
+import { NO_TEMP_FLOOR } from '../../components/wizard/prefs';
 import { CourseView, type CourseViewProps } from '../../components/course/CourseView';
 
 /** A fully-populated fixture course, standing in for a real directory
@@ -28,7 +30,6 @@ const STOW: Course = {
   // comment / C1 in the fix-wave report.
   placeId: 'stow-acres',
   bookingUrl: 'https://example.com/book',
-  platform: 'chronogolf',
   access: 'public',
   sourceId: null,
 };
@@ -77,6 +78,14 @@ type Overrides = Partial<
 /** `'forecast' in overrides` rather than `??`: nullish coalescing would
  *  swallow an explicit null, so "this day has no forecast" — the
  *  beyond-horizon case — could never actually be rendered. */
+/** The hours a render is working from: an explicit list, the overridden
+ *  forecast's hours, or the default day. */
+function hoursFor(overrides: Overrides): HourlyConditions[] {
+  if (overrides.playableHours) return overrides.playableHours;
+  if ('forecast' in overrides) return overrides.forecast?.hours ?? [];
+  return FORECAST.hours;
+}
+
 function renderCourse(course: Course, overrides: Overrides = {}) {
   const date = overrides.date ?? DATE;
   const { civilTwilightEnd } = sunTimes(course, localNoonFor(date));
@@ -86,13 +95,13 @@ function renderCourse(course: Course, overrides: Overrides = {}) {
       place={overrides.place ?? PLACE}
       weather={overrides.weather ?? 'ok'}
       forecast={'forecast' in overrides ? (overrides.forecast as DayForecast | null) : FORECAST}
-      fit={overrides.fit ?? { fromHour: 11, toHour: 17, intermittent: false }}
+      fit={overrides.fit ?? bestFitWindow(hoursFor(overrides), overrides.minQuality ?? 0, overrides.minTempF ?? NO_TEMP_FLOOR)}
       sunset={overrides.sunset ?? SUNSET}
       civilTwilightEnd={civilTwilightEnd}
       date={date}
       minQuality={overrides.minQuality}
       minTempF={overrides.minTempF}
-      playableHours={overrides.playableHours ?? ('forecast' in overrides ? (overrides.forecast?.hours ?? []) : FORECAST.hours)}
+      playableHours={hoursFor(overrides)}
     />,
   );
 }
@@ -150,9 +159,6 @@ describe('course page', () => {
     });
   });
 
-  // Every seeded course currently has platform 'none', so the tee-sheet
-  // branch below is the one a fixture reaches and the hand-entry branch
-  // is the one the real app reaches. Both must offer the calendar.
   describe('calendar export', () => {
     test('no calendar links appear before a time is picked', () => {
       renderCourse(STOW);
@@ -160,7 +166,7 @@ describe('course page', () => {
     });
 
     test('a course with no tee sheet can still export, once a time is typed', async () => {
-      renderCourse({ ...STOW, platform: 'none' });
+      renderCourse({ ...STOW });
       expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
       await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
       expect(screen.getByRole('link', { name: /apple calendar/i })).toBeInTheDocument();
@@ -171,7 +177,7 @@ describe('course page', () => {
     });
 
     test('a half-typed time offers nothing rather than a wrong event', async () => {
-      renderCourse({ ...STOW, platform: 'none' });
+      renderCourse({ ...STOW });
       await userEvent.type(screen.getByLabelText(/tee time/i), '08:');
       expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
     });
@@ -191,7 +197,7 @@ describe('course page', () => {
       const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } })));
       vi.stubGlobal('fetch', fetchSpy);
 
-      renderCourse({ ...STOW, platform: 'none' });
+      renderCourse({ ...STOW });
       await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
       await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
 
@@ -209,7 +215,7 @@ describe('course page', () => {
 
     test('a recorded round says so rather than inviting a second one', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } }))));
-      renderCourse({ ...STOW, platform: 'none' });
+      renderCourse({ ...STOW });
       await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
       await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
 
@@ -219,7 +225,7 @@ describe('course page', () => {
 
     test('a failed save says so and leaves the offer in place', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
-      renderCourse({ ...STOW, platform: 'none' });
+      renderCourse({ ...STOW });
       await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
       await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
 
@@ -233,7 +239,7 @@ describe('course page', () => {
   // `DTSTART;TZID=America/New_York:NaNNaNNaNTNaNNaNNaN` in a file the
   // golfer would have downloaded without noticing.
   test('a nonsense date never reaches a calendar link', async () => {
-    renderCourse({ ...STOW, platform: 'none' }, { date: 'nonsense' });
+    renderCourse({ ...STOW }, { date: 'nonsense' });
     await userEvent.type(screen.getByLabelText(/tee time/i), '08:10');
     expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
   });
@@ -245,7 +251,7 @@ describe('course page', () => {
 
   describe('a course with no website', () => {
     test('still renders, without a dead booking button', () => {
-      renderCourse({ ...STOW, bookingUrl: null, platform: 'none' });
+      renderCourse({ ...STOW, bookingUrl: null });
       expect(screen.getByText(STOW.name)).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /booking site/i })).toBeNull();
     });
@@ -254,13 +260,13 @@ describe('course page', () => {
       // Gating "I booked this" on following a link would make rounds at
       // these 11 courses unrecordable.
       vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ round: { id: 1 } }))));
-      renderCourse({ ...STOW, bookingUrl: null, platform: 'none' });
+      renderCourse({ ...STOW, bookingUrl: null });
       await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
       expect(screen.getByRole('button', { name: /i booked this/i })).toBeInTheDocument();
     });
 
     test('offers calendar exports that do not mention a missing link', async () => {
-      renderCourse({ ...STOW, bookingUrl: null, platform: 'none' });
+      renderCourse({ ...STOW, bookingUrl: null });
       await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
       const href = screen.getByRole('link', { name: /apple calendar/i }).getAttribute('href')!;
       expect(decodeURIComponent(href)).not.toContain('null');
@@ -291,6 +297,20 @@ describe('course page', () => {
     test('the good window is called out', () => {
       renderCourse(STOW);
       expect(screen.getByText(/good from/i)).toBeInTheDocument();
+    });
+
+    test('the window it names matches the one in the facts row', () => {
+      // Two statements about the same hours, an hour apart, is worse
+      // than one: the facts row reads the window end-exclusive ("to
+      // 5pm") and the strip was reading it as the last qualifying hour.
+      renderCourse(STOW);
+      const facts = screen
+        .getAllByText(/^Fits /)
+        .map((el) => el.textContent!)
+        .find((text) => /to/.test(text))!;
+      const phrase = screen.getByText(/good from/i).textContent!;
+      const hours = (text: string) => text.match(/\d{1,2}(am|pm)|noon|midnight/g);
+      expect(hours(phrase)).toEqual(hours(facts));
     });
 
     // Review focus 3.

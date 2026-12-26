@@ -13,8 +13,7 @@
     "placeId": null,
     "bookingUrl": "https://www.mass.gov/locations/ponkapoag-golf-course",
     "access": "municipal",
-    "sourceId": "37ab3fc0-9187-4197-b85d-bb6395e0af3e",
-    "platform": "none"
+    "sourceId": "37ab3fc0-9187-4197-b85d-bb6395e0af3e"
   },
   {
     "id": "acushnet-river-valley-golf-course",
@@ -30,8 +29,7 @@
     "placeId": null,
     "bookingUrl": "http://www.golfacushnet.com/",
     "access": "public",
-    "sourceId": "4674f6cb-7db8-4cb5-ac89-52b2d0f8784a",
-    "platform": "none"
+    "sourceId": "4674f6cb-7db8-4cb5-ac89-52b2d0f8784a"
   },
   {
     "id": "agawam-municipal-golf-course",
@@ -47,8 +45,7 @@
     "placeId": null,
     "bookingUrl": "http://www.agawamgolfcourse.com/",
     "access": "municipal",
-    "sourceId": "25f03135-a8c7-4220-9bbe-22daa2be534f",
-    "platform": "none"
+    "sourceId": "25f03135-a8c7-4220-9bbe-22daa2be534f"
   },
   {
     "id": "allendale-country-club",
@@ -64,8 +61,7 @@
     "placeId": null,
     "bookingUrl": "https://www.allendalecc.net/",
     "access": "semi-private",
-    "sourceId": "7726d349-374b-4283-bd89-5d446fef2905",
-    "platform": "none"
+    "sourceId": "7726d349-374b-4283-bd89-5d446fef2905"
   },
   {
     "id": "amesbury-golf-country-club",
@@ -81,8 +77,7 @@
     "placeId": null,
     "bookingUrl": "http://www.amesburygolf.com",
     "access": "semi-private",
-    "sourceId": "69fdd41f-46f0-4f1a-a43b-883b62dccca3",
-    "platform": "none"
+    "sourceId": "69fdd41f-46f0-4f1a-a43b-883b62dccca3"
   },
   {
     "id": "amherst-golf-club",
@@ -98,8 +93,7 @@
     "placeId": null,
     "bookingUrl": "http://amherstgolfclub.org/",
     "access": "semi-private",
-    "sourceId": "14525827-690f-43e7-a9a2-569f146cf5f5",
-    "platform": "none"
+    "sourceId": "14525827-690f-43e7-a9a2-569f146cf5f5"
   },
   {
     "id": "ashfield-community-golf-course",
@@ -115,8 +109,7 @@
     "placeId": null,
     "bookingUrl": "http://www.ashfieldcommunitygolfcourse.com/",
     "access": "public",
-    "sourceId": "c0a1013c-1ac9-4717-ac9e-685c911b7afb",
-    "platform": "none"
+    "sourceId": "c0a1013c-1ac9-4717-ac9e-685c911b7afb"
   },
   {
     "id": "atlantic-country-club",
@@ -132,8 +125,7 @@
     "placeId": null,
     "bookingUrl": "http://www.atlanticcountryclub.net/",
     "access": "public",
-    "sourceId": "f00df2d2-e7db-47ed-8200-cec6e7e5581f",
-    "platform": "none"
+    "sourceId": "f00df2d2-e7db-47ed-8200-cec6e7e5581f"
   },
   {
     "id": "atlantic-golf-center-shadow-brook-golf-course",
@@ -149,8 +141,7 @@
     "placeId": null,
     "bookingUrl": "http://www.atlanticgolfcenter.com/",
     "access": "public",
-    "sourceId": "6910521c-ccfb-4f6f-8911-94f671792a93",
-    "platform": "none"
+    "sourceId": "6910521c-ccfb-4f6f-8911-94f671792a93"
   },
   {
     "id": "bas-ridge-golf-course",
@@ -166,8 +157,7 @@
     "placeId": null,
     "bookingUrl": "http://www.basridge.com/",
     "access": "public",
-    "sourceId": "e00c6d27-a304-436f-8e54-2730fa1711fe",
-    "platform": "none"
+    "sourceId": "e00c6d27-a304-436f-8e54-2730fa1711fe"
   },
   {
     "id": "bass-river-golf-course",
@@ -183,8 +173,7 @@
     "placeId": null,
     "bookingUrl": "https://www.golfyarmouth.com/",
     "access": "semi-private",
-    "sourceId": "1df14723-a83f-4006-bda0-636273e300a3",
-    "platform": "none"
+    "sourceId": "1df14723-a83f-4006-bda0-636273e300a3"
   },
   {
     "id": "bay-path-golf-course",
@@ -200,8 +189,7 @@
     "placeId": null,
     "bookingUrl": "http://www.baypathgolf.com",
     "access": "public",
-    "sourceId": "255be4bb-11e2-48ff-b36d-f865c8118651",
-    "platform": "none"
+    "sourceId": "255be4bb-11e2-48ff-b36d-f865c8118651"
   },
   {
     "id": "bay-pointe-country-club",
@@ -217,8 +205,7 @@
     "placeId": null,
     "bookingUrl": "https://bit.ly/3GiQz76",
     "access": "semi-private",
-    "sourceId": "1fc24ed2-9aa9-4581-a6bf-d41b8aef0914",
-    "platform": "none"
+    "sourceId": "1fc24ed2-9aa9-4581-a6bf-d41b8aef0914"
   },
   {
     "id": "bayberry-hills-golf-course",
@@ -234,8 +221,7 @@
     "placeId": null,
     "bookingUrl": "https://www.golfyarmouth.com/",
     "access": "municipal",
-    "sourceId": "e9112253-093b-4f01-b954-25b9fd1ac867",
-    "platform": "none"
+    "sourceId": "e9112253-093b-4f01-b954-25b9fd1ac867"
   },
   {
     "id": "beaver-brook-golf-club",
@@ -251,8 +237,7 @@
     "placeId": null,
     "bookingUrl": "http://www.gobeaverbrook.com/",
     "access": "public",
-    "sourceId": "bf0268df-a6fd-4e39-a7c3-771101426e7a",
-    "platform": "none"
+    "sourceId": "bf0268df-a6fd-4e39-a7c3-771101426e7a"
   },
   {
     "id": "bedrock-golf-club",
@@ -268,8 +253,7 @@
     "placeId": null,
     "bookingUrl": "http://www.bedrockgolfclub.com/",
     "access": "public",
-    "sourceId": "1d545a49-1506-494f-8cf6-9420affc179e",
-    "platform": "none"
+    "sourceId": "1d545a49-1506-494f-8cf6-9420affc179e"
   },
   {
     "id": "berkshire-hills-country-club",
@@ -284,7 +268,6 @@
     "rating": null,
     "placeId": null,
     "bookingUrl": "https://berkshirehillscc.com/",
-    "platform": "none",
     "access": "semi-private",
     "sourceId": null
   },
@@ -302,8 +285,7 @@
     "placeId": null,
     "bookingUrl": "http://www.berlincountryclub.com/",
     "access": "public",
-    "sourceId": "f4c1d339-aab5-41db-a533-91e00b3542e9",
-    "platform": "none"
+    "sourceId": "f4c1d339-aab5-41db-a533-91e00b3542e9"
   },
   {
     "id": "beverly-golf-tennis-club",
@@ -319,8 +301,7 @@
     "placeId": null,
     "bookingUrl": "http://www.beverlygolfandtennis.com/",
     "access": "public",
-    "sourceId": "9333c40b-b104-401a-9bff-f244d6157459",
-    "platform": "none"
+    "sourceId": "9333c40b-b104-401a-9bff-f244d6157459"
   },
   {
     "id": "black-swan-country-club",
@@ -336,8 +317,7 @@
     "placeId": null,
     "bookingUrl": "https://www.blackswancountryclub.com/",
     "access": "public",
-    "sourceId": "6d36811f-08c6-4831-9ae3-ce6d526b6471",
-    "platform": "none"
+    "sourceId": "6d36811f-08c6-4831-9ae3-ce6d526b6471"
   },
   {
     "id": "blackstone-national-golf-club",
@@ -353,8 +333,7 @@
     "placeId": null,
     "bookingUrl": "http://www.bngc.net",
     "access": "public",
-    "sourceId": "c8b57580-de17-4a0d-bf9c-ee907a8af2e7",
-    "platform": "none"
+    "sourceId": "c8b57580-de17-4a0d-bf9c-ee907a8af2e7"
   },
   {
     "id": "blissful-meadows-golf-club",
@@ -370,8 +349,7 @@
     "placeId": null,
     "bookingUrl": "http://www.blissfulmeadows.com",
     "access": "semi-private",
-    "sourceId": "3d99af92-b264-4271-8cb1-2e86672eea34",
-    "platform": "none"
+    "sourceId": "3d99af92-b264-4271-8cb1-2e86672eea34"
   },
   {
     "id": "blue-rock-golf-course",
@@ -387,8 +365,7 @@
     "placeId": null,
     "bookingUrl": "http://www.bluerockgolfcourse.com/",
     "access": "semi-private",
-    "sourceId": "01e14bc5-a837-4521-94f2-7735521dda90",
-    "platform": "none"
+    "sourceId": "01e14bc5-a837-4521-94f2-7735521dda90"
   },
   {
     "id": "bradford-country-club",
@@ -404,8 +381,7 @@
     "placeId": null,
     "bookingUrl": "http://www.bradfordcc.com/",
     "access": "public",
-    "sourceId": "6c4926be-8af5-4331-b34b-2a25ac3edd71",
-    "platform": "none"
+    "sourceId": "6c4926be-8af5-4331-b34b-2a25ac3edd71"
   },
   {
     "id": "braintree-municipal-golf-course",
@@ -421,8 +397,7 @@
     "placeId": null,
     "bookingUrl": "http://www.braintreegolf.com/",
     "access": "public",
-    "sourceId": "c17a53ff-3974-4215-bfc6-c29399cd3dbf",
-    "platform": "none"
+    "sourceId": "c17a53ff-3974-4215-bfc6-c29399cd3dbf"
   },
   {
     "id": "brookmeadow-country-club",
@@ -438,8 +413,7 @@
     "placeId": null,
     "bookingUrl": "http://www.brookmeadowgolf.com/",
     "access": "public",
-    "sourceId": "5f45f259-9b5e-4aaa-bec1-199d2b63060f",
-    "platform": "none"
+    "sourceId": "5f45f259-9b5e-4aaa-bec1-199d2b63060f"
   },
   {
     "id": "bungay-brook-golf-club",
@@ -455,8 +429,7 @@
     "placeId": null,
     "bookingUrl": "https://bungaybrook.com/",
     "access": "public",
-    "sourceId": "5602715b-f1f9-478c-9414-f3a3134c5ba9",
-    "platform": "none"
+    "sourceId": "5602715b-f1f9-478c-9414-f3a3134c5ba9"
   },
   {
     "id": "butterbrook-golf-club",
@@ -472,8 +445,7 @@
     "placeId": null,
     "bookingUrl": "http://www.butterbrookgc.com/",
     "access": "semi-private",
-    "sourceId": "db1dd409-94be-499f-807b-49a2405d4277",
-    "platform": "none"
+    "sourceId": "db1dd409-94be-499f-807b-49a2405d4277"
   },
   {
     "id": "butternut-farm-golf-club",
@@ -489,8 +461,7 @@
     "placeId": null,
     "bookingUrl": "http://www.butternutfarm.com/",
     "access": "public",
-    "sourceId": "c89f59ac-f8be-4422-87ec-e257a3da7e15",
-    "platform": "none"
+    "sourceId": "c89f59ac-f8be-4422-87ec-e257a3da7e15"
   },
   {
     "id": "cape-ann-golf-course",
@@ -506,8 +477,7 @@
     "placeId": null,
     "bookingUrl": "http://www.capeanngolf.com/",
     "access": "public",
-    "sourceId": "4af9d2d4-db08-4c96-8982-55ea8800c400",
-    "platform": "none"
+    "sourceId": "4af9d2d4-db08-4c96-8982-55ea8800c400"
   },
   {
     "id": "cape-cod-country-club",
@@ -523,8 +493,7 @@
     "placeId": null,
     "bookingUrl": "http://www.capecodcountryclub.com/",
     "access": "public",
-    "sourceId": "bd201117-a963-4598-9a38-323a17386469",
-    "platform": "none"
+    "sourceId": "bd201117-a963-4598-9a38-323a17386469"
   },
   {
     "id": "captains-golf-course-port",
@@ -540,8 +509,7 @@
     "placeId": null,
     "bookingUrl": "https://www.captainsgolfcourse.com/",
     "access": "public",
-    "sourceId": "7ef1507f-4085-47ad-b940-576e402039e6",
-    "platform": "none"
+    "sourceId": "7ef1507f-4085-47ad-b940-576e402039e6"
   },
   {
     "id": "cedar-glen-golf-club",
@@ -557,8 +525,7 @@
     "placeId": null,
     "bookingUrl": "http://www.cedarglengolfcourse.com/",
     "access": "public",
-    "sourceId": "6c1ce805-97d1-4185-97f4-e6f8ad45f355",
-    "platform": "none"
+    "sourceId": "6c1ce805-97d1-4185-97f4-e6f8ad45f355"
   },
   {
     "id": "cedar-hill-golf-club",
@@ -574,8 +541,7 @@
     "placeId": null,
     "bookingUrl": "https://www.cedarhillgolfcourse.com/",
     "access": "municipal",
-    "sourceId": "69305207-690c-4c5e-8e45-efdb9f1c2bc8",
-    "platform": "none"
+    "sourceId": "69305207-690c-4c5e-8e45-efdb9f1c2bc8"
   },
   {
     "id": "cyprian-keyes-golf-club",
@@ -591,8 +557,7 @@
     "placeId": null,
     "bookingUrl": "http://www.cypriankeyes.com/",
     "access": "public",
-    "sourceId": "f55477b5-bf57-483e-9444-5127f11cc556",
-    "platform": "none"
+    "sourceId": "f55477b5-bf57-483e-9444-5127f11cc556"
   },
   {
     "id": "championship-at-ferncroft-country-club",
@@ -608,8 +573,7 @@
     "placeId": null,
     "bookingUrl": "http://www.ferncroftcc.com/",
     "access": "resort",
-    "sourceId": "7c9e8daa-8b46-464e-a09c-2be8e490e095",
-    "platform": "none"
+    "sourceId": "7c9e8daa-8b46-464e-a09c-2be8e490e095"
   },
   {
     "id": "chatham-seaside-links",
@@ -625,8 +589,7 @@
     "placeId": null,
     "bookingUrl": "https://www.chathamseasidelinks.com/",
     "access": "municipal",
-    "sourceId": "b648aa94-0955-4cf6-a503-2cf76a735833",
-    "platform": "none"
+    "sourceId": "b648aa94-0955-4cf6-a503-2cf76a735833"
   },
   {
     "id": "chelmsford-country-club",
@@ -642,8 +605,7 @@
     "placeId": null,
     "bookingUrl": "https://www.chelmsfordcountryclub.com/",
     "access": "public",
-    "sourceId": "a73a0d58-0358-4176-bc65-4448d479d502",
-    "platform": "none"
+    "sourceId": "a73a0d58-0358-4176-bc65-4448d479d502"
   },
   {
     "id": "chemawa-golf-course",
@@ -659,8 +621,7 @@
     "placeId": null,
     "bookingUrl": "http://www.chemawagolf.com/",
     "access": "public",
-    "sourceId": "41324a84-8270-4e31-a2ae-e881a355bcb4",
-    "platform": "none"
+    "sourceId": "41324a84-8270-4e31-a2ae-e881a355bcb4"
   },
   {
     "id": "chequessett-yacht-country-club",
@@ -676,8 +637,7 @@
     "placeId": null,
     "bookingUrl": "http://www.chequessettclub.com/",
     "access": "semi-private",
-    "sourceId": "4ec40eb5-8c12-4c87-a02d-ee942b56bb34",
-    "platform": "none"
+    "sourceId": "4ec40eb5-8c12-4c87-a02d-ee942b56bb34"
   },
   {
     "id": "chicopee-country-club",
@@ -693,8 +653,7 @@
     "placeId": null,
     "bookingUrl": "https://www.chicopeecountryclub.com/",
     "access": "municipal",
-    "sourceId": "f0ca0500-9909-4826-96fc-15e600bbe062",
-    "platform": "none"
+    "sourceId": "f0ca0500-9909-4826-96fc-15e600bbe062"
   },
   {
     "id": "clearview-country-club",
@@ -710,8 +669,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "73c209aa-e831-4fb6-8da3-f654e09cd0f0",
-    "platform": "none"
+    "sourceId": "73c209aa-e831-4fb6-8da3-f654e09cd0f0"
   },
   {
     "id": "cold-brook-golf-rv-resort",
@@ -727,8 +685,7 @@
     "placeId": null,
     "bookingUrl": "http://www.campcoldbrookrvresort.com/",
     "access": "resort",
-    "sourceId": "efe7ce85-47c8-44db-91a8-5b42ccdf158c",
-    "platform": "none"
+    "sourceId": "efe7ce85-47c8-44db-91a8-5b42ccdf158c"
   },
   {
     "id": "cold-spring-country-club",
@@ -744,8 +701,7 @@
     "placeId": null,
     "bookingUrl": "http://www.coldspringcc.com/",
     "access": "semi-private",
-    "sourceId": "dd295a5e-05e6-4882-ab57-8a67acced8fa",
-    "platform": "none"
+    "sourceId": "dd295a5e-05e6-4882-ab57-8a67acced8fa"
   },
   {
     "id": "cotuit-highground-country-club",
@@ -761,8 +717,7 @@
     "placeId": null,
     "bookingUrl": "https://www.cotuithighgroundgolf.com/",
     "access": "public",
-    "sourceId": "e53fb36d-f5d3-4233-af63-9817ec8ab6cb",
-    "platform": "none"
+    "sourceId": "e53fb36d-f5d3-4233-af63-9817ec8ab6cb"
   },
   {
     "id": "country-club-of-billerica",
@@ -778,8 +733,7 @@
     "placeId": null,
     "bookingUrl": "http://www.countryclubofbillerica.com/",
     "access": "public",
-    "sourceId": "b40a8bb0-607a-4ada-9a1e-08ed93fdbec6",
-    "platform": "none"
+    "sourceId": "b40a8bb0-607a-4ada-9a1e-08ed93fdbec6"
   },
   {
     "id": "country-club-of-wilbraham",
@@ -795,8 +749,7 @@
     "placeId": null,
     "bookingUrl": "http://ccofwilbraham.com/",
     "access": "semi-private",
-    "sourceId": "fc52ab56-a055-499a-af1b-ded0774c03a5",
-    "platform": "none"
+    "sourceId": "fc52ab56-a055-499a-af1b-ded0774c03a5"
   },
   {
     "id": "cranberry-valley-golf-course",
@@ -812,8 +765,7 @@
     "placeId": null,
     "bookingUrl": "http://www.cranberryvalley.golf/",
     "access": "municipal",
-    "sourceId": "b3f1afad-b89e-44c4-ab7b-05f0a9454be8",
-    "platform": "none"
+    "sourceId": "b3f1afad-b89e-44c4-ab7b-05f0a9454be8"
   },
   {
     "id": "crestview-country-club",
@@ -829,8 +781,7 @@
     "placeId": null,
     "bookingUrl": "http://www.crestviewcc.com/",
     "access": "semi-private",
-    "sourceId": "08038a1b-7919-4531-8913-62aabb10561b",
-    "platform": "none"
+    "sourceId": "08038a1b-7919-4531-8913-62aabb10561b"
   },
   {
     "id": "crosswinds-golf-club",
@@ -846,8 +797,7 @@
     "placeId": null,
     "bookingUrl": "http://www.golfcrosswinds.com/",
     "access": "public",
-    "sourceId": "d6965da4-16dd-4dd7-97e5-9270812c0ed8",
-    "platform": "none"
+    "sourceId": "d6965da4-16dd-4dd7-97e5-9270812c0ed8"
   },
   {
     "id": "crumpin-fox-club",
@@ -863,8 +813,7 @@
     "placeId": null,
     "bookingUrl": "http://golfthefox.com",
     "access": "semi-private",
-    "sourceId": "1eef8c37-7859-4c57-9b97-1b0391df3bfc",
-    "platform": "none"
+    "sourceId": "1eef8c37-7859-4c57-9b97-1b0391df3bfc"
   },
   {
     "id": "crystal-lake-golf-club",
@@ -880,8 +829,7 @@
     "placeId": null,
     "bookingUrl": "http://crystallake-golf.com",
     "access": "semi-private",
-    "sourceId": "521b0ece-42cb-4545-a28c-52cef50de79b",
-    "platform": "none"
+    "sourceId": "521b0ece-42cb-4545-a28c-52cef50de79b"
   },
   {
     "id": "d-w-field-golf-course",
@@ -897,8 +845,7 @@
     "placeId": null,
     "bookingUrl": "http://www.dwfieldgolfcourse.com/",
     "access": "municipal",
-    "sourceId": "449a6e89-750e-46c0-b4ba-02c801488390",
-    "platform": "none"
+    "sourceId": "449a6e89-750e-46c0-b4ba-02c801488390"
   },
   {
     "id": "delmont-golf-course",
@@ -914,8 +861,7 @@
     "placeId": null,
     "bookingUrl": "https://hazeltongolfclub.com/",
     "access": "public",
-    "sourceId": "53853e4d-0619-4a49-ad71-e0e480591412",
-    "platform": "none"
+    "sourceId": "53853e4d-0619-4a49-ad71-e0e480591412"
   },
   {
     "id": "dennis-highlands-golf-course",
@@ -931,8 +877,7 @@
     "placeId": null,
     "bookingUrl": "http://dennisgolf.com/",
     "access": "municipal",
-    "sourceId": "5bb2222a-612e-4783-8d6c-7707f70f772a",
-    "platform": "none"
+    "sourceId": "5bb2222a-612e-4783-8d6c-7707f70f772a"
   },
   {
     "id": "dennis-pines-golf-course",
@@ -948,8 +893,7 @@
     "placeId": null,
     "bookingUrl": "http://dennisgolf.com/",
     "access": "municipal",
-    "sourceId": "a1e1ff84-5e14-4e58-943b-02d1d1bc0be8",
-    "platform": "none"
+    "sourceId": "a1e1ff84-5e14-4e58-943b-02d1d1bc0be8"
   },
   {
     "id": "donnybrook-country-club",
@@ -965,8 +909,7 @@
     "placeId": null,
     "bookingUrl": "http://donnybrookgolf.com/",
     "access": "public",
-    "sourceId": "0afc6b45-77ad-4e78-9302-f7aa745aaf72",
-    "platform": "none"
+    "sourceId": "0afc6b45-77ad-4e78-9302-f7aa745aaf72"
   },
   {
     "id": "dudley-hill-golf-club",
@@ -982,8 +925,7 @@
     "placeId": null,
     "bookingUrl": "http://www.dudleyhillgolf.com/",
     "access": "semi-private",
-    "sourceId": "050f0805-6712-4c59-91b4-36f884d45769",
-    "platform": "none"
+    "sourceId": "050f0805-6712-4c59-91b4-36f884d45769"
   },
   {
     "id": "east-mountain-country-club",
@@ -999,8 +941,7 @@
     "placeId": null,
     "bookingUrl": "http://www.eastmountaincc.com/",
     "access": "public",
-    "sourceId": "b8788bf5-16d2-4630-9000-8814b0db8e23",
-    "platform": "none"
+    "sourceId": "b8788bf5-16d2-4630-9000-8814b0db8e23"
   },
   {
     "id": "easton-country-club",
@@ -1016,8 +957,7 @@
     "placeId": null,
     "bookingUrl": "http://eastoncountryclub.com/",
     "access": "semi-private",
-    "sourceId": "009b9e0c-ec8d-4c96-9a43-f8eb28382732",
-    "platform": "none"
+    "sourceId": "009b9e0c-ec8d-4c96-9a43-f8eb28382732"
   },
   {
     "id": "edge-hill-golf-course",
@@ -1033,8 +973,7 @@
     "placeId": null,
     "bookingUrl": "http://www.edgehillgolfcourse.com",
     "access": "public",
-    "sourceId": "f6078795-4f62-4201-8857-fd55886d221f",
-    "platform": "none"
+    "sourceId": "f6078795-4f62-4201-8857-fd55886d221f"
   },
   {
     "id": "edgewood-golf-club",
@@ -1050,8 +989,7 @@
     "placeId": null,
     "bookingUrl": "http://edgewood4golf.com/",
     "access": "public",
-    "sourceId": "8caf9140-393a-4c79-b6ba-c7a50bb936c6",
-    "platform": "none"
+    "sourceId": "8caf9140-393a-4c79-b6ba-c7a50bb936c6"
   },
   {
     "id": "egremont-country-club",
@@ -1067,8 +1005,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "1de01ad7-b2b6-4ae4-84a3-813bc06c0a66",
-    "platform": "none"
+    "sourceId": "1de01ad7-b2b6-4ae4-84a3-813bc06c0a66"
   },
   {
     "id": "ellinwood-country-club",
@@ -1084,8 +1021,7 @@
     "placeId": null,
     "bookingUrl": "http://www.ellinwoodgolf.com/",
     "access": "semi-private",
-    "sourceId": "f42d10e4-8f2a-4c52-8f9e-95d3ec446b1e",
-    "platform": "none"
+    "sourceId": "f42d10e4-8f2a-4c52-8f9e-95d3ec446b1e"
   },
   {
     "id": "evergreen-valley-golf-course",
@@ -1101,8 +1037,7 @@
     "placeId": null,
     "bookingUrl": "http://facebook.com/evergreenvalleygolf",
     "access": "public",
-    "sourceId": "4a1a029c-9a3e-4908-a9ba-7faedf5cac48",
-    "platform": "none"
+    "sourceId": "4a1a029c-9a3e-4908-a9ba-7faedf5cac48"
   },
   {
     "id": "falmouth-country-club-eighteen-hole-course",
@@ -1118,8 +1053,7 @@
     "placeId": null,
     "bookingUrl": "https://www.falmouthcountryclub.com/",
     "access": "public",
-    "sourceId": "af01b780-0c34-4c6d-bc47-994fded98bac",
-    "platform": "none"
+    "sourceId": "af01b780-0c34-4c6d-bc47-994fded98bac"
   },
   {
     "id": "far-corner-golf-hawk-fox-course",
@@ -1135,8 +1069,7 @@
     "placeId": null,
     "bookingUrl": "http://www.farcornergolf.com/",
     "access": "public",
-    "sourceId": "1ae33467-1273-4aaa-b38f-56c49019990c",
-    "platform": "none"
+    "sourceId": "1ae33467-1273-4aaa-b38f-56c49019990c"
   },
   {
     "id": "farm-neck-golf-club",
@@ -1152,8 +1085,7 @@
     "placeId": null,
     "bookingUrl": "http://www.farmneck.net/",
     "access": "semi-private",
-    "sourceId": "2b67c05d-944e-4e82-a329-35abf6cfa5f2",
-    "platform": "none"
+    "sourceId": "2b67c05d-944e-4e82-a329-35abf6cfa5f2"
   },
   {
     "id": "firefly-golf-course",
@@ -1169,8 +1101,7 @@
     "placeId": null,
     "bookingUrl": "http://www.fireflygolfcourse.com/",
     "access": "public",
-    "sourceId": "daebe23c-71c1-4da1-ab70-247b74811668",
-    "platform": "none"
+    "sourceId": "daebe23c-71c1-4da1-ab70-247b74811668"
   },
   {
     "id": "fore-kicks-golf-club",
@@ -1186,8 +1117,7 @@
     "placeId": null,
     "bookingUrl": "http://www.forekicks.com/",
     "access": "public",
-    "sourceId": "99a255e4-3384-4bd4-bf6c-6b060b683e98",
-    "platform": "none"
+    "sourceId": "99a255e4-3384-4bd4-bf6c-6b060b683e98"
   },
   {
     "id": "forest-park-country-club",
@@ -1203,8 +1133,7 @@
     "placeId": null,
     "bookingUrl": "http://www.fpccgolf.com/",
     "access": "public",
-    "sourceId": "9a4377e5-92f9-42d5-b209-6496792dc060",
-    "platform": "none"
+    "sourceId": "9a4377e5-92f9-42d5-b209-6496792dc060"
   },
   {
     "id": "four-oaks-golf-course",
@@ -1220,8 +1149,7 @@
     "placeId": null,
     "bookingUrl": "https://www.fouroakscountryclub.com/",
     "access": "semi-private",
-    "sourceId": "d3ada729-7998-4f33-8d66-b8319a239b13",
-    "platform": "none"
+    "sourceId": "d3ada729-7998-4f33-8d66-b8319a239b13"
   },
   {
     "id": "foxborough-country-club",
@@ -1237,8 +1165,7 @@
     "placeId": null,
     "bookingUrl": "http://www.foxboroughcc.com/",
     "access": "semi-private",
-    "sourceId": "105458fe-a44f-4f84-9a4c-1d65e56f6478",
-    "platform": "none"
+    "sourceId": "105458fe-a44f-4f84-9a4c-1d65e56f6478"
   },
   {
     "id": "franconia-golf-course",
@@ -1254,8 +1181,7 @@
     "placeId": null,
     "bookingUrl": "https://vets-franconia-golf.com/",
     "access": "public",
-    "sourceId": "f53db537-fe59-48a5-b225-8766123f81a5",
-    "platform": "none"
+    "sourceId": "f53db537-fe59-48a5-b225-8766123f81a5"
   },
   {
     "id": "fresh-pond-golf-course",
@@ -1271,8 +1197,7 @@
     "placeId": null,
     "bookingUrl": "http://www.freshpondgolf.com/",
     "access": "municipal",
-    "sourceId": "c33bad28-ceaf-4dc1-82fe-de94bc7fe085",
-    "platform": "none"
+    "sourceId": "c33bad28-ceaf-4dc1-82fe-de94bc7fe085"
   },
   {
     "id": "furnace-brook-golf-club",
@@ -1288,8 +1213,7 @@
     "placeId": null,
     "bookingUrl": "http://furnacebrookgolfclub.com/",
     "access": "semi-private",
-    "sourceId": "b2f1144b-9916-4b5b-87a6-29010badd864",
-    "platform": "none"
+    "sourceId": "b2f1144b-9916-4b5b-87a6-29010badd864"
   },
   {
     "id": "gardner-municipal-golf-course",
@@ -1305,8 +1229,7 @@
     "placeId": null,
     "bookingUrl": "http://gardnergolfcourse.com",
     "access": "public",
-    "sourceId": "ae5a9a76-a150-4ab8-87b4-eb67cba84823",
-    "platform": "none"
+    "sourceId": "ae5a9a76-a150-4ab8-87b4-eb67cba84823"
   },
   {
     "id": "general-electric-athletic-club",
@@ -1322,8 +1245,7 @@
     "placeId": null,
     "bookingUrl": "http://www.geaa-golf.com/",
     "access": "semi-private",
-    "sourceId": "0e71f710-532f-4700-8c5e-d69af71d038c",
-    "platform": "none"
+    "sourceId": "0e71f710-532f-4700-8c5e-d69af71d038c"
   },
   {
     "id": "george-wright-golf-course",
@@ -1339,8 +1261,7 @@
     "placeId": null,
     "bookingUrl": "http://www.cityofbostongolf.com/",
     "access": "municipal",
-    "sourceId": "a0258dd8-3ef4-486a-a115-a18eb36e52d2",
-    "platform": "none"
+    "sourceId": "a0258dd8-3ef4-486a-a115-a18eb36e52d2"
   },
   {
     "id": "glen-ellen-country-club",
@@ -1356,8 +1277,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "1ec51e93-7906-4f28-ae89-ab9d5be2400c",
-    "platform": "none"
+    "sourceId": "1ec51e93-7906-4f28-ae89-ab9d5be2400c"
   },
   {
     "id": "grandview-golf-course",
@@ -1373,8 +1293,7 @@
     "placeId": null,
     "bookingUrl": "https://www.grandviewgolfleominster.com/",
     "access": "public",
-    "sourceId": "c4d44f19-9486-4b4c-bc56-3e21ba5d5e01",
-    "platform": "none"
+    "sourceId": "c4d44f19-9486-4b4c-bc56-3e21ba5d5e01"
   },
   {
     "id": "granite-links-golf-club",
@@ -1390,8 +1309,7 @@
     "placeId": null,
     "bookingUrl": "http://www.granitelinks.com/",
     "access": "semi-private",
-    "sourceId": "68e38c41-e140-49ad-acc6-515d06cc3376",
-    "platform": "none"
+    "sourceId": "68e38c41-e140-49ad-acc6-515d06cc3376"
   },
   {
     "id": "greathorse-golf-course",
@@ -1407,8 +1325,7 @@
     "placeId": null,
     "bookingUrl": "http://www.greathorse.com/",
     "access": "semi-private",
-    "sourceId": "ffa539cc-b7f8-4066-9d3e-83ffb48e7a34",
-    "platform": "none"
+    "sourceId": "ffa539cc-b7f8-4066-9d3e-83ffb48e7a34"
   },
   {
     "id": "green-hill-golf-club",
@@ -1424,8 +1341,7 @@
     "placeId": null,
     "bookingUrl": "http://www.greenhillgc.com/",
     "access": "municipal",
-    "sourceId": "d77bdc28-73e5-4676-bbc8-fc0249be0610",
-    "platform": "none"
+    "sourceId": "d77bdc28-73e5-4676-bbc8-fc0249be0610"
   },
   {
     "id": "green-harbor-golf-club",
@@ -1441,8 +1357,7 @@
     "placeId": null,
     "bookingUrl": "https://greenharborgolfclub.com/",
     "access": "public",
-    "sourceId": "fe70d85a-6c99-42a8-8542-082416e96fc9",
-    "platform": "none"
+    "sourceId": "fe70d85a-6c99-42a8-8542-082416e96fc9"
   },
   {
     "id": "greenock-country-club",
@@ -1458,8 +1373,7 @@
     "placeId": null,
     "bookingUrl": "http://www.greenockcc.com/",
     "access": "semi-private",
-    "sourceId": "41e6deca-10bc-402e-bfcb-959327c78e01",
-    "platform": "none"
+    "sourceId": "41e6deca-10bc-402e-bfcb-959327c78e01"
   },
   {
     "id": "groton-country-club",
@@ -1475,8 +1389,7 @@
     "placeId": null,
     "bookingUrl": "https://www.grotoncountryclub.com/",
     "access": "municipal",
-    "sourceId": "dcfa5ee7-5615-4884-86b9-4f40157064b9",
-    "platform": "none"
+    "sourceId": "dcfa5ee7-5615-4884-86b9-4f40157064b9"
   },
   {
     "id": "hardwick-crossing-country-club",
@@ -1492,8 +1405,7 @@
     "placeId": null,
     "bookingUrl": "https://www.hardwickcrossing.com/",
     "access": "semi-private",
-    "sourceId": "dcf44364-348c-4bfd-ae7c-b7a331a74a95",
-    "platform": "none"
+    "sourceId": "dcf44364-348c-4bfd-ae7c-b7a331a74a95"
   },
   {
     "id": "harwich-port-golf-club",
@@ -1509,8 +1421,7 @@
     "placeId": null,
     "bookingUrl": "https://harwich-port-golf-club.business.site",
     "access": "semi-private",
-    "sourceId": "7855f7ba-0d61-4600-b366-0cac43a19a39",
-    "platform": "none"
+    "sourceId": "7855f7ba-0d61-4600-b366-0cac43a19a39"
   },
   {
     "id": "hazelton-golf-club",
@@ -1526,8 +1437,7 @@
     "placeId": null,
     "bookingUrl": "http://hazeltongolfclub.com",
     "access": "public",
-    "sourceId": "6698aefe-2909-4c1a-b42d-c88587213838",
-    "platform": "none"
+    "sourceId": "6698aefe-2909-4c1a-b42d-c88587213838"
   },
   {
     "id": "hemlock-ridge-golf-course",
@@ -1543,8 +1453,7 @@
     "placeId": null,
     "bookingUrl": "http://hemlockridgegolfcourse.com/",
     "access": "public",
-    "sourceId": "203122ce-d04f-4651-bc9a-51884e1733a6",
-    "platform": "none"
+    "sourceId": "203122ce-d04f-4651-bc9a-51884e1733a6"
   },
   {
     "id": "heritage-country-club",
@@ -1560,8 +1469,7 @@
     "placeId": null,
     "bookingUrl": "http://www.heritagecountryclub.com/",
     "access": "semi-private",
-    "sourceId": "f9bddf5a-e467-409c-8208-bdb1f1f2d9e6",
-    "platform": "none"
+    "sourceId": "f9bddf5a-e467-409c-8208-bdb1f1f2d9e6"
   },
   {
     "id": "hickory-hills-golf-course",
@@ -1577,8 +1485,7 @@
     "placeId": null,
     "bookingUrl": "http://www.golfhickoryhill.com",
     "access": "public",
-    "sourceId": "eff710a9-53bb-4b54-a7ea-b56491aef34f",
-    "platform": "none"
+    "sourceId": "eff710a9-53bb-4b54-a7ea-b56491aef34f"
   },
   {
     "id": "hidden-hollow-country-club",
@@ -1594,8 +1501,7 @@
     "placeId": null,
     "bookingUrl": "http://www.golflink.com/golf-courses/course.aspx?course=463845",
     "access": "public",
-    "sourceId": "80aaa381-1528-4f41-b489-9c9bd6a0399e",
-    "platform": "none"
+    "sourceId": "80aaa381-1528-4f41-b489-9c9bd6a0399e"
   },
   {
     "id": "highfields-golf-country-club",
@@ -1611,8 +1517,7 @@
     "placeId": null,
     "bookingUrl": "http://www.highfieldsgolfcc.com/",
     "access": "public",
-    "sourceId": "4b278d5f-5935-475e-b0a9-388c3ed052ac",
-    "platform": "none"
+    "sourceId": "4b278d5f-5935-475e-b0a9-388c3ed052ac"
   },
   {
     "id": "highland-links-cape-cod",
@@ -1628,8 +1533,7 @@
     "placeId": null,
     "bookingUrl": "http://www.highlandlinkscapecod.com/",
     "access": "public",
-    "sourceId": "77ad8100-17bc-43db-96eb-9aba774e3352",
-    "platform": "none"
+    "sourceId": "77ad8100-17bc-43db-96eb-9aba774e3352"
   },
   {
     "id": "hillcrest-country-club",
@@ -1645,8 +1549,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "semi-private",
-    "sourceId": "d9f04229-5ff3-4662-8bd7-2c339e4f217e",
-    "platform": "none"
+    "sourceId": "d9f04229-5ff3-4662-8bd7-2c339e4f217e"
   },
   {
     "id": "hillside-country-club",
@@ -1662,8 +1565,7 @@
     "placeId": null,
     "bookingUrl": "http://www.hillsidecountryclub.com",
     "access": "semi-private",
-    "sourceId": "e0996115-8a03-4e11-894f-d4e8ab7af2f4",
-    "platform": "none"
+    "sourceId": "e0996115-8a03-4e11-894f-d4e8ab7af2f4"
   },
   {
     "id": "hillview-golf-course",
@@ -1679,8 +1581,7 @@
     "placeId": null,
     "bookingUrl": "https://hillviewgc.com/",
     "access": "public",
-    "sourceId": "1ffe120c-7356-4c5c-a808-693de56f90ea",
-    "platform": "none"
+    "sourceId": "1ffe120c-7356-4c5c-a808-693de56f90ea"
   },
   {
     "id": "holden-hills-country-club",
@@ -1696,8 +1597,7 @@
     "placeId": null,
     "bookingUrl": "http://www.holdenhillsgolf.com/",
     "access": "public",
-    "sourceId": "35895cb6-6961-4925-8eae-d8ccd89c8edc",
-    "platform": "none"
+    "sourceId": "35895cb6-6961-4925-8eae-d8ccd89c8edc"
   },
   {
     "id": "holly-ridge-golf-club",
@@ -1713,8 +1613,7 @@
     "placeId": null,
     "bookingUrl": "https://www.hollyridgegolf.com/",
     "access": "public",
-    "sourceId": "0875eaeb-f8f9-4fca-b0f8-1c592a7ec567",
-    "platform": "none"
+    "sourceId": "0875eaeb-f8f9-4fca-b0f8-1c592a7ec567"
   },
   {
     "id": "hopedale-country-club",
@@ -1730,8 +1629,7 @@
     "placeId": null,
     "bookingUrl": "http://hopedalecc.com/",
     "access": "semi-private",
-    "sourceId": "73dc7cd5-ec7e-4c20-a7de-5babb4a4bdc9",
-    "platform": "none"
+    "sourceId": "73dc7cd5-ec7e-4c20-a7de-5babb4a4bdc9"
   },
   {
     "id": "hyannis-golf-club",
@@ -1747,8 +1645,7 @@
     "placeId": null,
     "bookingUrl": "https://www.barnstable.golf/",
     "access": "municipal",
-    "sourceId": "8718c604-e782-45c6-89c3-6b090c3f37db",
-    "platform": "none"
+    "sourceId": "8718c604-e782-45c6-89c3-6b090c3f37db"
   },
   {
     "id": "indian-meadows-golf-club",
@@ -1764,8 +1661,7 @@
     "placeId": null,
     "bookingUrl": "http://indianmeadowsgolfclub.com/",
     "access": "public",
-    "sourceId": "4edb8b94-92e6-495f-8b1c-55d869f7f9bb",
-    "platform": "none"
+    "sourceId": "4edb8b94-92e6-495f-8b1c-55d869f7f9bb"
   },
   {
     "id": "john-f-parker-golf-course",
@@ -1781,8 +1677,7 @@
     "placeId": null,
     "bookingUrl": "https://johnfparkergc.com/",
     "access": "public",
-    "sourceId": "44946cc8-2dcb-40e3-a492-b7dbb4496d99",
-    "platform": "none"
+    "sourceId": "44946cc8-2dcb-40e3-a492-b7dbb4496d99"
   },
   {
     "id": "lakeside-at-juniper-hill-golf-course",
@@ -1798,8 +1693,7 @@
     "placeId": null,
     "bookingUrl": "http://www.juniperhillgc.com/",
     "access": "public",
-    "sourceId": "263dc51e-7712-4152-a7e4-cfebf738fd65",
-    "platform": "none"
+    "sourceId": "263dc51e-7712-4152-a7e4-cfebf738fd65"
   },
   {
     "id": "kelley-greens-golf-course",
@@ -1815,8 +1709,7 @@
     "placeId": null,
     "bookingUrl": "https://www.kelleygreensgolf.com/",
     "access": "public",
-    "sourceId": "e5093ce5-c568-4540-a2ec-af7eb7de7184",
-    "platform": "none"
+    "sourceId": "e5093ce5-c568-4540-a2ec-af7eb7de7184"
   },
   {
     "id": "kettle-brook-golf-club",
@@ -1832,8 +1725,7 @@
     "placeId": null,
     "bookingUrl": "http://www.kettlebrookgolfclub.com/",
     "access": "public",
-    "sourceId": "7dce400e-6b65-41db-819f-96b5926a9f3f",
-    "platform": "none"
+    "sourceId": "7dce400e-6b65-41db-819f-96b5926a9f3f"
   },
   {
     "id": "kimball-farm-golf-club",
@@ -1849,8 +1741,7 @@
     "placeId": null,
     "bookingUrl": "http://kimballfarm.com/",
     "access": "public",
-    "sourceId": "86472738-d79a-4897-af8a-84353d9bb97f",
-    "platform": "none"
+    "sourceId": "86472738-d79a-4897-af8a-84353d9bb97f"
   },
   {
     "id": "king-rail-reserve-golf-course",
@@ -1866,8 +1757,7 @@
     "placeId": null,
     "bookingUrl": "http://lynnfieldgolf.com/",
     "access": "municipal",
-    "sourceId": "2736d25c-6fc0-4a57-9c35-54bb724fa45c",
-    "platform": "none"
+    "sourceId": "2736d25c-6fc0-4a57-9c35-54bb724fa45c"
   },
   {
     "id": "lakeview-golf-club",
@@ -1883,8 +1773,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "03d203d4-3048-4609-84cf-bf0494e89136",
-    "platform": "none"
+    "sourceId": "03d203d4-3048-4609-84cf-bf0494e89136"
   },
   {
     "id": "lakeville-country-club",
@@ -1900,8 +1789,7 @@
     "placeId": null,
     "bookingUrl": "https://www.lakevillecountryclub.com/",
     "access": "public",
-    "sourceId": "a15f3b13-f99a-488b-af01-66c773a1df40",
-    "platform": "none"
+    "sourceId": "a15f3b13-f99a-488b-af01-66c773a1df40"
   },
   {
     "id": "larry-gannon-municipal-golf-course",
@@ -1917,8 +1805,7 @@
     "placeId": null,
     "bookingUrl": "http://www.gannongolfclub.com/",
     "access": "semi-private",
-    "sourceId": "3c520252-82d1-4ea6-8d82-df308e240519",
-    "platform": "none"
+    "sourceId": "3c520252-82d1-4ea6-8d82-df308e240519"
   },
   {
     "id": "ledges-golf-club",
@@ -1934,8 +1821,7 @@
     "placeId": null,
     "bookingUrl": "http://www.ledgesgc.com/",
     "access": "public",
-    "sourceId": "ec6ccbc3-8b04-4715-99d8-464095bb0840",
-    "platform": "none"
+    "sourceId": "ec6ccbc3-8b04-4715-99d8-464095bb0840"
   },
   {
     "id": "leicester-country-club",
@@ -1951,8 +1837,7 @@
     "placeId": null,
     "bookingUrl": "http://www.leicestercc.com/",
     "access": "public",
-    "sourceId": "ea8093a8-b36d-49c6-b42a-1e7bfffe2fb3",
-    "platform": "none"
+    "sourceId": "ea8093a8-b36d-49c6-b42a-1e7bfffe2fb3"
   },
   {
     "id": "leo-j-martin-memorial-golf-course",
@@ -1968,8 +1853,7 @@
     "placeId": null,
     "bookingUrl": "https://www.mass.gov/locations/leo-j-martin-memorial-golf-course",
     "access": "public",
-    "sourceId": "b8bbcdf9-d83a-41fe-b90f-060387ac3bfa",
-    "platform": "none"
+    "sourceId": "b8bbcdf9-d83a-41fe-b90f-060387ac3bfa"
   },
   {
     "id": "little-harbor-country-club",
@@ -1985,8 +1869,7 @@
     "placeId": null,
     "bookingUrl": "http://littleharborgolf.com/",
     "access": "public",
-    "sourceId": "7f0737e1-a5a3-47e5-8041-2b7f3273d093",
-    "platform": "none"
+    "sourceId": "7f0737e1-a5a3-47e5-8041-2b7f3273d093"
   },
   {
     "id": "longhis-golf",
@@ -2002,8 +1885,7 @@
     "placeId": null,
     "bookingUrl": "http://www.longhisgolf.com/",
     "access": "semi-private",
-    "sourceId": "c7e647de-605d-4c0c-b177-06cb5ae262a5",
-    "platform": "none"
+    "sourceId": "c7e647de-605d-4c0c-b177-06cb5ae262a5"
   },
   {
     "id": "lost-brook-golf-club",
@@ -2019,8 +1901,7 @@
     "placeId": null,
     "bookingUrl": "http://www.lostbrookgolfclub.com/",
     "access": "public",
-    "sourceId": "991285e7-1fbd-4a2e-ae09-8dc1a811e972",
-    "platform": "none"
+    "sourceId": "991285e7-1fbd-4a2e-ae09-8dc1a811e972"
   },
   {
     "id": "maplegate-country-club",
@@ -2036,8 +1917,7 @@
     "placeId": null,
     "bookingUrl": "http://www.maplegate.com/",
     "access": "public",
-    "sourceId": "17e19883-0ca1-4931-90f3-6aec60a40950",
-    "platform": "none"
+    "sourceId": "17e19883-0ca1-4931-90f3-6aec60a40950"
   },
   {
     "id": "marion-golf-club",
@@ -2053,8 +1933,7 @@
     "placeId": null,
     "bookingUrl": "http://www.mariongolfclub.com/",
     "access": "public",
-    "sourceId": "36f6782b-f132-4481-a478-7eeb995dbebd",
-    "platform": "none"
+    "sourceId": "36f6782b-f132-4481-a478-7eeb995dbebd"
   },
   {
     "id": "maynard-golf-course",
@@ -2070,8 +1949,7 @@
     "placeId": null,
     "bookingUrl": "http://maynardgolf.com/",
     "access": "municipal",
-    "sourceId": "90998ca6-5ff0-417c-8e26-8a7bbac03882",
-    "platform": "none"
+    "sourceId": "90998ca6-5ff0-417c-8e26-8a7bbac03882"
   },
   {
     "id": "merrimack-valley-golf-club",
@@ -2087,8 +1965,7 @@
     "placeId": null,
     "bookingUrl": "https://merrimackvalleygolfclub.com/",
     "access": "public",
-    "sourceId": "9fec6390-fb1e-4ab8-8282-aaaa29a6540c",
-    "platform": "none"
+    "sourceId": "9fec6390-fb1e-4ab8-8282-aaaa29a6540c"
   },
   {
     "id": "mga-links-at-mamantapett",
@@ -2104,8 +1981,7 @@
     "placeId": null,
     "bookingUrl": "http://www.linksatmassgolf.org/",
     "access": "public",
-    "sourceId": "ed336f0a-e71b-4e6b-8765-cf7737d2f2bd",
-    "platform": "none"
+    "sourceId": "ed336f0a-e71b-4e6b-8765-cf7737d2f2bd"
   },
   {
     "id": "miacomet-golf-course",
@@ -2121,8 +1997,7 @@
     "placeId": null,
     "bookingUrl": "http://www.miacometgolf.com/",
     "access": "public",
-    "sourceId": "d8825166-943a-4f83-a00b-e173a5d26375",
-    "platform": "none"
+    "sourceId": "d8825166-943a-4f83-a00b-e173a5d26375"
   },
   {
     "id": "middle-south-at-heather-hill-country-club",
@@ -2138,8 +2013,7 @@
     "placeId": null,
     "bookingUrl": "https://www.heatherhillcountryclub.com/",
     "access": "public",
-    "sourceId": "227a1f9c-9754-4652-883d-b8f9babab44f",
-    "platform": "none"
+    "sourceId": "227a1f9c-9754-4652-883d-b8f9babab44f"
   },
   {
     "id": "middlebrook-country-club",
@@ -2155,8 +2029,7 @@
     "placeId": null,
     "bookingUrl": "http://middlebrookgolf.com",
     "access": "public",
-    "sourceId": "d6c5d472-0f42-4b48-9396-00fe3d52d755",
-    "platform": "none"
+    "sourceId": "d6c5d472-0f42-4b48-9396-00fe3d52d755"
   },
   {
     "id": "middleton-golf-course",
@@ -2172,8 +2045,7 @@
     "placeId": null,
     "bookingUrl": "https://www.golfcountry.org/",
     "access": "public",
-    "sourceId": "740056ca-7f1c-42d3-8d08-62570dc06acd",
-    "platform": "none"
+    "sourceId": "740056ca-7f1c-42d3-8d08-62570dc06acd"
   },
   {
     "id": "mill-valley-country-club",
@@ -2189,8 +2061,7 @@
     "placeId": null,
     "bookingUrl": "http://www.millvalleygolflinks.com/",
     "access": "semi-private",
-    "sourceId": "c9636e6e-edde-42c7-8757-0aadc9aabb33",
-    "platform": "none"
+    "sourceId": "c9636e6e-edde-42c7-8757-0aadc9aabb33"
   },
   {
     "id": "millwood-farms-golf-course",
@@ -2206,8 +2077,7 @@
     "placeId": null,
     "bookingUrl": "http://www.millwoodgolfcourse.net",
     "access": "public",
-    "sourceId": "81bb03d3-18bd-4e35-b9b3-31f1a71b7bb9",
-    "platform": "none"
+    "sourceId": "81bb03d3-18bd-4e35-b9b3-31f1a71b7bb9"
   },
   {
     "id": "mink-meadows-golf-club",
@@ -2223,8 +2093,7 @@
     "placeId": null,
     "bookingUrl": "http://www.minkmeadowsgc.com/",
     "access": "semi-private",
-    "sourceId": "1fd04d19-f26e-433f-b817-c50247f3fc34",
-    "platform": "none"
+    "sourceId": "1fd04d19-f26e-433f-b817-c50247f3fc34"
   },
   {
     "id": "monoosnock-country-club",
@@ -2240,8 +2109,7 @@
     "placeId": null,
     "bookingUrl": "http://monoosnockcountryclub.com/",
     "access": "semi-private",
-    "sourceId": "d3589ad9-7bd4-45e3-80b6-b3733d4dc7cc",
-    "platform": "none"
+    "sourceId": "d3589ad9-7bd4-45e3-80b6-b3733d4dc7cc"
   },
   {
     "id": "mount-hood-golf-course",
@@ -2257,8 +2125,7 @@
     "placeId": null,
     "bookingUrl": "https://mthoodgolfclub.com/",
     "access": "public",
-    "sourceId": "a8511fe6-a1fb-4e84-b427-426db88f1f2b",
-    "platform": "none"
+    "sourceId": "a8511fe6-a1fb-4e84-b427-426db88f1f2b"
   },
   {
     "id": "murphys-garrison-golf-center",
@@ -2274,8 +2141,7 @@
     "placeId": null,
     "bookingUrl": "http://www.garrisongolf.com",
     "access": "public",
-    "sourceId": "485a9d1b-03ec-473d-ad5e-e4886486b11b",
-    "platform": "none"
+    "sourceId": "485a9d1b-03ec-473d-ad5e-e4886486b11b"
   },
   {
     "id": "new-meadows-golf-club",
@@ -2291,8 +2157,7 @@
     "placeId": null,
     "bookingUrl": "http://newmeadowsgolf.com/",
     "access": "public",
-    "sourceId": "136733b2-d282-4b15-bb42-67d12cc922f7",
-    "platform": "none"
+    "sourceId": "136733b2-d282-4b15-bb42-67d12cc922f7"
   },
   {
     "id": "newton-commonwealth-golf-course",
@@ -2308,8 +2173,7 @@
     "placeId": null,
     "bookingUrl": "http://newtongc.com/",
     "access": "public",
-    "sourceId": "ccdab97a-8085-413e-8bab-b60c8c3a3333",
-    "platform": "none"
+    "sourceId": "ccdab97a-8085-413e-8bab-b60c8c3a3333"
   },
   {
     "id": "north-adams-country-club",
@@ -2325,8 +2189,7 @@
     "placeId": null,
     "bookingUrl": "http://www.northadamscountryclub.com",
     "access": "semi-private",
-    "sourceId": "5bda478e-abe1-48e1-be32-8c106ffdd930",
-    "platform": "none"
+    "sourceId": "5bda478e-abe1-48e1-be32-8c106ffdd930"
   },
   {
     "id": "north-hill-country-club",
@@ -2342,8 +2205,7 @@
     "placeId": null,
     "bookingUrl": "http://www.northhillcountryclub.com/",
     "access": "municipal",
-    "sourceId": "13224cc2-b22e-4656-a818-7c2aa5d8d2c1",
-    "platform": "none"
+    "sourceId": "13224cc2-b22e-4656-a818-7c2aa5d8d2c1"
   },
   {
     "id": "northampton-country-club",
@@ -2359,8 +2221,7 @@
     "placeId": null,
     "bookingUrl": "https://www.hampgolf.com/",
     "access": "semi-private",
-    "sourceId": "ae686e1d-fa47-4259-8af4-edbfd93d7726",
-    "platform": "none"
+    "sourceId": "ae686e1d-fa47-4259-8af4-edbfd93d7726"
   },
   {
     "id": "northfield-golf-club",
@@ -2376,8 +2237,7 @@
     "placeId": null,
     "bookingUrl": "http://northfieldgolfcourse.com",
     "access": "semi-private",
-    "sourceId": "8782864e-246e-4c7c-a36e-53bcae8614be",
-    "platform": "none"
+    "sourceId": "8782864e-246e-4c7c-a36e-53bcae8614be"
   },
   {
     "id": "norton-country-club",
@@ -2393,8 +2253,7 @@
     "placeId": null,
     "bookingUrl": "http://nortoncountryclub.com/",
     "access": "semi-private",
-    "sourceId": "8b0c3cc7-fbb0-4a1b-ace4-7c6a8ef81d00",
-    "platform": "none"
+    "sourceId": "8b0c3cc7-fbb0-4a1b-ace4-7c6a8ef81d00"
   },
   {
     "id": "norwood-country-club",
@@ -2410,8 +2269,7 @@
     "placeId": null,
     "bookingUrl": "http://www.norwoodcc.com/",
     "access": "public",
-    "sourceId": "9677d777-b4e9-4a62-b593-82da724898d2",
-    "platform": "none"
+    "sourceId": "9677d777-b4e9-4a62-b593-82da724898d2"
   },
   {
     "id": "oak-ridge-golf-club",
@@ -2427,8 +2285,7 @@
     "placeId": null,
     "bookingUrl": "http://www.oakridgegolfclub.net",
     "access": "public",
-    "sourceId": "d1cd93b4-b86c-4bdd-bf64-379a7adafe1f",
-    "platform": "none"
+    "sourceId": "d1cd93b4-b86c-4bdd-bf64-379a7adafe1f"
   },
   {
     "id": "oak-ridge-golf-club-feeding-hills",
@@ -2444,8 +2301,7 @@
     "placeId": null,
     "bookingUrl": "http://www.oakridgegc.com/",
     "access": "public",
-    "sourceId": "8109977a-33f6-4d1d-b285-13decb207407",
-    "platform": "none"
+    "sourceId": "8109977a-33f6-4d1d-b285-13decb207407"
   },
   {
     "id": "olde-barnstable-fairgrounds-golf-club",
@@ -2461,8 +2317,7 @@
     "placeId": null,
     "bookingUrl": "https://www.barnstable.golf/",
     "access": "municipal",
-    "sourceId": "bc8778ec-15d6-405d-ae19-30f80b5ff1e4",
-    "platform": "none"
+    "sourceId": "bc8778ec-15d6-405d-ae19-30f80b5ff1e4"
   },
   {
     "id": "olde-salem-greens-golf-course",
@@ -2478,8 +2333,7 @@
     "placeId": null,
     "bookingUrl": "https://www.salemma.gov/Facilities/Facility/Details/Olde-Salem-Green-Public-Golf-Course-9",
     "access": "municipal",
-    "sourceId": "40adc5c5-7c4c-43bb-a223-e7c2418cfdae",
-    "platform": "none"
+    "sourceId": "40adc5c5-7c4c-43bb-a223-e7c2418cfdae"
   },
   {
     "id": "olde-scotland-links-at-bridgewater",
@@ -2495,8 +2349,7 @@
     "placeId": null,
     "bookingUrl": "https://www.oldescotlandlinks.com/",
     "access": "municipal",
-    "sourceId": "b93474a4-d60b-4071-be3e-aab53f0d154e",
-    "platform": "none"
+    "sourceId": "b93474a4-d60b-4071-be3e-aab53f0d154e"
   },
   {
     "id": "orchards-golf-club",
@@ -2512,8 +2365,7 @@
     "placeId": null,
     "bookingUrl": "http://www.orchardsgolf.com/",
     "access": "semi-private",
-    "sourceId": "594b9f74-2f77-4b9b-b9cb-66d7711b84c4",
-    "platform": "none"
+    "sourceId": "594b9f74-2f77-4b9b-b9cb-66d7711b84c4"
   },
   {
     "id": "ould-newbury-golf-club",
@@ -2529,8 +2381,7 @@
     "placeId": null,
     "bookingUrl": "http://www.ouldnewbury.com/",
     "access": "semi-private",
-    "sourceId": "c0d61e65-4a24-48b5-9890-a7fff082c566",
-    "platform": "none"
+    "sourceId": "c0d61e65-4a24-48b5-9890-a7fff082c566"
   },
   {
     "id": "pakachoag-golf-course",
@@ -2546,8 +2397,7 @@
     "placeId": null,
     "bookingUrl": "http://pakachoaggolfcourse.com/",
     "access": "public",
-    "sourceId": "cb9e5ae3-107c-4ed1-9646-d4b28f60d982",
-    "platform": "none"
+    "sourceId": "cb9e5ae3-107c-4ed1-9646-d4b28f60d982"
   },
   {
     "id": "paul-harney-golf-club",
@@ -2563,8 +2413,7 @@
     "placeId": null,
     "bookingUrl": "http://www.paulharneygolfcourse.com/",
     "access": "public",
-    "sourceId": "e1d6da85-77c4-4f3e-8b0c-9280dcf0a882",
-    "platform": "none"
+    "sourceId": "e1d6da85-77c4-4f3e-8b0c-9280dcf0a882"
   },
   {
     "id": "pembroke-country-club",
@@ -2580,8 +2429,7 @@
     "placeId": null,
     "bookingUrl": "http://www.pembrokegolf.com/",
     "access": "public",
-    "sourceId": "81882c56-8df3-4660-9da5-038ff696c830",
-    "platform": "none"
+    "sourceId": "81882c56-8df3-4660-9da5-038ff696c830"
   },
   {
     "id": "pine-knoll-executive-golf-course",
@@ -2597,8 +2445,7 @@
     "placeId": null,
     "bookingUrl": "http://www.fenwaygolf.com/pineknoll/",
     "access": "public",
-    "sourceId": "1ea8ba3f-2166-41f3-8b29-21797b3df1cd",
-    "platform": "none"
+    "sourceId": "1ea8ba3f-2166-41f3-8b29-21797b3df1cd"
   },
   {
     "id": "pine-meadows-golf-course",
@@ -2614,8 +2461,7 @@
     "placeId": null,
     "bookingUrl": "http://www.pinemeadowsgolfclub.com/",
     "access": "municipal",
-    "sourceId": "11915f18-9b45-433f-948d-69f0538549fc",
-    "platform": "none"
+    "sourceId": "11915f18-9b45-433f-948d-69f0538549fc"
   },
   {
     "id": "pine-ridge-country-club",
@@ -2631,8 +2477,7 @@
     "placeId": null,
     "bookingUrl": "https://pineridgegolf.net/",
     "access": "public",
-    "sourceId": "68bd4b07-29fc-4064-ad72-52751464e37f",
-    "platform": "none"
+    "sourceId": "68bd4b07-29fc-4064-ad72-52751464e37f"
   },
   {
     "id": "pine-valley-country-club",
@@ -2648,8 +2493,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "11eefb33-f195-4cec-865e-ebefdc5409c9",
-    "platform": "none"
+    "sourceId": "11eefb33-f195-4cec-865e-ebefdc5409c9"
   },
   {
     "id": "pinecrest-golf-club",
@@ -2665,8 +2509,7 @@
     "placeId": null,
     "bookingUrl": "http://www.pinecrestgolfclub.org/",
     "access": "public",
-    "sourceId": "243e4cba-d0b3-4f04-9c24-f7f0e9e5a6cb",
-    "platform": "none"
+    "sourceId": "243e4cba-d0b3-4f04-9c24-f7f0e9e5a6cb"
   },
   {
     "id": "pinehills-golf-club",
@@ -2682,8 +2525,7 @@
     "placeId": null,
     "bookingUrl": "http://www.pinehillsgolf.com/",
     "access": "semi-private",
-    "sourceId": "0a32c4e6-78b7-410f-bfd9-e230aa180289",
-    "platform": "none"
+    "sourceId": "0a32c4e6-78b7-410f-bfd9-e230aa180289"
   },
   {
     "id": "poquoy-brook-golf-course",
@@ -2699,8 +2541,7 @@
     "placeId": null,
     "bookingUrl": "http://www.poquoybrook.com/en/",
     "access": "public",
-    "sourceId": "e35b5a7d-6209-438d-94aa-f18a9ed0f78e",
-    "platform": "none"
+    "sourceId": "e35b5a7d-6209-438d-94aa-f18a9ed0f78e"
   },
   {
     "id": "presidents-golf-course",
@@ -2716,8 +2557,7 @@
     "placeId": null,
     "bookingUrl": "http://www.presidentsgc.com/",
     "access": "public",
-    "sourceId": "f0e9e847-65bd-4f21-bfd8-67b8fc821621",
-    "platform": "none"
+    "sourceId": "f0e9e847-65bd-4f21-bfd8-67b8fc821621"
   },
   {
     "id": "quaboag-country-club",
@@ -2733,8 +2573,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "semi-private",
-    "sourceId": "779de2ca-4542-4339-9a37-a3488e5930c7",
-    "platform": "none"
+    "sourceId": "779de2ca-4542-4339-9a37-a3488e5930c7"
   },
   {
     "id": "quail-hollow-country-club",
@@ -2750,8 +2589,7 @@
     "placeId": null,
     "bookingUrl": "http://www.quailhollowgolf.net/",
     "access": "semi-private",
-    "sourceId": "66a026c4-270b-491c-9065-2b6be16ac0ec",
-    "platform": "none"
+    "sourceId": "66a026c4-270b-491c-9065-2b6be16ac0ec"
   },
   {
     "id": "quail-ridge-country-club",
@@ -2767,8 +2605,7 @@
     "placeId": null,
     "bookingUrl": "http://www.quailridgegolfclub.com/",
     "access": "public",
-    "sourceId": "3da2a15a-4beb-4b5e-aaba-57b47abbc306",
-    "platform": "none"
+    "sourceId": "3da2a15a-4beb-4b5e-aaba-57b47abbc306"
   },
   {
     "id": "quashnet-valley-country-club",
@@ -2784,8 +2621,7 @@
     "placeId": null,
     "bookingUrl": "http://www.quashnetvalley.com/",
     "access": "public",
-    "sourceId": "f1af5fb0-3aca-4499-802e-0929ed9b42e3",
-    "platform": "none"
+    "sourceId": "f1af5fb0-3aca-4499-802e-0929ed9b42e3"
   },
   {
     "id": "red-farm-golf",
@@ -2801,8 +2637,7 @@
     "placeId": null,
     "bookingUrl": "http://www.redfarmgolf.com/",
     "access": "semi-private",
-    "sourceId": "5ff8f9fd-a588-476e-b60d-ba6bc0a3a65e",
-    "platform": "none"
+    "sourceId": "5ff8f9fd-a588-476e-b60d-ba6bc0a3a65e"
   },
   {
     "id": "red-tail-golf-club",
@@ -2818,8 +2653,7 @@
     "placeId": null,
     "bookingUrl": "http://redtailgolf.net/",
     "access": "public",
-    "sourceId": "50fcecb4-47e4-4ed3-bcdd-dfc545d5aaa9",
-    "platform": "none"
+    "sourceId": "50fcecb4-47e4-4ed3-bcdd-dfc545d5aaa9"
   },
   {
     "id": "reedy-meadow-golf-course",
@@ -2835,8 +2669,7 @@
     "placeId": null,
     "bookingUrl": "http://lynnfieldgolf.net/",
     "access": "municipal",
-    "sourceId": "153bbc21-5a3a-4f1a-a7aa-793eb2f1b649",
-    "platform": "none"
+    "sourceId": "153bbc21-5a3a-4f1a-a7aa-793eb2f1b649"
   },
   {
     "id": "rehoboth-country-club",
@@ -2852,8 +2685,7 @@
     "placeId": null,
     "bookingUrl": "http://rehobothcc.com",
     "access": "public",
-    "sourceId": "6cb3d592-1f25-45ae-9a71-b369ee336c0f",
-    "platform": "none"
+    "sourceId": "6cb3d592-1f25-45ae-9a71-b369ee336c0f"
   },
   {
     "id": "ridder-farm-golf-country-club",
@@ -2869,8 +2701,7 @@
     "placeId": null,
     "bookingUrl": "https://www.ridderfarm.com/",
     "access": "public",
-    "sourceId": "65bc62b1-f717-41ac-af7f-7f52db034127",
-    "platform": "none"
+    "sourceId": "65bc62b1-f717-41ac-af7f-7f52db034127"
   },
   {
     "id": "river-club",
@@ -2886,8 +2717,7 @@
     "placeId": null,
     "bookingUrl": "http://charlesrivercc.org/",
     "access": "semi-private",
-    "sourceId": "ee826360-7376-4e87-9bfa-2f4ce9ae7df5",
-    "platform": "none"
+    "sourceId": "ee826360-7376-4e87-9bfa-2f4ce9ae7df5"
   },
   {
     "id": "robert-t-lynch-municipal-brookline-golf-course",
@@ -2903,8 +2733,7 @@
     "placeId": null,
     "bookingUrl": "https://www.brooklinegolf.com/",
     "access": "municipal",
-    "sourceId": "84f4170e-d0c0-4bee-a9f3-95257cbd46eb",
-    "platform": "none"
+    "sourceId": "84f4170e-d0c0-4bee-a9f3-95257cbd46eb"
   },
   {
     "id": "rochester-golf-club",
@@ -2920,8 +2749,7 @@
     "placeId": null,
     "bookingUrl": "http://www.rochestergolf.net/",
     "access": "public",
-    "sourceId": "23a8d661-d449-4c93-b253-b85d37e79b47",
-    "platform": "none"
+    "sourceId": "23a8d661-d449-4c93-b253-b85d37e79b47"
   },
   {
     "id": "rockland-golf-course",
@@ -2937,8 +2765,7 @@
     "placeId": null,
     "bookingUrl": "http://www.rocklandgc.com/",
     "access": "public",
-    "sourceId": "f397c1d3-daee-4b57-849e-6ec1131c95bc",
-    "platform": "none"
+    "sourceId": "f397c1d3-daee-4b57-849e-6ec1131c95bc"
   },
   {
     "id": "rockport-golf-club",
@@ -2954,8 +2781,7 @@
     "placeId": null,
     "bookingUrl": "http://rockportgolf.com/",
     "access": "semi-private",
-    "sourceId": "4940fa93-bcb5-4d71-b52a-c707d4e0b38b",
-    "platform": "none"
+    "sourceId": "4940fa93-bcb5-4d71-b52a-c707d4e0b38b"
   },
   {
     "id": "rowley-country-club",
@@ -2971,8 +2797,7 @@
     "placeId": null,
     "bookingUrl": "http://rowleycountryclub.com/",
     "access": "semi-private",
-    "sourceId": "81295ab0-dfc3-4364-a548-cc2d4c6fc9eb",
-    "platform": "none"
+    "sourceId": "81295ab0-dfc3-4364-a548-cc2d4c6fc9eb"
   },
   {
     "id": "sagamore-spring-golf-club",
@@ -2988,8 +2813,7 @@
     "placeId": null,
     "bookingUrl": "https://www.sagamoregolf.com/sagamore-spring-home",
     "access": "public",
-    "sourceId": "806f0590-5675-437d-9095-ffa1f01871e1",
-    "platform": "none"
+    "sourceId": "806f0590-5675-437d-9095-ffa1f01871e1"
   },
   {
     "id": "sammy-ks-golf",
@@ -3005,8 +2829,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "cc6ab790-0d86-4e86-970f-acf463e1a9ee",
-    "platform": "none"
+    "sourceId": "cc6ab790-0d86-4e86-970f-acf463e1a9ee"
   },
   {
     "id": "sandwich-hollows-golf-club",
@@ -3022,8 +2845,7 @@
     "placeId": null,
     "bookingUrl": "http://www.sandwichhollows.com/",
     "access": "municipal",
-    "sourceId": "63f374d0-5594-43d5-8c2a-d8872f2c9bbe",
-    "platform": "none"
+    "sourceId": "63f374d0-5594-43d5-8c2a-d8872f2c9bbe"
   },
   {
     "id": "sandy-burr-country-club",
@@ -3039,8 +2861,7 @@
     "placeId": null,
     "bookingUrl": "https://www.sandyburr.com/",
     "access": "public",
-    "sourceId": "4a1acec9-80d1-4bc1-99ba-9e85b3e3dcce",
-    "platform": "none"
+    "sourceId": "4a1acec9-80d1-4bc1-99ba-9e85b3e3dcce"
   },
   {
     "id": "sassamon-trace-golf-course",
@@ -3056,8 +2877,7 @@
     "placeId": null,
     "bookingUrl": "http://www.sassamontrace.com/",
     "access": "municipal",
-    "sourceId": "21fca76c-5d69-489d-80f7-57c07b7c4ee0",
-    "platform": "none"
+    "sourceId": "21fca76c-5d69-489d-80f7-57c07b7c4ee0"
   },
   {
     "id": "scituate-country-club",
@@ -3073,8 +2893,7 @@
     "placeId": null,
     "bookingUrl": "http://scituatecc.com/",
     "access": "semi-private",
-    "sourceId": "00bd6dfc-4fac-412d-b9bc-3995950e0645",
-    "platform": "none"
+    "sourceId": "00bd6dfc-4fac-412d-b9bc-3995950e0645"
   },
   {
     "id": "settlers-crossing-golf-course",
@@ -3090,8 +2909,7 @@
     "placeId": null,
     "bookingUrl": "http://www.settlersgolf.com",
     "access": "public",
-    "sourceId": "1146a237-4c3d-4fdc-8b85-5cec493acc48",
-    "platform": "none"
+    "sourceId": "1146a237-4c3d-4fdc-8b85-5cec493acc48"
   },
   {
     "id": "shaker-farms-country-club",
@@ -3107,8 +2925,7 @@
     "placeId": null,
     "bookingUrl": "http://www.shakerfarmscc.com/",
     "access": "semi-private",
-    "sourceId": "7dce30ee-c4d8-47b8-b573-c79e924ad3ea",
-    "platform": "none"
+    "sourceId": "7dce30ee-c4d8-47b8-b573-c79e924ad3ea"
   },
   {
     "id": "shaker-hills-country-club",
@@ -3124,8 +2941,7 @@
     "placeId": null,
     "bookingUrl": "https://www.shakerhills.com/",
     "access": "semi-private",
-    "sourceId": "70602fd0-0b7a-495b-b03c-dcc03bee0926",
-    "platform": "none"
+    "sourceId": "70602fd0-0b7a-495b-b03c-dcc03bee0926"
   },
   {
     "id": "shining-rock-golf-club",
@@ -3141,8 +2957,7 @@
     "placeId": null,
     "bookingUrl": "http://www.shiningrock.com/",
     "access": "semi-private",
-    "sourceId": "0b615cb8-69ad-43af-96a0-e4543db76aaa",
-    "platform": "none"
+    "sourceId": "0b615cb8-69ad-43af-96a0-e4543db76aaa"
   },
   {
     "id": "siasconset-golf-course",
@@ -3158,8 +2973,7 @@
     "placeId": null,
     "bookingUrl": "http://golfsiasconset.com/",
     "access": "public",
-    "sourceId": "0519320b-6749-4ec6-8218-6429fe963e2f",
-    "platform": "none"
+    "sourceId": "0519320b-6749-4ec6-8218-6429fe963e2f"
   },
   {
     "id": "south-shore-country-club",
@@ -3175,8 +2989,7 @@
     "placeId": null,
     "bookingUrl": "http://www.southshorecc.com/",
     "access": "public",
-    "sourceId": "bf1e913b-9af5-4dda-b5a3-47c61d6ff667",
-    "platform": "none"
+    "sourceId": "bf1e913b-9af5-4dda-b5a3-47c61d6ff667"
   },
   {
     "id": "southampton-country-club",
@@ -3192,8 +3005,7 @@
     "placeId": null,
     "bookingUrl": "http://www.southamptoncountryclub.com/",
     "access": "public",
-    "sourceId": "feb5d1a8-a279-491a-907d-765b4c601364",
-    "platform": "none"
+    "sourceId": "feb5d1a8-a279-491a-907d-765b4c601364"
   },
   {
     "id": "southborough-golf-club",
@@ -3209,8 +3021,7 @@
     "placeId": null,
     "bookingUrl": "http://www.southboroughgolfclub.com/",
     "access": "public",
-    "sourceId": "1dc7a3ca-4c57-4bc5-98f6-e868fa5f5fbd",
-    "platform": "none"
+    "sourceId": "1dc7a3ca-4c57-4bc5-98f6-e868fa5f5fbd"
   },
   {
     "id": "southers-marsh-golf-club",
@@ -3226,8 +3037,7 @@
     "placeId": null,
     "bookingUrl": "https://southersmarsh.com/",
     "access": "public",
-    "sourceId": "4f82cc4d-00ac-4623-a987-468d5c391d71",
-    "platform": "none"
+    "sourceId": "4f82cc4d-00ac-4623-a987-468d5c391d71"
   },
   {
     "id": "southwick-country-club",
@@ -3243,8 +3053,7 @@
     "placeId": null,
     "bookingUrl": "http://www.southwickcountryclub.com",
     "access": "public",
-    "sourceId": "a33c0d01-21a0-40c2-9e5f-f5d4f6487420",
-    "platform": "none"
+    "sourceId": "a33c0d01-21a0-40c2-9e5f-f5d4f6487420"
   },
   {
     "id": "squirrel-run-country-club",
@@ -3260,8 +3069,7 @@
     "placeId": null,
     "bookingUrl": "http://www.golfatsquirrelrun.com/",
     "access": "public",
-    "sourceId": "7e9387e4-4d73-411a-bb1f-b153ecdb609d",
-    "platform": "none"
+    "sourceId": "7e9387e4-4d73-411a-bb1f-b153ecdb609d"
   },
   {
     "id": "st-anne-country-club",
@@ -3277,8 +3085,7 @@
     "placeId": null,
     "bookingUrl": "http://www.stannecc.com/",
     "access": "semi-private",
-    "sourceId": "f254882e-ead3-485c-bf2f-be251ebd88ef",
-    "platform": "none"
+    "sourceId": "f254882e-ead3-485c-bf2f-be251ebd88ef"
   },
   {
     "id": "stone-e-lea-golf-course",
@@ -3294,8 +3101,7 @@
     "placeId": null,
     "bookingUrl": "http://www.selgc.com",
     "access": "public",
-    "sourceId": "7dbe60a6-88e6-428b-ae07-93e18dd87c5e",
-    "platform": "none"
+    "sourceId": "7dbe60a6-88e6-428b-ae07-93e18dd87c5e"
   },
   {
     "id": "stone-meadow-golf",
@@ -3311,8 +3117,7 @@
     "placeId": null,
     "bookingUrl": "http://www.stonemeadowgolf.com/",
     "access": "public",
-    "sourceId": "8c1f4ede-22b8-4151-af0b-79e970fc1e30",
-    "platform": "none"
+    "sourceId": "8c1f4ede-22b8-4151-af0b-79e970fc1e30"
   },
   {
     "id": "stoneham-oaks-golf-course",
@@ -3328,8 +3133,7 @@
     "placeId": null,
     "bookingUrl": "http://www.stonehamoaks.com/",
     "access": "municipal",
-    "sourceId": "246ae853-b523-4a5b-8c36-7a4ff38f68bc",
-    "platform": "none"
+    "sourceId": "246ae853-b523-4a5b-8c36-7a4ff38f68bc"
   },
   {
     "id": "stonybrook-golf-course",
@@ -3345,8 +3149,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "f027c266-2bcc-487e-9060-496a54bc7eb6",
-    "platform": "none"
+    "sourceId": "f027c266-2bcc-487e-9060-496a54bc7eb6"
   },
   {
     "id": "stow-north-at-stow-acres-country-club",
@@ -3362,8 +3165,7 @@
     "placeId": null,
     "bookingUrl": "https://www.stowacres.com/",
     "access": "public",
-    "sourceId": "f34a27eb-9d4d-49d3-af51-36178adbab46",
-    "platform": "none"
+    "sourceId": "f34a27eb-9d4d-49d3-af51-36178adbab46"
   },
   {
     "id": "stowaway-golf-course",
@@ -3379,8 +3181,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "8ca15880-52e0-4f0f-99be-ee7f3abacaa4",
-    "platform": "none"
+    "sourceId": "8ca15880-52e0-4f0f-99be-ee7f3abacaa4"
   },
   {
     "id": "strawberry-valley-golf-club",
@@ -3396,8 +3197,7 @@
     "placeId": null,
     "bookingUrl": "http://www.strawberryvalleygc.com/",
     "access": "public",
-    "sourceId": "bd4279cf-c4ac-4bf4-95f4-8a60169b5237",
-    "platform": "none"
+    "sourceId": "bd4279cf-c4ac-4bf4-95f4-8a60169b5237"
   },
   {
     "id": "swansea-country-club",
@@ -3413,8 +3213,7 @@
     "placeId": null,
     "bookingUrl": "http://www.swanseacountryclub.com",
     "access": "semi-private",
-    "sourceId": "723346a1-f93e-490d-a964-56f19954eb32",
-    "platform": "none"
+    "sourceId": "723346a1-f93e-490d-a964-56f19954eb32"
   },
   {
     "id": "swanson-meadows-golf-course",
@@ -3430,8 +3229,7 @@
     "placeId": null,
     "bookingUrl": "https://swansonmeadows.com/",
     "access": "public",
-    "sourceId": "b2d41d80-dfb7-4be3-a654-e565d268cbe0",
-    "platform": "none"
+    "sourceId": "b2d41d80-dfb7-4be3-a654-e565d268cbe0"
   },
   {
     "id": "taconic-golf-club",
@@ -3447,8 +3245,7 @@
     "placeId": null,
     "bookingUrl": "http://taconicgolf.com",
     "access": "semi-private",
-    "sourceId": "c3c2af5f-6aba-4767-9cd9-9ea0e12edaff",
-    "platform": "none"
+    "sourceId": "c3c2af5f-6aba-4767-9cd9-9ea0e12edaff"
   },
   {
     "id": "tekoa-country-club",
@@ -3464,8 +3261,7 @@
     "placeId": null,
     "bookingUrl": "http://www.tekoacc.com/",
     "access": "public",
-    "sourceId": "199f2536-d4c0-4b7e-b52a-73939808fad8",
-    "platform": "none"
+    "sourceId": "199f2536-d4c0-4b7e-b52a-73939808fad8"
   },
   {
     "id": "templewood-golf-course",
@@ -3481,8 +3277,7 @@
     "placeId": null,
     "bookingUrl": "http://www.templewoodgolfcourse.com",
     "access": "public",
-    "sourceId": "8588cb18-78b4-4b9f-848d-b8677bae174f",
-    "platform": "none"
+    "sourceId": "8588cb18-78b4-4b9f-848d-b8677bae174f"
   },
   {
     "id": "tewksbury-country-club",
@@ -3498,8 +3293,7 @@
     "placeId": null,
     "bookingUrl": "http://www.countryclubofbillerica.com/",
     "access": "public",
-    "sourceId": "5c052fb5-d98a-4ad3-95b0-359fe11256e8",
-    "platform": "none"
+    "sourceId": "5c052fb5-d98a-4ad3-95b0-359fe11256e8"
   },
   {
     "id": "the-back-nine-club",
@@ -3515,8 +3309,7 @@
     "placeId": null,
     "bookingUrl": "https://thebackninegolf.com/southborough-ma/",
     "access": "public",
-    "sourceId": "ad59db5c-5d45-4649-a4d2-8107aa64bf89",
-    "platform": "none"
+    "sourceId": "ad59db5c-5d45-4649-a4d2-8107aa64bf89"
   },
   {
     "id": "the-brookside-club",
@@ -3532,8 +3325,7 @@
     "placeId": null,
     "bookingUrl": "https://www.golfbrookside.com/",
     "access": "public",
-    "sourceId": "660fa7fc-2c35-40df-a01c-5ac23ad9df6c",
-    "platform": "none"
+    "sourceId": "660fa7fc-2c35-40df-a01c-5ac23ad9df6c"
   },
   {
     "id": "the-cape-club",
@@ -3549,8 +3341,7 @@
     "placeId": null,
     "bookingUrl": "http://www.capeclubresort.com/contact-us/_2_2_2/",
     "access": "public",
-    "sourceId": "874e4fbd-af00-40d0-b833-08ec863cda6d",
-    "platform": "none"
+    "sourceId": "874e4fbd-af00-40d0-b833-08ec863cda6d"
   },
   {
     "id": "the-country-club-of-greenfield",
@@ -3566,8 +3357,7 @@
     "placeId": null,
     "bookingUrl": "http://countryclubofgreenfield.net/",
     "access": "semi-private",
-    "sourceId": "528ce7be-e520-4027-aec6-bff839494f15",
-    "platform": "none"
+    "sourceId": "528ce7be-e520-4027-aec6-bff839494f15"
   },
   {
     "id": "the-golf-club-at-wyndhurst-manor-club",
@@ -3583,8 +3373,7 @@
     "placeId": null,
     "bookingUrl": "https://wyndhurstgolfandclub.com/",
     "access": "resort",
-    "sourceId": "a85b02c9-f375-4e81-a8da-f94c357db671",
-    "platform": "none"
+    "sourceId": "a85b02c9-f375-4e81-a8da-f94c357db671"
   },
   {
     "id": "the-meadow-at-peabody",
@@ -3600,8 +3389,7 @@
     "placeId": null,
     "bookingUrl": "http://www.peabodymeadowgolf.com/",
     "access": "municipal",
-    "sourceId": "06e57b8c-a91e-4d57-8567-4d23ae8535ec",
-    "platform": "none"
+    "sourceId": "06e57b8c-a91e-4d57-8567-4d23ae8535ec"
   },
   {
     "id": "the-new-england-country-club",
@@ -3617,8 +3405,7 @@
     "placeId": null,
     "bookingUrl": "http://www.newenglandcountryclub.com",
     "access": "public",
-    "sourceId": "efbfaa5d-d16a-4bd3-8a07-778e036adb9f",
-    "platform": "none"
+    "sourceId": "efbfaa5d-d16a-4bd3-8a07-778e036adb9f"
   },
   {
     "id": "the-ranch-golf-club",
@@ -3634,8 +3421,7 @@
     "placeId": null,
     "bookingUrl": "https://www.theranchgolfclub.com/",
     "access": "public",
-    "sourceId": "d89fda03-d235-4e80-a55a-bb70a9d4ffd5",
-    "platform": "none"
+    "sourceId": "d89fda03-d235-4e80-a55a-bb70a9d4ffd5"
   },
   {
     "id": "the-royal-ancient-chappaquiddick-links",
@@ -3651,8 +3437,7 @@
     "placeId": null,
     "bookingUrl": "https://www.royalchappy.com/",
     "access": "semi-private",
-    "sourceId": "1d712acc-0933-4dfb-99e6-cafb5e0d72ad",
-    "platform": "none"
+    "sourceId": "1d712acc-0933-4dfb-99e6-cafb5e0d72ad"
   },
   {
     "id": "the-woods-of-westminster",
@@ -3668,8 +3453,7 @@
     "placeId": null,
     "bookingUrl": "https://thewoodsofwestminster.com/",
     "access": "public",
-    "sourceId": "e04f4580-909e-4c59-843b-d48f2c8ee6c8",
-    "platform": "none"
+    "sourceId": "e04f4580-909e-4c59-843b-d48f2c8ee6c8"
   },
   {
     "id": "thomas-memorial-golf-country-club",
@@ -3685,8 +3469,7 @@
     "placeId": null,
     "bookingUrl": "https://www.thomasmem.com/",
     "access": "semi-private",
-    "sourceId": "602ed633-4535-4a88-8786-61acf0fcfcd7",
-    "platform": "none"
+    "sourceId": "602ed633-4535-4a88-8786-61acf0fcfcd7"
   },
   {
     "id": "touisset-country-club",
@@ -3702,8 +3485,7 @@
     "placeId": null,
     "bookingUrl": "http://touissetcc.com",
     "access": "public",
-    "sourceId": "ace9e2d9-2386-4b4d-b9a5-aa3ed9ebe6e0",
-    "platform": "none"
+    "sourceId": "ace9e2d9-2386-4b4d-b9a5-aa3ed9ebe6e0"
   },
   {
     "id": "townsend-ridge-country-club",
@@ -3719,8 +3501,7 @@
     "placeId": null,
     "bookingUrl": "http://www.townsendridge.com",
     "access": "public",
-    "sourceId": "eb47bf0f-e5db-426a-a389-79f58a8432ea",
-    "platform": "none"
+    "sourceId": "eb47bf0f-e5db-426a-a389-79f58a8432ea"
   },
   {
     "id": "trull-brook-golf-course",
@@ -3736,8 +3517,7 @@
     "placeId": null,
     "bookingUrl": "http://www.trullbrook.com",
     "access": "public",
-    "sourceId": "7682cd66-d34e-42eb-a8a7-178cee07f3cc",
-    "platform": "none"
+    "sourceId": "7682cd66-d34e-42eb-a8a7-178cee07f3cc"
   },
   {
     "id": "twin-brooks-golf-course",
@@ -3753,8 +3533,7 @@
     "placeId": null,
     "bookingUrl": "https://theemeraldresort.com/twin-brooks-golf-course/",
     "access": "resort",
-    "sourceId": "85837721-f92b-45d1-a423-0d8dc7f00251",
-    "platform": "none"
+    "sourceId": "85837721-f92b-45d1-a423-0d8dc7f00251"
   },
   {
     "id": "twin-springs-golf-course",
@@ -3770,8 +3549,7 @@
     "placeId": null,
     "bookingUrl": null,
     "access": "public",
-    "sourceId": "646b5d7f-bfc1-496a-98f8-3328fdfe5faf",
-    "platform": "none"
+    "sourceId": "646b5d7f-bfc1-496a-98f8-3328fdfe5faf"
   },
   {
     "id": "tyngsboro-country-club",
@@ -3787,8 +3565,7 @@
     "placeId": null,
     "bookingUrl": "http://tyngsboroughmass.com",
     "access": "public",
-    "sourceId": "d0d0fe74-72c1-48cf-87c0-aec7e8383f04",
-    "platform": "none"
+    "sourceId": "d0d0fe74-72c1-48cf-87c0-aec7e8383f04"
   },
   {
     "id": "unicorn-golf-course",
@@ -3804,8 +3581,7 @@
     "placeId": null,
     "bookingUrl": "https://www.unicorngc.com/",
     "access": "municipal",
-    "sourceId": "56039ccf-cb32-4499-b1f7-d7ed8eb1a64d",
-    "platform": "none"
+    "sourceId": "56039ccf-cb32-4499-b1f7-d7ed8eb1a64d"
   },
   {
     "id": "veterans-memorial-golf-course",
@@ -3821,8 +3597,7 @@
     "placeId": null,
     "bookingUrl": "https://vets-franconia-golf.com/",
     "access": "municipal",
-    "sourceId": "9a3b8ada-9cf9-4c81-843c-589fa39a8eae",
-    "platform": "none"
+    "sourceId": "9a3b8ada-9cf9-4c81-843c-589fa39a8eae"
   },
   {
     "id": "village-links-golf-club",
@@ -3838,8 +3613,7 @@
     "placeId": null,
     "bookingUrl": "https://www.golfatsquirrelrun.com/course/village-links/",
     "access": "public",
-    "sourceId": "2fa0577a-4a3b-4c32-bf9a-8efb2ba2d029",
-    "platform": "none"
+    "sourceId": "2fa0577a-4a3b-4c32-bf9a-8efb2ba2d029"
   },
   {
     "id": "wachusett-country-club",
@@ -3855,8 +3629,7 @@
     "placeId": null,
     "bookingUrl": "http://www.wachusettcc.com/",
     "access": "public",
-    "sourceId": "e30c83a7-358e-4f23-9572-8df0faa24fb0",
-    "platform": "none"
+    "sourceId": "e30c83a7-358e-4f23-9572-8df0faa24fb0"
   },
   {
     "id": "wahconah-country-club",
@@ -3872,8 +3645,7 @@
     "placeId": null,
     "bookingUrl": "http://www.wahconahcc.com/",
     "access": "semi-private",
-    "sourceId": "301ff356-e24e-4fa1-a9e1-95b9e815d6ca",
-    "platform": "none"
+    "sourceId": "301ff356-e24e-4fa1-a9e1-95b9e815d6ca"
   },
   {
     "id": "wampanoag-golf-course",
@@ -3889,8 +3661,7 @@
     "placeId": null,
     "bookingUrl": "http://facebook.com/golfswansea",
     "access": "public",
-    "sourceId": "4943645b-c974-4d04-9bbc-49ffcd03c2a2",
-    "platform": "none"
+    "sourceId": "4943645b-c974-4d04-9bbc-49ffcd03c2a2"
   },
   {
     "id": "waubeeka-golf-links",
@@ -3906,8 +3677,7 @@
     "placeId": null,
     "bookingUrl": "http://www.waubeeka.com",
     "access": "public",
-    "sourceId": "0f1512b5-6d16-4b67-915d-5b6b94006d15",
-    "platform": "none"
+    "sourceId": "0f1512b5-6d16-4b67-915d-5b6b94006d15"
   },
   {
     "id": "waverly-oaks-golf-club",
@@ -3923,8 +3693,7 @@
     "placeId": null,
     "bookingUrl": "http://www.waverlyoaksgc.com/",
     "access": "public",
-    "sourceId": "d79fdb14-884e-45ec-93d2-df742cdb0a09",
-    "platform": "none"
+    "sourceId": "d79fdb14-884e-45ec-93d2-df742cdb0a09"
   },
   {
     "id": "wayland-country-club",
@@ -3940,8 +3709,7 @@
     "placeId": null,
     "bookingUrl": "http://www.wayland-country-club.com/",
     "access": "public",
-    "sourceId": "c9bf9fc9-82f6-460f-9608-102639e5ae10",
-    "platform": "none"
+    "sourceId": "c9bf9fc9-82f6-460f-9608-102639e5ae10"
   },
   {
     "id": "weathervane-golf-academy",
@@ -3957,8 +3725,7 @@
     "placeId": null,
     "bookingUrl": "https://golf.weathervanegolfclub.com/",
     "access": "public",
-    "sourceId": "b67ac24b-e75f-4c5f-ad8e-d76a77e93a4b",
-    "platform": "none"
+    "sourceId": "b67ac24b-e75f-4c5f-ad8e-d76a77e93a4b"
   },
   {
     "id": "weathervane-golf-club",
@@ -3974,8 +3741,7 @@
     "placeId": null,
     "bookingUrl": "https://www.weathervanegolfclub.com/",
     "access": "semi-private",
-    "sourceId": "718d3416-3fd7-43d0-8ac7-3862c487dd5b",
-    "platform": "none"
+    "sourceId": "718d3416-3fd7-43d0-8ac7-3862c487dd5b"
   },
   {
     "id": "wedgewood-pines-country-club",
@@ -3991,8 +3757,7 @@
     "placeId": null,
     "bookingUrl": "http://www.wedgewoodpines.com/",
     "access": "semi-private",
-    "sourceId": "7d7b2bb3-9d5e-4551-b527-b616f5fe6bb1",
-    "platform": "none"
+    "sourceId": "7d7b2bb3-9d5e-4551-b527-b616f5fe6bb1"
   },
   {
     "id": "wenham-country-club",
@@ -4008,8 +3773,7 @@
     "placeId": null,
     "bookingUrl": "https://www.wenham.golf/",
     "access": "semi-private",
-    "sourceId": "2df8c535-204a-4bcd-8e3a-6b5af58d5738",
-    "platform": "none"
+    "sourceId": "2df8c535-204a-4bcd-8e3a-6b5af58d5738"
   },
   {
     "id": "wentworth-hills-golf-country-club-semi-private",
@@ -4025,8 +3789,7 @@
     "placeId": null,
     "bookingUrl": "https://www.wentworthhillscountryclub.com/",
     "access": "semi-private",
-    "sourceId": "765c034a-ed5b-4754-86b3-58782f588bed",
-    "platform": "none"
+    "sourceId": "765c034a-ed5b-4754-86b3-58782f588bed"
   },
   {
     "id": "west-bridgewater-country-club",
@@ -4042,8 +3805,7 @@
     "placeId": null,
     "bookingUrl": "https://www.westbridgewatercc.com/",
     "access": "public",
-    "sourceId": "fd00a44d-c7c1-455e-b34e-e854ee0cdd6d",
-    "platform": "none"
+    "sourceId": "fd00a44d-c7c1-455e-b34e-e854ee0cdd6d"
   },
   {
     "id": "westborough-country-club",
@@ -4059,8 +3821,7 @@
     "placeId": null,
     "bookingUrl": "http://www.westboroughgolfclub.com/",
     "access": "public",
-    "sourceId": "b0521d2a-44d0-4b28-9b27-e07e93669005",
-    "platform": "none"
+    "sourceId": "b0521d2a-44d0-4b28-9b27-e07e93669005"
   },
   {
     "id": "westminster-country-club",
@@ -4076,8 +3837,7 @@
     "placeId": null,
     "bookingUrl": "http://www.westminstercountryclub.com/",
     "access": "semi-private",
-    "sourceId": "81ec72a8-ec90-4c46-8b3b-1224d3d9b36e",
-    "platform": "none"
+    "sourceId": "81ec72a8-ec90-4c46-8b3b-1224d3d9b36e"
   },
   {
     "id": "westover-golf-club",
@@ -4093,8 +3853,7 @@
     "placeId": null,
     "bookingUrl": "http://www.westovergolfcourse.com/",
     "access": "public",
-    "sourceId": "137c3fd5-8d65-40d8-be4e-1808be5bce53",
-    "platform": "none"
+    "sourceId": "137c3fd5-8d65-40d8-be4e-1808be5bce53"
   },
   {
     "id": "whaling-city-golf-course-at-new-bedford",
@@ -4110,8 +3869,7 @@
     "placeId": null,
     "bookingUrl": "http://www.whalingcitygolfcourse.com/",
     "access": "municipal",
-    "sourceId": "bac4e61b-2474-4dfe-8d8d-18e5f590d54a",
-    "platform": "none"
+    "sourceId": "bac4e61b-2474-4dfe-8d8d-18e5f590d54a"
   },
   {
     "id": "white-pines-golf-course",
@@ -4127,8 +3885,7 @@
     "placeId": null,
     "bookingUrl": "http://whitepinesbrockton.com/",
     "access": "public",
-    "sourceId": "52401edd-f532-470c-ba6f-e2c36847f4a9",
-    "platform": "none"
+    "sourceId": "52401edd-f532-470c-ba6f-e2c36847f4a9"
   },
   {
     "id": "widows-walk-golf-course",
@@ -4144,8 +3901,7 @@
     "placeId": null,
     "bookingUrl": "http://www.widowswalkgolf.com/",
     "access": "public",
-    "sourceId": "420a5a46-870c-4b76-af46-334808b2eb4b",
-    "platform": "none"
+    "sourceId": "420a5a46-870c-4b76-af46-334808b2eb4b"
   },
   {
     "id": "william-j-devine-franklin-park-golf-course",
@@ -4161,8 +3917,7 @@
     "placeId": null,
     "bookingUrl": "http://www.cityofbostongolf.com/",
     "access": "public",
-    "sourceId": "d14934bb-03fe-41d9-957d-04e492bf5137",
-    "platform": "none"
+    "sourceId": "d14934bb-03fe-41d9-957d-04e492bf5137"
   },
   {
     "id": "winthrop-golf-club",
@@ -4178,8 +3933,7 @@
     "placeId": null,
     "bookingUrl": "http://www.winthropgolfclub.com/",
     "access": "semi-private",
-    "sourceId": "b48ef340-6329-40a2-b947-deb3a05fb87b",
-    "platform": "none"
+    "sourceId": "b48ef340-6329-40a2-b947-deb3a05fb87b"
   },
   {
     "id": "woburn-country-club",
@@ -4195,8 +3949,7 @@
     "placeId": null,
     "bookingUrl": "https://woburncountryclub.com/index.html",
     "access": "public",
-    "sourceId": "146e3454-48b6-45f7-8846-d33f7b3a1452",
-    "platform": "none"
+    "sourceId": "146e3454-48b6-45f7-8846-d33f7b3a1452"
   },
   {
     "id": "worthington-golf-club",
@@ -4212,7 +3965,6 @@
     "placeId": null,
     "bookingUrl": "http://www.worthingtongolfclub.com/",
     "access": "semi-private",
-    "sourceId": "d262b8b0-bebe-4992-b6fb-5bab64f746a0",
-    "platform": "none"
+    "sourceId": "d262b8b0-bebe-4992-b6fb-5bab64f746a0"
   }
 ]

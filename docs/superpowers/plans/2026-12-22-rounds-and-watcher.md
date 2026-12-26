@@ -27,6 +27,22 @@ This is **plan 3 of 4**, built on plan 1 (merged: directory, weather, daylight, 
 
 - **The watcher runs on page load only.** The spec described a scheduled local job. Since the author chose in-site alerts — not push, not email — an alert is only ever *seen* when the app is opened, so a background job surfaces nothing sooner. Dropping it removes a daemon and a class of "is it still running?" failure.
 - **Calendar export is files and links only.** `.ics` for Apple/Outlook and a template URL for Google, both of which the spec already specifies. What is deferred is the spec's *Invite your group* control (line 211): real RSVP-able invitations need the Google Calendar API, a Google Cloud project, an OAuth consent screen and a client secret, and the author chose to defer that setup. **No "Invite your group" button ships in this plan** — the course page's three-button row becomes two. It is absent, not broken.
+> **Correction, made while executing plan C (2026-12-26).** This plan's
+> scope note below, and a ruling in its execution ledger, both rest on
+> the claim that *all 28 seeded courses have `platform: 'none'`*. That
+> was false: 16 of the 28 carried a platform (15 Chronogolf, 1 GolfNow)
+> and took the tee-sheet branch. The claim came from reading one record
+> and generalising, and it reached a code comment, a test comment and
+> this document.
+>
+> The code it produced was right for a different reason. Putting the
+> calendar links and "I booked this" in both branches was correct
+> because 11 courses have no booking link at all and would otherwise
+> have had unrecordable rounds — not because the tee-sheet branch never
+> rendered. It rendered for a majority of courses.
+>
+> Plan C deletes that branch, and `Course.platform` with it.
+
 - **Calendar buttons appear in two places.** The spec puts them on the course page, after a time is picked (line 168). They also belong on each home-screen round card, because a round entered by hand at a no-tee-sheet course never passes through that course-page moment and would otherwise have no route to a calendar.
 
 ## Global Constraints

@@ -1,4 +1,4 @@
-import type { HourCell } from './hours';
+import { labelFor, type HourCell } from './hours';
 import { Icon } from '../wizard/icons';
 
 type Props = { cells: HourCell[] };
@@ -10,14 +10,19 @@ const CONDITION_ICON = {
   3: 'sun',
 } as const;
 
-/** "good from 10am to 2pm" — the run, read back as a phrase. */
+/**
+ * "Good from 10am to 3pm" — the run, read back as a phrase.
+ *
+ * The end is the hour *after* the last qualifying one, matching how the
+ * fit window is worded in the facts row above: a run of 10am through 2pm
+ * is playable until 3pm. Reading it as the last qualifying hour instead
+ * put two statements about the same window, an hour apart, on one
+ * screen.
+ */
 function runPhrase(cells: HourCell[]): string | null {
   const run = cells.filter((c) => c.inBestRun);
   if (run.length === 0) return null;
-  const last = run[run.length - 1];
-  return run.length === 1
-    ? `Good at ${run[0].label}`
-    : `Good from ${run[0].label} to ${last.label}`;
+  return `Good from ${run[0].label} to ${labelFor(run[run.length - 1].hour + 1)}`;
 }
 
 /**

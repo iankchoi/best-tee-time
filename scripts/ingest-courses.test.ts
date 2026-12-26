@@ -64,7 +64,6 @@ describe('toCourse', () => {
       par: 72,
       access: 'municipal',
       sourceId: 'uuid-1',
-      platform: 'none',
     });
   });
 

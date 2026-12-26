@@ -2,7 +2,7 @@
 import { afterEach, describe, test, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Course, Platform } from '../../lib/courses/types';
+import type {Course} from '../../lib/courses/types';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
 import type { ScoredCourse } from '../../lib/search/sort';
 import type { SearchResponse } from '../api/search/search';
@@ -41,7 +41,6 @@ function makeRow(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
     rating: 72.5,
     placeId: null,
     bookingUrl: 'https://example.com',
-    platform: 'chronogolf' as Platform,
     access: 'public',
     sourceId: null,
   };

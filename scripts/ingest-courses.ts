@@ -191,9 +191,6 @@ export function toCourse(
     bookingUrl: websiteOrNull(listing.website),
     access: accessOf(listing.type),
     sourceId: listing.id,
-    // The availability spike proved every stored platform value wrong.
-    // The field survives until its last consumer is removed.
-    platform: 'none',
   };
 }
 

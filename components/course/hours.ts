@@ -20,7 +20,7 @@ export type HourCell = {
   inBestRun: boolean;
 };
 
-function labelFor(hour: number): string {
+export function labelFor(hour: number): string {
   const h = hour % 24;
   if (h === 0) return 'midnight';
   if (h === 12) return 'noon';
