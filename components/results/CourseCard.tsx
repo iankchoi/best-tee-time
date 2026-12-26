@@ -21,6 +21,9 @@ type Props = {
    * Origin and radius don't affect anything the course page shows, so
    * they aren't carried. */
   prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF' | 'holes' | 'players'>;
+  /** Takes this course out of future searches. Absent when the card is
+   *  rendered somewhere hiding makes no sense. */
+  onHide?: (courseId: string) => void;
 };
 
 /** Builds the course link's query string from the search's day,
@@ -58,14 +61,13 @@ function formatMiles(miles: number): string {
   return miles < 10 ? miles.toFixed(1) : String(Math.round(miles));
 }
 
-export function CourseCard({ row, prefs }: Props) {
+export function CourseCard({ row, prefs, onHide }: Props) {
   // `row.status` is this course's own forecast-fetch outcome, not the
   // search-wide aggregate — see B5 in the fix-wave report. Trusting the
   // aggregate instead used to mislabel a row whose own fetch genuinely
   // failed ('unavailable') as merely "not yet known" (the horizon-limit
   // wording) whenever other courses in the same search had succeeded.
   const forecast = row.status === 'ok' ? row.forecast : null;
-  const teeSheetOk = row.course.platform !== 'none';
 
   const weatherUnknownLabel = row.status === 'unavailable' ? 'Weather unavailable' : 'Weather not yet known';
   const fitUnknownLabel = row.status === 'unavailable' ? 'Weather unavailable' : 'Not yet known';
@@ -74,8 +76,8 @@ export function CourseCard({ row, prefs }: Props) {
   // temperature floor — the filter marks it rather than hiding it (see
   // B2 / the spec's "a course whose high is 61° but which is 49° at
   // 8am should not vanish from a 55° search"). `cold` only describes
-  // the whole-day high; a per-slot version of the same idea lives in
-  // CourseView/teeTimes for the hour-by-hour grid.
+  // the whole-day high; the per-hour version of the same idea is the
+  // course page's hour strip.
   // A golfer who chose "Any" temperature has no floor to fall below, so
   // nothing should be marked cold against one.
   const cold =
@@ -102,9 +104,22 @@ export function CourseCard({ row, prefs }: Props) {
           )}
         </span>
         <span className="tag">{forecast ? formatFitWindow(row.fit) : fitUnknownLabel}</span>
-        <span className={`tag${teeSheetOk ? ' ok' : ' none'}`}>
-          {teeSheetOk ? 'Tee times' : 'No tee sheet'}
-        </span>
+        {onHide && (
+          <button
+            type="button"
+            className="tag"
+            aria-label={`Hide ${row.course.name}`}
+            onClick={(e) => {
+              // The whole card is a link to the course page; hiding is
+              // the one thing on it that is not "go there".
+              e.preventDefault();
+              e.stopPropagation();
+              onHide(row.course.id);
+            }}
+          >
+            Hide
+          </button>
+        )}
       </div>
     </article>
   );

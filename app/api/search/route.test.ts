@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { openDb } from '../../../lib/db/schema';
 import { setDb, snapshotsFor } from '../../../lib/db/snapshots';
+import { hideCourse, setDb as setHiddenDb } from '../../../lib/courses/hidden';
 import * as heuristic from '../../../lib/sunset/heuristic';
 import { toISODate } from '../../../components/wizard/prefs';
 import { search, type SearchPrefs } from './search';
 import { GET } from './route';
+import { MAX_POINTS_PER_REQUEST } from '../../../lib/weather/open-meteo';
+
 
 // route.ts calls ensureDb() to point lib/db/snapshots.ts at a real,
 // on-disk database in production. Every test here wires its own
@@ -21,6 +24,7 @@ const CONCORD = { lat: 42.46, lon: -71.35 };
 
 /** A day comfortably inside the 7-day forecast horizon, computed relative
  * to the real clock rather than hardcoded, so this suite doesn't rot. */
+const FAR_DATE = toISODate(new Date(Date.now() + 40 * 86400000));
 const TOMORROW = toISODate(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 const PREFS: SearchPrefs = {
@@ -37,7 +41,7 @@ const PREFS: SearchPrefs = {
 function hourlyFixture() {
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   const time = hours.map((h) => `2027-04-13T${String(h).padStart(2, '0')}:00`);
-  const temperature_2m = hours.map((h) => (h >= 8 && h <= 19 ? 68 : 52));
+  const temperature_2m: number[] = hours.map((h) => (h >= 8 && h <= 19 ? 68 : 52));
   const precipitation_probability = hours.map(() => 5);
   const cloud_cover_low = hours.map(() => 10);
   const cloud_cover_mid = hours.map(() => 10);
@@ -56,13 +60,55 @@ function hourlyFixture() {
   };
 }
 
-/** Default successful fetch stub: every request (course forecast or sunset
- * sample) gets the same mild-weather day. Individual tests override this
- * with `stubWeather` when they need a failure mode instead. */
-function stubDefaultWeather() {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue({ ok: true, json: async () => hourlyFixture() }),
+/**
+ * Default successful fetch stub, shaped the way Open-Meteo actually
+ * answers: a one-coordinate request (the sunset's samples) gets a bare
+ * object, a many-coordinate one (the course forecasts, now batched) gets
+ * an array of that many. A stub that always returned the object shape
+ * would make every batched search fail for a reason the real API never
+ * produces.
+ *
+ * `highs` lets a test give each course a different day, which is how the
+ * positional pairing is checked.
+ */
+function stubDefaultWeather(highs?: (i: number) => number) {
+  const spy = vi.fn().mockImplementation(async (url: string) => {
+    const params = new URL(url as string).searchParams;
+    const count = (params.get('latitude') ?? '').split(',').filter(Boolean).length;
+    const one = (i: number) => {
+      const body = hourlyFixture();
+      if (highs) body.hourly.temperature_2m = body.hourly.temperature_2m.map(() => highs(i));
+      return body;
+    };
+    const body = count > 1 ? Array.from({ length: count }, (_, i) => one(i)) : one(0);
+    return { ok: true, json: async () => body };
+  });
+  vi.stubGlobal('fetch', spy);
+  return spy;
+}
+
+/** Every hour at a given wind speed, otherwise a mild clear day. */
+function stubDefaultWeatherWithWind(windMph: number) {
+  const spy = vi.fn().mockImplementation(async (url: string) => {
+    const params = new URL(url as string).searchParams;
+    const count = (params.get('latitude') ?? '').split(',').filter(Boolean).length;
+    const one = () => {
+      const body = hourlyFixture();
+      body.hourly.wind_speed_10m = body.hourly.wind_speed_10m.map(() => windMph);
+      return body;
+    };
+    const body = count > 1 ? Array.from({ length: count }, one) : one();
+    return { ok: true, json: async () => body };
+  });
+  vi.stubGlobal('fetch', spy);
+  return spy;
+}
+
+/** Calls that asked for several coordinates at once — the course
+ *  forecasts, as distinct from the sunset's single-point samples. */
+function batchedCalls(spy: { mock: { calls: unknown[][] } }): unknown[][] {
+  return spy.mock.calls.filter(
+    (c) => (new URL(c[0] as string).searchParams.get('latitude') ?? '').includes(','),
   );
 }
 
@@ -78,7 +124,9 @@ function stubSunset() {
 }
 
 beforeEach(() => {
-  setDb(openDb(':memory:'));
+  const db = openDb(':memory:');
+  setDb(db);
+  setHiddenDb(db);
   stubDefaultWeather();
 });
 
@@ -155,7 +203,12 @@ describe('search', () => {
     expect(res.sunset).toEqual({ known: false, reason: 'too-far-out' });
     // One fetch per in-radius course, and none at all for the sunset
     // assembly (which would otherwise add 4 more).
-    expect(fetchSpy).toHaveBeenCalledTimes(res.totalInRadius);
+    // One batched call for the courses and nothing else. Counting ALL
+    // calls, not just batched ones, is what proves the sunset assembly
+    // made none — a filtered count would still pass with the
+    // beyond-horizon short-circuit removed, since the sunset's four
+    // single-point requests are exactly what the filter drops.
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -226,5 +279,110 @@ describe('GET /api/search', () => {
     );
     expect(response.status).toBe(400);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  test('a wide search costs a handful of requests, not one per course', async () => {
+    const spy = stubDefaultWeather();
+    const data = await search({ ...PREFS, radiusMiles: 50 }, 'distance');
+    // Chunked at MAX_POINTS_PER_REQUEST, so a 50-mile radius over 275
+    // courses is two requests rather than the ~190 it used to be.
+    expect(data.totalInRadius).toBeGreaterThan(100);
+    expect(batchedCalls(spy).length).toBeLessThanOrEqual(
+      Math.ceil(data.totalInRadius / MAX_POINTS_PER_REQUEST),
+    );
+    expect(batchedCalls(spy).length).toBeLessThan(data.totalInRadius / 10);
+  });
+
+  test('each course gets its own forecast, not its neighbour\'s', async () => {
+    // The batched response is positional. Mis-pairing would put every
+    // course's weather on a different course, silently and plausibly.
+    stubDefaultWeather((i) => 50 + i);
+    const data = await search({ ...PREFS, radiusMiles: 25 }, 'distance');
+    const highs = data.rows.map((r) => r.forecast?.highF);
+    expect(new Set(highs).size).toBe(highs.length);
+  });
+
+  test('a hidden course is left out of the search', async () => {
+    stubDefaultWeather();
+    const before = await search(PREFS, 'distance');
+    const victim = before.rows[0].course.id;
+    hideCourse(victim);
+    const after = await search(PREFS, 'distance');
+    expect(after.rows.find((r) => r.course.id === victim)).toBeUndefined();
+    expect(after.totalInRadius).toBe(before.totalInRadius - 1);
+  });
+
+  test('a hidden course costs no forecast at all', async () => {
+    const spy = stubDefaultWeather();
+    const before = await search(PREFS, 'distance');
+    hideCourse(before.rows[0].course.id);
+    spy.mockClear();
+    await search(PREFS, 'distance');
+    const url = batchedCalls(spy)[0][0] as string;
+    const count = new URL(url).searchParams.get('latitude')!.split(',').length;
+    expect(count).toBe(before.rows.length - 1);
+  });
+
+  test('a search matching no courses asks for no weather', async () => {
+    const spy = stubDefaultWeather();
+    await search({ ...PREFS, radiusMiles: 0.1 }, 'distance');
+    expect(batchedCalls(spy)).toHaveLength(0);
+  });
+
+  // Review focus 5: the case a quality band could not express.
+  test('a windy hour leaves the playable day even at the loosest conditions', async () => {
+    stubDefaultWeatherWithWind(40);
+    const blownOut = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    stubDefaultWeatherWithWind(5);
+    const calm = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    expect(blownOut.rows[0].qualifyingHours).toBeLessThan(calm.rows[0].qualifyingHours);
+    expect(blownOut.rows[0].qualifyingHours).toBe(0);
+  });
+
+  test('a calm day is unaffected by the wind rule', async () => {
+    stubDefaultWeatherWithWind(5);
+    const data = await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance');
+    expect(data.rows[0].qualifyingHours).toBeGreaterThan(0);
+  });
+
+  test('a course blown out all day reports no hours rather than a failure', async () => {
+    stubDefaultWeatherWithWind(40);
+    const data = await search(PREFS, 'distance');
+    expect(data.rows[0]).toMatchObject({ status: 'ok', qualifyingHours: 0, fit: null });
+  });
+
+  test('a row carries the hours a golfer could actually play', async () => {
+    stubDefaultWeather();
+    const [row] = (await search(PREFS, 'distance')).rows;
+    expect(row.playableHours.length).toBeGreaterThan(0);
+    // Trimmed to daylight and calm air, not the whole 24.
+    expect(row.playableHours.length).toBeLessThan(24);
+  });
+
+  test('those hours are the ones the server judged against', async () => {
+    stubDefaultWeather();
+    const [row] = (await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance')).rows;
+    expect(row.qualifyingHours).toBe(row.playableHours.length);
+  });
+
+  test('a windy day leaves fewer hours on the row, not just a lower count', async () => {
+    stubDefaultWeatherWithWind(40);
+    const [row] = (await search(PREFS, 'distance')).rows;
+    expect(row.playableHours).toEqual([]);
+  });
+
+  // Review focus 2 and 3: unknown weather is not a bad match.
+  test('a course past the horizon carries no hours but still appears', async () => {
+    stubDefaultWeather();
+    const data = await search({ ...PREFS, date: FAR_DATE }, 'distance');
+    expect(data.rows.length).toBeGreaterThan(0);
+    expect(data.rows.every((r) => r.status === 'beyond-horizon')).toBe(true);
+    expect(data.rows.every((r) => r.playableHours.length === 0)).toBe(true);
+  });
+
+  test('a course whose forecast failed is distinguishable from one past the horizon', async () => {
+    stubWeather({ status: 'unavailable', reason: 'offline' });
+    const data = await search(PREFS, 'distance');
+    expect(data.rows.every((r) => r.status === 'unavailable')).toBe(true);
   });
 });

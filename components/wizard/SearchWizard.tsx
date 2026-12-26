@@ -223,6 +223,7 @@ export function SearchWizard() {
               somewhere to go. Home is the app's front door, and a
               disabled control here would make the wizard a dead end. */}
           {step === 0 ? (
+            /* eslint-disable-next-line @next/next/no-html-link-for-pages */
             <a className="back" href="/" aria-label="Back to your rounds">
               <Icon name="back" size={22} />
             </a>

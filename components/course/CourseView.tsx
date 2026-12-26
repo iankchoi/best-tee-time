@@ -3,11 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
-import type { DayForecast } from '../../lib/weather/types';
+import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
 import { formatFitWindow, type FitWindow } from '../../lib/search/fit-window';
 import type { Quality } from '../../lib/search/quality';
 import type { SunsetCall } from '../../lib/sunset/heuristic';
-import { buildTeeTimes, formatClockTime } from './teeTimes';
+import { formatClockTime } from './clock';
+import { buildHourStrip } from './hours';
+import { HourStrip } from './HourStrip';
+import { holesBeforeDark } from '../../lib/daylight/holes';
+import { NO_TEMP_FLOOR } from '../wizard/prefs';
 import { AerialSchematic, LocationSchematic } from './schematics';
 import { HomeLink, Icon, IconSprite } from '../wizard/icons';
 import type { RoundEvent } from '../../lib/rounds/types';
@@ -33,34 +37,39 @@ export type CourseViewProps = {
    * regardless of weather — sun position needs no forecast — so this is
    * never null even when `forecast` is. */
   civilTwilightEnd: Date;
-  /** YYYY-MM-DD, the day the tee-time grid and facts describe. */
+  /** YYYY-MM-DD, the day the strip and the facts describe. */
   date: string;
-  /** The search's own condition and temperature floor, used to dim a
-   * tee-time slot that fails them (see B2 in the fix-wave report).
-   * Default to "nothing is ever dimmed" so a caller that doesn't pass
-   * these (e.g. an older test fixture) sees the same grid as before
-   * this fix. */
+  /** What the golfer asked for. The strip marks each hour against
+   * these; omitting them marks every hour as qualifying. */
   minQuality?: Quality;
   minTempF?: number;
-  /** The holes the golfer actually asked for (9 or 18) — the tee-time
-   * grid is built for `Math.min(course.holes, requestedHoles)`, not
-   * always the course's full holes, so a 9-hole request doesn't get an
-   * 18-hole best-light calculation (see A4 in the fix-wave report).
-   * Defaults to 18 — no additional restriction beyond the course's own
-   * holes and the 18-hole round cap buildTeeTimes already applies. */
+  /** The holes the golfer asked for (9 or 18). Holes-before-dark is
+   * capped at `Math.min(course.holes, requestedHoles)`, so a 9-hole
+   * request at an 18-hole course is not told it can finish 18. */
   requestedHoles?: 9 | 18;
   /** The group size the golfer asked for, recorded on the calendar event
    * and (once booked) on the round itself. Defaults to a foursome,
    * matching DEFAULT_PREFS. */
   players?: 1 | 2 | 3 | 4;
-  /** The current moment, used only to floor the tee-time grid's first
-   * slot when `date` is today (see A1). Defaults to not flooring. */
-  now?: Date;
+  /**
+   * The hours this course can actually be played — daylight, calm air
+   * and the past already applied by the search. The strip draws these;
+   * it does not re-derive them, so the page and the results card can
+   * never disagree about what the day holds.
+   */
+  playableHours?: HourlyConditions[];
 };
 
 /** "14:20" from a Date, in local time — the form RoundEvent stores. */
 function toTeeTime(at: Date): string {
   return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
+
+/** A local Date for an HH:MM on a YYYY-MM-DD, never through UTC. */
+function localTimeOn(date: string, teeTime: string): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hours, minutes] = teeTime.split(':').map(Number);
+  return new Date(year, month - 1, day, hours, minutes);
 }
 
 /** Whether `date` is a real calendar day. The course page takes it from
@@ -147,7 +156,7 @@ function sunsetHeading(dateStr: string): string {
 /**
  * The course page: what the course *is* on the left (photo, schematics,
  * star rating, course numbers), what you can do about it on the right
- * (the sunset note, the day's facts, and the tee-time grid). Follows
+ * (the sunset note, the day's facts, and the hours). Follows
  * ResultsView's pattern — a plain component taking its data as props,
  * rendered directly in tests without a Next.js router context — which
  * is why "back" uses `window.history.back()` rather than next/navigation.
@@ -165,7 +174,7 @@ export function CourseView({
   minTempF,
   requestedHoles = 18,
   players = 4,
-  now,
+  playableHours = [],
 }: CourseViewProps) {
   // Moves focus to the heading whenever this view describes a different
   // course — the same reasoning as ResultsView's chip-driven refetch:
@@ -182,44 +191,30 @@ export function CourseView({
     headingRef.current?.focus();
   }, [course.id]);
 
-  const [selected, setSelected] = useState<number | null>(null);
-  // The tee time typed by hand at a course with no readable tee sheet.
-  // Every seeded course is currently in that state, so this — not the
-  // slot grid — is how a round reaches the app today.
+  // The tee time the golfer types. The one way a round reaches the app:
+  // typed rather than picked, because real tee times are at 7:40 and an
+  // hour-rounded round sends its calendar invite to the wrong time.
   const [handTime, setHandTime] = useState('');
-  // Whether the golfer has been out to the booking site. The app prompts
-  // on return from the deep link rather than polling the platform's
-  // reservations, so picking a slot is browsing and following the link
-  // is the only signal that a booking might have happened.
-  const [wentToBook, setWentToBook] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
-  const hasTeeSheet = course.platform !== 'none';
+
   // Capped to what was actually asked for (A4) — a 9-hole request on an
   // 18-hole course shouldn't have its best-light slot computed as if
   // the round were 18.
   const roundHoles = Math.min(course.holes, requestedHoles);
-  const slots = hasTeeSheet
-    ? buildTeeTimes(date, civilTwilightEnd, roundHoles, {
-        now,
-        forecastHours: forecast?.hours ?? [],
-        minQuality,
-        minTempF,
-      })
-    : [];
+
   const unknownLabel = weatherUnknownLabel(weather);
+
+  // The day, hour by hour. Empty when there is no forecast to read.
+  const cells = buildHourStrip(playableHours, minQuality ?? 0, minTempF ?? NO_TEMP_FLOOR);
 
   // The round the golfer has settled on, from whichever of the two
   // routes this course offers: a slot off the grid, or a time typed by
   // hand. Null until one of them yields a complete time — a calendar
   // link built from a half-typed hour would export the wrong event.
-  const teeTime = hasTeeSheet
-    ? selected !== null
-      ? toTeeTime(slots[selected].time)
-      : null
-    : isCompleteTeeTime(handTime)
-      ? handTime
-      : null;
+  // One route at every course: the time the golfer types. See the
+  // comment beside the field for why it is not picked off the strip.
+  const teeTime = isCompleteTeeTime(handTime) ? handTime : null;
 
   const roundEvent: RoundEvent | null =
     teeTime === null || !isCalendarDate(date)
@@ -230,14 +225,16 @@ export function CourseView({
           teeTime,
           players,
           // roundHoles is min(course.holes, requested), so a 27- or
-          // 36-hole course lands on 18; a 9-hole course on 9.
+          // 36-hole course lands on 18; a 9-hole course on 9. A course
+          // with 10 to 17 holes would be recorded as a nine — none
+          // exists in the directory (138 eighteens, 109 nines, one 27).
           holes: roundHoles >= 18 ? 18 : 9,
         };
 
-  // At a course with no readable tee sheet the typed time *is* the
-  // confirmation — the golfer is answering "booked one already?" — so
-  // there is no link to have followed first.
-  const canRecord = roundEvent !== null && (hasTeeSheet ? wentToBook : true);
+  // Typing a specific time is itself the deliberate act, so nothing is
+  // gated on having followed the booking link — which 11 courses do not
+  // have anyway.
+  const canRecord = roundEvent !== null;
 
   async function recordRound() {
     if (!roundEvent) return;
@@ -276,6 +273,27 @@ export function CourseView({
       )}
     </div>
   );
+
+  /**
+   * How much of a round the typed tee time still finishes in daylight.
+   * Zero when the time is past dusk — a statement, not a refusal: the
+   * round still records, because the golfer may know something the app
+   * does not.
+   */
+  /**
+   * Whether the typed time falls inside the hours this course can be
+   * played. `holesBeforeDark` only measures backwards from dusk, so a
+   * 4am time looked like sixteen hours of daylight and clamped up to a
+   * full round — the wrong figure, confidently stated.
+   */
+  const teeHour = teeTime === null ? null : Number(teeTime.split(':')[0]);
+  const beforePlay =
+    teeHour !== null && cells.length > 0 && teeHour < cells[0].hour;
+
+  const holesFromTeeTime =
+    teeTime === null || beforePlay
+      ? 0
+      : Math.min(holesBeforeDark(localTimeOn(date, teeTime), civilTwilightEnd), roundHoles);
 
   const calendarRow = roundEvent && (
     <div className="calrow">
@@ -423,89 +441,59 @@ export function CourseView({
               </div>
             </div>
 
-            {hasTeeSheet ? (
-              <>
-                <h2>Open tee times</h2>
-                {slots.length > 0 ? (
-                  <div className="slotgrid">
-                    {slots.map((slot, i) => (
-                      <button
-                        key={slot.time.toISOString()}
-                        type="button"
-                        className={`slot${slot.dim ? ' dim' : ''}`}
-                        aria-pressed={selected === i}
-                        onClick={() => setSelected(i)}
-                      >
-                        {slot.bestLight && <span className="pick">Best light</span>}
-                        <b>{formatClockTime(slot.time)}</b>
-                        <small>
-                          {slot.tempF !== null && `${Math.round(slot.tempF)}° · `}
-                          {slot.holes} {slot.holes === 1 ? 'hole' : 'holes'}
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="sample">
-                    Not enough daylight left on {formatWeekday(date)} to start a round here.
-                  </p>
-                )}
-                {slots.length > 0 && (
-                  <div className="stick">
-                    <a
-                      className="cta"
-                      href={course.bookingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setWentToBook(true)}
-                    >
-                      {selected === null
-                        ? 'Open their booking site'
-                        : `Book ${formatClockTime(slots[selected].time)} on their site`}
-                    </a>
-                    {recordRow}
-                    {calendarRow}
-                  </div>
-                )}
-              </>
+            <h2>The hours</h2>
+            {forecast === null ? (
+              <p className="sample">
+                {weather === 'unavailable'
+                  ? `Couldn't reach the weather service, so there are no hours to show.`
+                  : `The forecast doesn't reach ${formatWeekday(date)} yet, so there are no hours to show.`}{' '}
+                You can still record a round below.
+              </p>
+            ) : cells.length === 0 ? (
+              <p className="sample">
+                No playable hours on {formatWeekday(date)} — too dark, or too windy to play.
+              </p>
             ) : (
-              <>
-                <h2>Tee times</h2>
-                <div className="nosheet">
-                  <b>No tee sheet here yet</b>
-                  <p>
-                    {course.name} books through a system this app cannot read. The weather above
-                    is real; the open times are on their own site.
-                  </p>
-                  <a
-                    className="cta"
-                    href={course.bookingUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open their booking site
-                  </a>
-                  {/* Booked on their site? Tell the app what time, and the
-                      round can be watched and put in a calendar like any
-                      other. This is the spec's "entered by hand", and it
-                      is the only route open at every course seeded so
-                      far. */}
-                  <b>Booked one already?</b>
-                  <label className="vh" htmlFor="handTime">
-                    Tee time
-                  </label>
-                  <input
-                    id="handTime"
-                    type="time"
-                    className="textin"
-                    value={handTime}
-                    onChange={(e) => setHandTime(e.target.value)}
-                  />
-                </div>
-                {recordRow}
-                {calendarRow}
-              </>
+              <HourStrip cells={cells} />
             )}
+
+            <div className="stick">
+              {course.bookingUrl !== null && (
+                <a className="cta" href={course.bookingUrl} target="_blank" rel="noreferrer">
+                  Open their booking site
+                </a>
+              )}
+
+              {/* The single way a round is recorded, at every course.
+                  Typed rather than picked off the strip: real tee times
+                  are at 7:40, not 7:00, and an hour-rounded round puts
+                  its calendar invite up to 59 minutes wrong and points
+                  the watcher at the wrong hours. */}
+              <b>Booked one?</b>
+              <label className="vh" htmlFor="handTime">
+                Tee time
+              </label>
+              <input
+                id="handTime"
+                type="time"
+                className="textin"
+                value={handTime}
+                onChange={(e) => setHandTime(e.target.value)}
+              />
+
+              {roundEvent !== null && (
+                <p className="sample">
+                  {beforePlay
+                    ? `That's before the course is playable.`
+                    : holesFromTeeTime === 0
+                      ? `A round starting then won't finish before dark.`
+                      : `${holesFromTeeTime} holes before dark.`}
+                </p>
+              )}
+
+              {recordRow}
+              {calendarRow}
+            </div>
           </div>
         </div>
       </section>

@@ -87,3 +87,19 @@ export function formatFitWindow(w: FitWindow | null): string {
   const range = `Fits ${formatHour(w.fromHour)} to ${formatHour(w.toHour)}`;
   return w.intermittent ? `${range}, then on and off` : range;
 }
+
+/**
+ * How many of these hours meet both the quality bar and the temperature
+ * floor. The same predicate `bestFitWindow` runs on, counted rather than
+ * grouped into a run — so the window and the count can never disagree.
+ *
+ * Lives here rather than in the search because the browser needs it too:
+ * it is what re-decides a course when a chip moves.
+ */
+export function countQualifyingHours(
+  hours: HourlyConditions[],
+  minQuality: Quality,
+  minTempF: number,
+): number {
+  return hours.filter((h) => qualityOf(h) >= minQuality && h.tempF >= minTempF).length;
+}

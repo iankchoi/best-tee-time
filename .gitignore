@@ -36,3 +36,6 @@ coverage/
 
 # superpowers execution scratch (ledger, briefs, review packages)
 .superpowers/
+
+# course ingest cache (regenerable)
+.ingest-cache/

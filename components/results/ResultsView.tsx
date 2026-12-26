@@ -6,7 +6,9 @@ import type { Quality } from '../../lib/search/quality';
 import type { SortKey } from '../../lib/search/sort';
 import type { SearchResponse } from '../../app/api/search/search';
 import { CourseCard } from './CourseCard';
+import { partition, sortMatched, type Filters } from '../../lib/search/match';
 import { TEMP_OPTIONS, formatTempFloor } from '../wizard/prefs';
+import { COURSE_DATA_ATTRIBUTION, COURSE_DATA_ATTRIBUTION_URL } from '../../lib/courses/attribution';
 
 export type ResultsPrefs = {
   origin: { lat: number; lon: number; label: string };
@@ -35,6 +37,16 @@ type Props = {
 };
 
 const RADIUS_OPTIONS = [10, 25, 50, 75];
+
+/** "Sunday, January 4" from a YYYY-MM-DD, never through UTC. */
+function formatDayLabel(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}
 
 const CONDITION_OPTIONS: { value: Quality; label: string; icon: 'sun' | 'cloud' | 'rain' }[] = [
   { value: 3, label: 'Sunny and dry', icon: 'sun' },
@@ -89,6 +101,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
   const [sort, setSort] = useState<SortKey>('distance');
   const [data, setData] = useState(initialData);
   const [editing, setEditing] = useState<EditingChip>(null);
+  // The radius the rows on screen were fetched for. Narrowing below it
+  // is free; going past it needs the server.
+  const [fetchedRadius, setFetchedRadius] = useState(initialPrefs.radiusMiles);
+  const [openGroup, setOpenGroup] = useState<'none' | 'unfit' | 'unknown'>('none');
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [hideError, setHideError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Moves focus to the heading whenever a chip edit replaces the list —
@@ -142,6 +160,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
       if (requestId !== requestIdRef.current) return; // superseded while the body was arriving
 
       setData(next);
+      // Recorded here, not where the radius changed: every refetch —
+      // including a sort — fetches at whatever radius is current, and
+      // only a response that actually arrived tells us what the rows on
+      // screen cover. Setting it optimistically stranded the list at a
+      // narrow radius, and left a failed widen unable to be retried.
+      setFetchedRadius(nextPrefs.radiusMiles);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return; // intentional, not a failure
       if (requestId !== requestIdRef.current) return;
@@ -149,22 +173,29 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
     }
   }
 
+  /**
+   * Narrowing is free; widening is not.
+   *
+   * The server returned every course out to the radius that was asked
+   * for, so pulling the slider in is a filter over data already here.
+   * Pushing it out is a genuinely different set of courses and has to
+   * be fetched — the one control on this screen that still waits.
+   */
   function changeRadius(radiusMiles: number) {
+    const widening = radiusMiles > fetchedRadius;
     const next = { ...prefs, radiusMiles };
     setPrefs(next);
-    void refetch(next, sort);
+    if (widening) void refetch(next, sort);
   }
 
+  // Conditions and temperature never go back to the server: every row
+  // carries the hours, and `partition` re-decides them here.
   function changeQuality(minQuality: Quality) {
-    const next = { ...prefs, minQuality };
-    setPrefs(next);
-    void refetch(next, sort);
+    setPrefs({ ...prefs, minQuality });
   }
 
   function changeTemp(minTempF: number) {
-    const next = { ...prefs, minTempF };
-    setPrefs(next);
-    void refetch(next, sort);
+    setPrefs({ ...prefs, minTempF });
   }
 
   function changeSort(nextSort: SortKey) {
@@ -174,6 +205,74 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
 
   function toggleEditing(chip: Exclude<EditingChip, null>) {
     setEditing((current) => (current === chip ? null : chip));
+  }
+
+  // Re-decided here rather than on the server, which is what makes a
+  // chip change instant.
+  const filters: Filters = {
+    minQuality: prefs.minQuality,
+    minTempF: prefs.minTempF,
+    maxMiles: prefs.radiusMiles,
+  };
+  // A hidden course is gone from the screen entirely — not in the
+  // didn't-fit group, and not in the count. Hiding answers "this record
+  // is wrong", which is a different question from "not today".
+  // Out of radius and hidden are both "not on this screen", not weather
+  // verdicts. A sunny 68° course reading "Not a match" because it is
+  // twelve miles away would be a lie about why.
+  const visible = data.rows.filter(
+    (r) => !hidden.has(r.course.id) && r.miles <= prefs.radiusMiles,
+  );
+  const grouped = partition(visible, filters);
+  // Sorted here, not on the server: the server's hour count was computed
+  // under the filters the search ran with, and chips no longer refetch.
+  const fits = sortMatched(grouped.fits, sort);
+  const doesNotFit = sortMatched(grouped.doesNotFit, sort);
+  const unknown = sortMatched(grouped.unknown, sort);
+  const inRadius = visible.length;
+
+  /**
+   * Takes a course out of the list and tells the server.
+   *
+   * Deliberately not optimistic, unlike dismissing an alert: a course
+   * that disappears here and comes back on the next search is worse than
+   * one that never disappeared, because the golfer would stop trusting
+   * the control.
+   */
+  async function hide(courseId: string, nextHidden = true) {
+    setHideError(null);
+    try {
+      const response = await fetch('/api/courses/hidden', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ courseId, hidden: nextHidden }),
+      });
+      if (!response.ok) {
+        setHideError("Couldn't hide that course just now.");
+        return;
+      }
+    } catch {
+      setHideError("Couldn't hide that course just now.");
+      return;
+    }
+
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (nextHidden) next.add(courseId);
+      else next.delete(courseId);
+      return next;
+    });
+  }
+
+  /** Un-hides everything, on the server as well as here — local-only
+   *  would leave them hidden on the next search with nothing admitting
+   *  it. */
+  async function showHiddenAgain() {
+    await Promise.all([...hidden].map((courseId) => hide(courseId, false)));
+    // The server drops hidden courses from `rows`, so anything hidden
+    // before the last fetch is not in the data we hold. Without this the
+    // tally disappears and the courses do not come back.
+    void refetch(prefs, sort);
   }
 
   const locationLabel = prefs.origin.label || 'Massachusetts';
@@ -301,6 +400,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
           </div>
         </div>
 
+        {hideError && (
+          <div className="alert" role="alert">
+            <p>{hideError}</p>
+          </div>
+        )}
+
         {error && (
           <div className="alert" role="alert">
             <p>{error}</p>
@@ -318,16 +423,90 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
                 an element's own direct text-node children, not full
                 recursive textContent, so splitting this across elements
                 would make "8 within 50 miles" unmatchable as one phrase. */}
-            <p className="count">
-              {data.rows.length} within {prefs.radiusMiles} miles of {locationLabel}.
+            {/* Chips no longer refetch, so `data` does not change and the
+                focus-moving effect below never runs for them. This is what
+                tells a screen-reader user the list resized. */}
+            <p className="count" role="status" aria-live="polite">
+              {inRadius} within {prefs.radiusMiles} miles of {locationLabel}.
+              {fits.length > 0 && ` ${fits.length} fit.`}
             </p>
+
+            {fits.length === 0 && doesNotFit.length === 0 && unknown.length > 0 && (
+              <p className="empty">
+                The forecast doesn&rsquo;t reach {formatDayLabel(prefs.date)} yet. These courses are
+                within range; their weather isn&rsquo;t known.
+              </p>
+            )}
+
+            {fits.length === 0 && doesNotFit.length > 0 && (
+              <p className="empty">
+                None of the {doesNotFit.length} courses within {prefs.radiusMiles} miles fit what
+                you asked for. Loosen the conditions or the temperature above.
+              </p>
+            )}
+
             <div className="clist">
-              {data.rows.map((row) => (
-                <CourseCard key={row.course.id} row={row} prefs={prefs} />
+              {fits.map((row) => (
+                <CourseCard key={row.course.id} row={row} prefs={prefs} onHide={hide} />
               ))}
             </div>
+
+            {doesNotFit.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="linkbtn"
+                  aria-expanded={openGroup === 'unfit'}
+                  onClick={() => setOpenGroup(openGroup === 'unfit' ? 'none' : 'unfit')}
+                >
+                  {doesNotFit.length} that didn&rsquo;t fit
+                </button>
+                {openGroup === 'unfit' && (
+                  <div className="clist">
+                    {doesNotFit.map((row) => (
+                      <CourseCard key={row.course.id} row={row} prefs={prefs} onHide={hide} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {unknown.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="linkbtn"
+                  aria-expanded={openGroup === 'unknown'}
+                  onClick={() => setOpenGroup(openGroup === 'unknown' ? 'none' : 'unknown')}
+                >
+                  {unknown.length} with weather not known yet
+                </button>
+                {openGroup === 'unknown' && (
+                  <div className="clist">
+                    {unknown.map((row) => (
+                      <CourseCard key={row.course.id} row={row} prefs={prefs} onHide={hide} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
+
+        {hidden.size > 0 && (
+          <p className="count">
+            {hidden.size} hidden.{' '}
+            <button type="button" className="linkbtn" onClick={() => void showHiddenAgain()}>
+              Show them again
+            </button>
+          </p>
+        )}
+
+        <p className="sample">
+          <a href={COURSE_DATA_ATTRIBUTION_URL} target="_blank" rel="noreferrer">
+            {COURSE_DATA_ATTRIBUTION}
+          </a>
+        </p>
       </section>
     </div>
   );

@@ -66,9 +66,11 @@ export function RoundCard({ round, course, highF, lit }: Props) {
           </span>
           <span className="tag">{round.holes} holes</span>
         </div>
-        <a className="linkbtn" href={course.bookingUrl} target="_blank" rel="noreferrer">
-          Their site
-        </a>
+        {course.bookingUrl !== null && (
+          <a className="linkbtn" href={course.bookingUrl} target="_blank" rel="noreferrer">
+            Their site
+          </a>
+        )}
       </div>
       <div className="calrow">
         <a className="linkbtn" href={icsDataUrl(round, course)} download={`${course.id}.ics`}>

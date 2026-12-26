@@ -230,4 +230,20 @@ describe('SearchWizard', () => {
     await userEvent.click(screen.getByRole('button', { name: /next|continue/i }));
     expect(screen.getByRole('link', { name: /^home$/i })).toHaveAttribute('href', '/');
   });
+
+  test('the conditions step no longer promises that nothing will be hidden', async () => {
+    stubGeolocation({ missing: true });
+    render(<SearchWizard />);
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.queryByText(/marks tee times/i)).toBeNull();
+  });
+
+  test('it says what the filter actually does', async () => {
+    stubGeolocation({ missing: true });
+    render(<SearchWizard />);
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/hidden, not just marked/i)).toBeInTheDocument();
+  });
 });

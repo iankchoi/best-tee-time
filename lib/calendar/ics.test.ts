@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { Course } from '../courses/types';
-import { courseById } from '../courses/directory';
+import { allCourses, courseById } from '../courses/directory';
 import type { RoundEvent } from '../rounds/types';
 import { buildIcs, icsDataUrl } from './ics';
 
@@ -29,7 +29,8 @@ describe('buildIcs', () => {
   test('the event names the course and carries its town', () => {
     const ics = buildIcs(EVENT, GW);
     expect(ics).toContain('SUMMARY:Golf — George Wright Golf Course');
-    expect(ics).toContain('LOCATION:Boston\\, MA');
+    // The town comes from the directory, which an ingest can change.
+    expect(ics).toContain(`LOCATION:${GW.town}\\, MA`);
   });
 
   test('the event runs for the round, not a point in time', () => {
@@ -70,7 +71,12 @@ describe('RFC 5545 line length', () => {
   // Every content line must be 75 octets or fewer, folded otherwise.
   // 5 of the 28 seeded courses have a booking URL long enough to push
   // DESCRIPTION well past that; the fixture course alone does not.
-  const LONGEST = courseById('mount-hood-golf-course') as Course;
+  // The course whose booking link makes the longest DESCRIPTION line —
+  // found from the directory, so a re-ingest cannot quietly leave this
+  // test exercising a line that no longer needs folding.
+  const LONGEST = allCourses()
+    .filter((c) => c.bookingUrl !== null)
+    .reduce((a, b) => (b.bookingUrl!.length > a.bookingUrl!.length ? b : a));
 
   function octets(line: string): number {
     return Buffer.byteLength(line, 'utf8');

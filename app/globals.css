@@ -269,6 +269,12 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
    second link: one link, one tab stop, and the text stays selectable. */
 .ccard.clickable { position: relative; }
 .ccard.clickable .cnm a::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+/* Anything genuinely interactive on the card has to sit above that
+   overlay, or the overlay takes the click and the control silently
+   navigates instead of doing its job. Verified with elementFromPoint:
+   without this, a click on Hide lands on the course-name <a>. */
+.ccard.clickable .ctags button { position: relative; z-index: 1; }
+.ccard.clickable .ctags button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .ccard.clickable:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
 .ccard:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .crow1 { display: flex; align-items: flex-start; gap: .7rem; }
@@ -371,31 +377,33 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
 .facthead { display: flex; align-items: center; gap: .3rem; color: var(--ink-3); }
 .facthead svg { flex: none; }
 
-.slotgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; }
-.slot {
-  font: inherit; cursor: pointer; text-align: center; color: var(--ink);
-  background: var(--card); border: 2px solid var(--line-2); border-bottom-width: 4px;
-  border-radius: 14px; padding: .65rem .4rem; display: grid; gap: .15rem; min-height: 76px;
-  position: relative;
-}
-.slot b { font-size: 1.05rem; font-weight: 800; }
-.slot small { font-size: .8rem; font-weight: 700; color: var(--ink-3); }
-.slot:hover { background: var(--brand-wash); }
-.slot[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-wash); color: var(--brand); }
-.slot[aria-pressed="true"] small { color: var(--brand); }
-.slot:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.slot.dim { opacity: .52; }
-.slot .pick {
-  position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
-  background: var(--red); color: var(--on-red); font-size: .68rem; font-weight: 800;
-  padding: .1rem .45rem; border-radius: 999px; letter-spacing: .02em; white-space: nowrap;
-}
-.nosheet { border: 2px dashed var(--line-2); border-radius: 16px; padding: 1.1rem; display: grid; gap: .5rem; text-align: center; color: var(--ink-2); }
-.nosheet b { color: var(--ink); font-weight: 800; }
-.nosheet p { margin: 0; font-size: .92rem; font-weight: 500; }
 /* in flow, not pinned: four buttons pinned to the bottom edge cover the times above them */
 .stick { background: var(--ground); padding: .9rem 0 .2rem; margin-top: 1.2rem; border-top: 2px solid var(--line); }
 .stick .cta { margin-top: 0; }
+
+/* ---------- the hour strip ----------
+   New here: there was no mockup for it, since the page used to show an
+   invented tee-time grid instead of the day. Built from the existing
+   tokens and the .tag idiom. */
+.runphrase { margin: .9rem 0 .4rem; font-size: .95rem; font-weight: 800; color: var(--brand); }
+.hourstrip {
+  display: flex; gap: .35rem; overflow-x: auto; padding-bottom: .4rem;
+  list-style: none; margin: 0; padding-left: 0;
+  /* the strip scrolls inside itself; the page never scrolls sideways */
+  scrollbar-width: thin;
+}
+.hcell {
+  flex: 0 0 auto; min-width: 4.1rem; display: grid; gap: .1rem; justify-items: center;
+  padding: .5rem .35rem; border-radius: 12px;
+  border: 2px solid var(--line-2); background: var(--card); color: var(--ink-3);
+}
+.hourstrip:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 12px; }
+.hcell small { font-size: .72rem; font-weight: 700; }
+.hcell b { font-size: 1rem; font-weight: 800; color: var(--ink); }
+.hcell.fits { border-color: var(--brand); color: var(--brand); }
+.hcell.fits b { color: var(--brand); }
+/* the run the search was decided on, filled rather than merely outlined */
+.hcell.best { background: var(--brand-wash); }
 
 /* ---------- home ---------- */
 .hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
@@ -463,7 +471,7 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
 [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .opt, .ccard, .slot, .cta, .back, .chip { transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .06s ease, box-shadow .06s ease; }
+  .opt, .ccard, .cta, .back, .chip { transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .06s ease, box-shadow .06s ease; }
   .bar i { transition: width .3s cubic-bezier(.4,0,.2,1); }
 }
 @media (max-width: 420px) { .opts.three { grid-template-columns: 1fr 1fr; } }

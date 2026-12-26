@@ -22,7 +22,7 @@ describe('googleCalendarUrl', () => {
     expect(url.searchParams.get('text')).toBe('Golf — George Wright Golf Course');
     // April is EDT, UTC-4: 14:20 → 18:20Z, 18:35 → 22:35Z
     expect(url.searchParams.get('dates')).toBe('20270417T182000Z/20270417T223500Z');
-    expect(url.searchParams.get('location')).toBe('Boston, MA');
+    expect(url.searchParams.get('location')).toBe(`${GW.town}, MA`);
   });
 
   test('a nine-hole round ends earlier here too', () => {

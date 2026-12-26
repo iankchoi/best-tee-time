@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import type { Course, Platform } from '../courses/types';
+import type {Course} from '../courses/types';
 import type { DayForecast, HourlyConditions } from '../weather/types';
 import { sortCourses, type SortKey, type ScoredCourse } from './sort';
 
@@ -25,7 +25,8 @@ function row(overrides: Partial<ScoredCourse> & { courseOverrides?: Partial<Cour
     rating: 73.5,
     placeId: null,
     bookingUrl: 'https://example.com',
-    platform: 'none' as Platform,
+    access: 'public',
+    sourceId: null,
   };
 
   const defaultHour: HourlyConditions = {
@@ -54,6 +55,7 @@ function row(overrides: Partial<ScoredCourse> & { courseOverrides?: Partial<Cour
     forecast,
     fit: overrides.fit ?? null,
     qualifyingHours: overrides.qualifyingHours ?? 5,
+    playableHours: overrides.playableHours ?? [],
     status: overrides.status ?? (forecast === null ? 'unavailable' : 'ok'),
   };
 }

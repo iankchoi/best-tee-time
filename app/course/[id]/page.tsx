@@ -129,6 +129,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
       place={place}
       weather={data.weather}
       forecast={row?.forecast ?? null}
+      playableHours={row?.playableHours ?? []}
       fit={row?.fit ?? null}
       sunset={data.sunset}
       civilTwilightEnd={civilTwilightEnd}
@@ -137,7 +138,6 @@ export default async function CoursePage({ params, searchParams }: Props) {
       minTempF={minTempF}
       requestedHoles={holes}
       players={players}
-      now={now}
     />
   );
 }

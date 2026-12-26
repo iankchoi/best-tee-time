@@ -1,5 +1,6 @@
 import coursesData from '../../data/ma-courses.json';
 import type { Course } from './types';
+import { COURSE_ID_ALIASES } from './aliases';
 
 const courses: Course[] = coursesData as Course[];
 
@@ -15,7 +16,19 @@ export function allCourses(): Course[] {
   return [...courses];
 }
 
-/** Looks up a single course by id, or undefined if no course has that id. */
+/**
+ * Looks up a single course by id, or undefined if no course has that id.
+ *
+ * Falls back to the alias map for ids this directory used to use. A round
+ * booked before the directory was re-ingested still points at the old id,
+ * and a lookup that returned undefined would make that round vanish from
+ * the home screen and stop the watcher — silently, since both treat an
+ * unknown course as nothing to render.
+ */
 export function courseById(id: string): Course | undefined {
-  return byId.get(id);
+  const direct = byId.get(id);
+  if (direct) return direct;
+
+  const alias = COURSE_ID_ALIASES[id];
+  return alias ? byId.get(alias) : undefined;
 }

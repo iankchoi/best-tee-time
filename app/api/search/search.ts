@@ -1,11 +1,13 @@
 import type { Course, LatLon } from '../../../lib/courses/types';
 import { allCourses } from '../../../lib/courses/directory';
+import { hiddenCourseIds } from '../../../lib/courses/hidden';
 import { coursesWithin, distanceMiles } from '../../../lib/geo/distance';
 import { sunTimes } from '../../../lib/daylight/sun';
-import { fetchDayForecast } from '../../../lib/weather/open-meteo';
+import { fetchDayForecast, fetchDayForecasts } from '../../../lib/weather/open-meteo';
 import type { DayForecast, HourlyConditions } from '../../../lib/weather/types';
-import { qualityOf, type Quality } from '../../../lib/search/quality';
-import { bestFitWindow } from '../../../lib/search/fit-window';
+import type { Quality } from '../../../lib/search/quality';
+import { isWindPlayable } from '../../../lib/search/wind';
+import { bestFitWindow, countQualifyingHours } from '../../../lib/search/fit-window';
 import { sortCourses, type ScoredCourse, type SortKey } from '../../../lib/search/sort';
 import { recordSnapshot } from '../../../lib/db/snapshots';
 import {
@@ -88,7 +90,13 @@ function playableHours(
   startHour: number,
 ): HourlyConditions[] {
   const lastPlayableHour = civilTwilightEnd.getHours();
-  return hours.filter((h) => h.hour >= startHour && h.hour <= lastPlayableHour);
+  // Wind joins daylight here rather than in the quality grade, so every
+  // consumer downstream — the fit window, the qualifying-hour count,
+  // the course page's grid — inherits it without knowing about wind.
+  // An hour removed cannot be argued back in by a conditions chip.
+  return hours.filter(
+    (h) => h.hour >= startHour && h.hour <= lastPlayableHour && isWindPlayable(h),
+  );
 }
 
 /**
@@ -112,14 +120,6 @@ function dayPhraseFor(dateStr: string, daysAhead: number): string {
   if (daysAhead === 1) return 'tomorrow evening';
   const weekday = localNoonFor(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
   return `${weekday} evening`;
-}
-
-function countQualifyingHours(
-  hours: HourlyConditions[],
-  minQuality: Quality,
-  minTempF: number,
-): number {
-  return hours.filter((h) => qualityOf(h) >= minQuality && h.tempF >= minTempF).length;
 }
 
 /**
@@ -205,11 +205,20 @@ export async function search(
   sortKey: SortKey = 'distance',
   now: Date = new Date(),
 ): Promise<SearchResponse> {
-  const inRadius = coursesWithin(allCourses(), prefs.origin, prefs.radiusMiles);
+  // A course the author has hidden never reaches the forecast call, and
+  // is not counted among what was in radius — it is not a course he was
+  // offered and declined, it is one he has taken out of his own search.
+  const hidden = hiddenCourseIds();
+  const inRadius = coursesWithin(allCourses(), prefs.origin, prefs.radiusMiles).filter(
+    (course) => !hidden.has(course.id),
+  );
   const totalInRadius = inRadius.length;
 
+  // One request for every course in radius rather than one each. At 275
+  // courses a 50-mile search is ~190 of them; as separate requests that
+  // is slow and close to Open-Meteo's free-tier ceiling.
   const [rowResults, sunset] = await Promise.all([
-    Promise.all(inRadius.map((course) => fetchDayForecast(course, prefs.date, now))),
+    fetchDayForecasts(inRadius, prefs.date, now),
     assembleSunset(prefs, now),
   ]);
 
@@ -240,7 +249,10 @@ function buildRow(
   const miles = distanceMiles(prefs.origin, course);
 
   if (result.status !== 'ok') {
-    return { course, miles, forecast: null, fit: null, qualifyingHours: 0, status: result.status };
+    return {
+      course, miles, forecast: null, fit: null, qualifyingHours: 0,
+      playableHours: [], status: result.status,
+    };
   }
 
   const forecast: DayForecast = result.forecast;
@@ -252,5 +264,5 @@ function buildRow(
 
   recordSnapshot(course.id, prefs.date, forecast);
 
-  return { course, miles, forecast, fit, qualifyingHours, status: 'ok' };
+  return { course, miles, forecast, fit, qualifyingHours, playableHours: playable, status: 'ok' };
 }

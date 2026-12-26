@@ -33,6 +33,33 @@ type OpenMeteoResponse = {
   };
 };
 
+/**
+ * Open-Meteo accepts many coordinates in one request, which is what makes
+ * a directory of 276 courses affordable: a 50-mile search is one call
+ * rather than 187. The URL has a practical length ceiling, so requests
+ * are chunked.
+ */
+export const MAX_POINTS_PER_REQUEST = 150;
+
+function buildMultiRequestUrl(points: readonly LatLon[], date: string): string {
+  const url = new URL(OPEN_METEO_URL);
+  url.searchParams.set('latitude', points.map((p) => p.lat).join(','));
+  url.searchParams.set('longitude', points.map((p) => p.lon).join(','));
+  url.searchParams.set('hourly', HOURLY_FIELDS.join(','));
+  url.searchParams.set('temperature_unit', 'fahrenheit');
+  url.searchParams.set('wind_speed_unit', 'mph');
+  url.searchParams.set('timezone', 'America/New_York');
+  url.searchParams.set('start_date', date);
+  url.searchParams.set('end_date', date);
+  return url.toString();
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
 function buildRequestUrl(at: LatLon, date: string): string {
   const url = new URL(OPEN_METEO_URL);
   url.searchParams.set('latitude', String(at.lat));
@@ -144,4 +171,68 @@ export async function fetchDayForecast(
   } catch (error) {
     return { status: 'unavailable', reason: failureReason(error) };
   }
+}
+
+/**
+ * One day's forecast for many points, in as few requests as possible.
+ *
+ * Results come back **positionally**: `results[i]` is the forecast for
+ * `points[i]`. That is also the dangerous part — if a response carried
+ * fewer entries than the request asked for, pairing what arrived against
+ * the points in order would put every course's weather onto a different
+ * course, silently and plausibly. So a chunk whose entry count does not
+ * match its point count marks that whole chunk unavailable rather than
+ * guessing which entry belongs to whom.
+ *
+ * Never throws, for the same reason `fetchDayForecast` never does.
+ */
+export async function fetchDayForecasts(
+  points: readonly LatLon[],
+  date: string,
+  today: Date = new Date(),
+): Promise<ForecastResult[]> {
+  if (points.length === 0) return [];
+  if (!isWithinForecastHorizon(date, today)) {
+    return points.map(() => ({ status: 'beyond-horizon' }));
+  }
+
+  const chunks = chunk(points, MAX_POINTS_PER_REQUEST);
+  const settled = await Promise.all(chunks.map((group) => fetchChunk(group, date)));
+  return settled.flat();
+}
+
+async function fetchChunk(points: readonly LatLon[], date: string): Promise<ForecastResult[]> {
+  const fail = (reason: string): ForecastResult[] =>
+    points.map(() => ({ status: 'unavailable', reason }));
+
+  let response: Response;
+  try {
+    response = await fetch(buildMultiRequestUrl(points, date));
+  } catch (error) {
+    return fail(failureReason(error));
+  }
+
+  if (!response.ok) return fail(`provider returned status ${response.status}`);
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    return fail(failureReason(error));
+  }
+
+  // A one-coordinate request may be answered with a bare object rather
+  // than an array of one.
+  const entries = Array.isArray(body) ? body : [body];
+  if (entries.length !== points.length) {
+    return fail(`provider returned ${entries.length} forecasts for ${points.length} points`);
+  }
+
+  return entries.map((entry) => {
+    try {
+      return { status: 'ok', forecast: parseDayForecast(date, entry as OpenMeteoResponse) };
+    } catch (error) {
+      return { status: 'unavailable', reason: failureReason(error) };
+    }
+  });
 }

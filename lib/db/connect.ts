@@ -2,6 +2,7 @@ import path from 'node:path';
 import { openDb } from './schema';
 import { setDb as setSnapshotDb } from './snapshots';
 import { setDb as setRoundDb } from '../rounds/store';
+import { setDb as setHiddenDb } from '../courses/hidden';
 
 const DB_PATH = path.join(process.cwd(), 'data', 'app.db');
 
@@ -29,5 +30,6 @@ export function ensureDb(): void {
   const db = openDb(DB_PATH);
   setSnapshotDb(db);
   setRoundDb(db);
+  setHiddenDb(db);
   initialized = true;
 }
