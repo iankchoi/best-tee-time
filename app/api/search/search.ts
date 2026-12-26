@@ -7,7 +7,7 @@ import { fetchDayForecast, fetchDayForecasts } from '../../../lib/weather/open-m
 import type { DayForecast, HourlyConditions } from '../../../lib/weather/types';
 import { qualityOf, type Quality } from '../../../lib/search/quality';
 import { isWindPlayable } from '../../../lib/search/wind';
-import { bestFitWindow } from '../../../lib/search/fit-window';
+import { bestFitWindow, countQualifyingHours } from '../../../lib/search/fit-window';
 import { sortCourses, type ScoredCourse, type SortKey } from '../../../lib/search/sort';
 import { recordSnapshot } from '../../../lib/db/snapshots';
 import {
@@ -120,14 +120,6 @@ function dayPhraseFor(dateStr: string, daysAhead: number): string {
   if (daysAhead === 1) return 'tomorrow evening';
   const weekday = localNoonFor(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
   return `${weekday} evening`;
-}
-
-function countQualifyingHours(
-  hours: HourlyConditions[],
-  minQuality: Quality,
-  minTempF: number,
-): number {
-  return hours.filter((h) => qualityOf(h) >= minQuality && h.tempF >= minTempF).length;
 }
 
 /**
