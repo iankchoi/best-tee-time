@@ -56,6 +56,8 @@ function makeRow(overrides: Partial<ScoredCourse> = {}): ScoredCourse {
     forecast,
     fit: { fromHour: 11, toHour: 17, intermittent: false },
     qualifyingHours: 6,
+    // Daylight hours; the browser re-decides what fits from these.
+    playableHours: Array.from({ length: 13 }, (_, i) => hour(i + 6)),
     status: 'ok',
     ...overrides,
   };

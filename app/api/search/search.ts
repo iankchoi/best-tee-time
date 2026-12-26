@@ -257,7 +257,10 @@ function buildRow(
   const miles = distanceMiles(prefs.origin, course);
 
   if (result.status !== 'ok') {
-    return { course, miles, forecast: null, fit: null, qualifyingHours: 0, status: result.status };
+    return {
+      course, miles, forecast: null, fit: null, qualifyingHours: 0,
+      playableHours: [], status: result.status,
+    };
   }
 
   const forecast: DayForecast = result.forecast;
@@ -269,5 +272,5 @@ function buildRow(
 
   recordSnapshot(course.id, prefs.date, forecast);
 
-  return { course, miles, forecast, fit, qualifyingHours, status: 'ok' };
+  return { course, miles, forecast, fit, qualifyingHours, playableHours: playable, status: 'ok' };
 }

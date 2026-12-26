@@ -1,4 +1,4 @@
-import type { DayForecast } from '../weather/types';
+import type { DayForecast, HourlyConditions } from '../weather/types';
 import type { FitWindow } from './fit-window';
 import type { Course } from '../courses/types';
 
@@ -10,6 +10,16 @@ export type ScoredCourse = {
   forecast: DayForecast | null;
   fit: FitWindow | null;
   qualifyingHours: number;
+  /**
+   * The hours this course could actually be played: daylight and calm
+   * air already applied, and the past already trimmed when the search is
+   * for today.
+   *
+   * Carried on the row so the browser can re-decide what fits when a
+   * chip moves, without going back to the server. Empty whenever
+   * `status` is not 'ok' — there is no day to report.
+   */
+  playableHours: HourlyConditions[];
   /** This course's own forecast fetch outcome — 'ok' only when `forecast`
    * is non-null. Kept distinct from the search-wide weather status so a
    * reader that only has the aggregate can't mislabel one course's own

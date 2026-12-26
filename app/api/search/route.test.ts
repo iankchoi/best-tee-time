@@ -24,6 +24,7 @@ const CONCORD = { lat: 42.46, lon: -71.35 };
 
 /** A day comfortably inside the 7-day forecast horizon, computed relative
  * to the real clock rather than hardcoded, so this suite doesn't rot. */
+const FAR_DATE = toISODate(new Date(Date.now() + 40 * 86400000));
 const TOMORROW = toISODate(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
 const PREFS: SearchPrefs = {
@@ -348,5 +349,40 @@ describe('GET /api/search', () => {
     stubDefaultWeatherWithWind(40);
     const data = await search(PREFS, 'distance');
     expect(data.rows[0]).toMatchObject({ status: 'ok', qualifyingHours: 0, fit: null });
+  });
+
+  test('a row carries the hours a golfer could actually play', async () => {
+    stubDefaultWeather();
+    const [row] = (await search(PREFS, 'distance')).rows;
+    expect(row.playableHours.length).toBeGreaterThan(0);
+    // Trimmed to daylight and calm air, not the whole 24.
+    expect(row.playableHours.length).toBeLessThan(24);
+  });
+
+  test('those hours are the ones the server judged against', async () => {
+    stubDefaultWeather();
+    const [row] = (await search({ ...PREFS, minQuality: 0, minTempF: -99 }, 'distance')).rows;
+    expect(row.qualifyingHours).toBe(row.playableHours.length);
+  });
+
+  test('a windy day leaves fewer hours on the row, not just a lower count', async () => {
+    stubDefaultWeatherWithWind(40);
+    const [row] = (await search(PREFS, 'distance')).rows;
+    expect(row.playableHours).toEqual([]);
+  });
+
+  // Review focus 2 and 3: unknown weather is not a bad match.
+  test('a course past the horizon carries no hours but still appears', async () => {
+    stubDefaultWeather();
+    const data = await search({ ...PREFS, date: FAR_DATE }, 'distance');
+    expect(data.rows.length).toBeGreaterThan(0);
+    expect(data.rows.every((r) => r.status === 'beyond-horizon')).toBe(true);
+    expect(data.rows.every((r) => r.playableHours.length === 0)).toBe(true);
+  });
+
+  test('a course whose forecast failed is distinguishable from one past the horizon', async () => {
+    stubWeather({ status: 'unavailable', reason: 'offline' });
+    const data = await search(PREFS, 'distance');
+    expect(data.rows.every((r) => r.status === 'unavailable')).toBe(true);
   });
 });
