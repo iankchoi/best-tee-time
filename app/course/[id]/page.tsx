@@ -22,8 +22,23 @@ function localNoonFor(dateStr: string): Date {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
+/**
+ * The single value of a query parameter, or undefined when it carries
+ * nothing usable.
+ *
+ * An empty or blank parameter — `?minTempF=`, as a stale bookmark or a
+ * hand-edited URL produces — is treated as absent rather than as a
+ * value, because every caller below would otherwise read it as one:
+ * `Number('')` is 0, which passes a finiteness check and becomes a 0°F
+ * floor or a quality-0 threshold, and `''` is not nullish, so it
+ * survives `?? DEFAULT_PREFS.date` and reaches `localNoonFor('')` as an
+ * invalid day. Collapsing it to undefined here is what makes
+ * `parseDayPrefs`'s field-by-field fallback mean what it says.
+ */
 function first(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
+  const single = Array.isArray(value) ? value[0] : value;
+  if (single === undefined || single.trim() === '') return undefined;
+  return single;
 }
 
 type DayPrefs = {
