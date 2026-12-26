@@ -8,6 +8,7 @@ const API = 'https://api.opengolfapi.org/v1';
 const STATE = 'MA';
 const CACHE_DIR = path.join(process.cwd(), '.ingest-cache');
 const OUT = path.join(process.cwd(), 'data', 'ma-courses.json');
+const ALIASES_OUT = path.join(process.cwd(), 'data', 'course-aliases.json');
 
 /** Courtesy spacing between calls to a free service nobody asked to be polled. */
 const REQUEST_SPACING_MS = 120;
@@ -196,6 +197,158 @@ export function toCourse(
   };
 }
 
+/**
+ * Within this, two records with a shared distinctive name describe the
+ * same piece of ground. Generous on purpose: a golf course is over a
+ * kilometre across and the source pins different parts of one — Granite
+ * Links' two records are 567m apart. The name check, not the distance,
+ * is what keeps neighbouring clubs separate.
+ */
+const SAME_PLACE_KM = 1.5;
+
+/** Words that appear in half the course names in Massachusetts. Two names
+ *  sharing only these have not been shown to be the same place. */
+const COMMON_NAME_WORDS = new Set([
+  'golf', 'course', 'club', 'country', 'links', 'the', 'at', 'and', 'of',
+  'municipal', 'public', 'national', 'park', 'nine', 'course18', 'hole',
+]);
+
+function nameTokens(name: string): Set<string> {
+  return new Set(
+    name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+      .filter((w) => w.length > 2 && !COMMON_NAME_WORDS.has(w)),
+  );
+}
+
+function kmApart(a: Course, b: Course): number {
+  return Math.hypot(
+    (a.lat - b.lat) * 111,
+    (a.lon - b.lon) * 111 * Math.cos((a.lat * Math.PI) / 180),
+  );
+}
+
+/**
+ * Whether two records are the same facility: the same piece of ground
+ * *and* a shared distinctive word in their names.
+ *
+ * Both halves are load-bearing. Distance alone fuses Country Club Of
+ * Billerica with Tewksbury Country Club, and Delmont with Hazelton —
+ * different clubs that happen to be neighbours. Name alone fuses the two
+ * Oak Ridges, which are forty miles apart. A shared booking site is not
+ * evidence at all: Yarmouth books Bass River and Bayberry Hills, two
+ * genuinely different courses, through one address.
+ */
+function sameFacility(a: Course, b: Course): boolean {
+  if (kmApart(a, b) >= SAME_PLACE_KM) return false;
+  const left = nameTokens(a.name);
+  const right = nameTokens(b.name);
+  return [...left].some((w) => right.has(w));
+}
+
+/** How many of the numbers a golfer reads this record actually has. */
+function completeness(c: Course): number {
+  return [c.par, c.yards, c.slope, c.rating, c.bookingUrl].filter((v) => v !== null).length;
+}
+
+/**
+ * A record that names a practice facility rather than a course. Such a
+ * record is kept when it is all there is for a place, but it must never
+ * become the name standing for a course a golfer plays: "Juniper Hill -
+ * Golf Teaching Center" carries fuller numbers than the course itself,
+ * so completeness alone would put the teaching centre on the results
+ * screen instead of Juniper Hill.
+ */
+function isPracticeFacility(c: Course): boolean {
+  return /teaching|academy|driving range|pitch\s*(&|and)?\s*putt|golf center|golf centre/i.test(c.name);
+}
+
+/**
+ * Collapses a multi-course facility to one entry.
+ *
+ * The source lists Granite Links four times — the club and each of its
+ * three nines, at identical coordinates — and Crosswinds four, Pinehills
+ * three, Ponkapoag three. For an app that answers "where is the weather
+ * good", those are one drive, one forecast and one row; four of them is
+ * the wall of results the design rules out.
+ *
+ * The survivor is the record carrying the most numbers, and between
+ * equals the plainer name, which is almost always the facility rather
+ * than one of its nines.
+ *
+ * Every id that disappears is returned as an alias to the one that
+ * survived, so a round booked against a collapsed course still resolves.
+ * Losing an id silently is how rounds vanish from the home screen.
+ */
+export function collapseFacilities(input: Course[]): {
+  courses: Course[];
+  aliases: Record<string, string>;
+} {
+  let courses: Course[] = [];
+  const aliases: Record<string, string> = {};
+  const used = new Set<string>();
+
+  for (const [i, course] of input.entries()) {
+    if (used.has(course.id)) continue;
+
+    const group = [course];
+    used.add(course.id);
+    for (const other of input.slice(i + 1)) {
+      if (!used.has(other.id) && group.some((g) => sameFacility(g, other))) {
+        group.push(other);
+        used.add(other.id);
+      }
+    }
+
+    const survivor = group.reduce((best, c) => {
+      // A practice facility loses to any real course at the same place,
+      // whatever its numbers say.
+      const byKind = Number(isPracticeFacility(best)) - Number(isPracticeFacility(c));
+      if (byKind !== 0) return byKind > 0 ? c : best;
+
+      const byData = completeness(c) - completeness(best);
+      if (byData !== 0) return byData > 0 ? c : best;
+
+      return c.name.length < best.name.length ? c : best;
+    });
+
+    courses.push(survivor);
+    for (const c of group) if (c.id !== survivor.id) aliases[c.id] = survivor.id;
+  }
+
+  return { courses, aliases };
+}
+
+/**
+ * Folds a fresh round of collapse aliases into those already on file.
+ *
+ * Re-running the collapse must never retire an alias. If a previous
+ * survivor has itself now been collapsed, every alias pointing at it is
+ * re-pointed at the new survivor — otherwise a round booked against the
+ * old id resolves to a course that no longer exists, which is the silent
+ * disappearance this whole mechanism exists to prevent.
+ */
+export function mergeAliases(
+  existing: Record<string, string>,
+  fresh: Record<string, string>,
+): Record<string, string> {
+  const resolve = (id: string): string => {
+    const seen = new Set<string>();
+    let current = id;
+    while (fresh[current] && !seen.has(current)) {
+      seen.add(current);
+      current = fresh[current];
+    }
+    return current;
+  };
+
+  const merged: Record<string, string> = {};
+  for (const [from, to] of Object.entries({ ...existing, ...fresh })) {
+    const target = resolve(to);
+    if (target !== from) merged[from] = target;
+  }
+  return merged;
+}
+
 // ---------------------------------------------------------------------------
 // The runner. Everything below talks to the network; everything above is pure.
 // ---------------------------------------------------------------------------
@@ -276,13 +429,52 @@ async function fetchListings(): Promise<SourceListing[]> {
   return [...seen.values()];
 }
 
+/**
+ * Re-applies the pure parts of the ingest to the directory already on
+ * disk, with no network at all.
+ *
+ * Needed because the only uncached call is the listing, and the source
+ * has been observed answering 200 with zero courses for every query —
+ * at which point a full run can do nothing, while a change to a pure
+ * rule like the facility collapse still should.
+ */
+function writeAliases(fresh: Record<string, string>): void {
+  const existing: Record<string, string> = existsSync(ALIASES_OUT)
+    ? JSON.parse(readFileSync(ALIASES_OUT, 'utf8'))
+    : {};
+  const temp = `${ALIASES_OUT}.partial`;
+  writeFileSync(temp, `${JSON.stringify(mergeAliases(existing, fresh), null, 2)}\n`);
+  renameSync(temp, ALIASES_OUT);
+}
+
+function collapseOnly(): void {
+  const existing: Course[] = JSON.parse(readFileSync(OUT, 'utf8'));
+  const collapsed = collapseFacilities(existing);
+
+  console.log(
+    `Collapsed ${existing.length - collapsed.courses.length} duplicate facility record(s); ` +
+      `${collapsed.courses.length} courses remain.`,
+  );
+
+  const temp = `${OUT}.partial`;
+  writeFileSync(temp, `${JSON.stringify(collapsed.courses, null, 2)}\n`);
+  renameSync(temp, OUT);
+
+  writeAliases(collapsed.aliases);
+}
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--collapse-only')) {
+    collapseOnly();
+    return;
+  }
+
   console.log('Fetching the Massachusetts listing…');
   const listings = (await fetchListings()).filter((l) => isPlayable(l.type));
   console.log(`${listings.length} publicly bookable courses.`);
 
   const taken = new Set<string>(Object.values(LEGACY_IDS));
-  const courses: Course[] = [];
+  let courses: Course[] = [];
 
   for (const [index, listing] of listings.entries()) {
     const detail = await cached(`${listing.id}-detail`, () => getJson(`${API}/courses/${listing.id}`) as Promise<SourceDetail>);
@@ -305,6 +497,14 @@ async function main(): Promise<void> {
 
     if ((index + 1) % 25 === 0) console.log(`  ${index + 1}/${listings.length}`);
   }
+
+  // The source lists multi-course facilities once per course; one place
+  // is one row here.
+  const collapsed = collapseFacilities(courses);
+  if (courses.length !== collapsed.courses.length) {
+    console.log(`  collapsed ${courses.length - collapsed.courses.length} duplicate facility record(s)`);
+  }
+  courses = collapsed.courses;
 
   // A degraded network must not quietly replace a good directory with a
   // worse one. If the source returned far fewer courses than last time,
@@ -336,6 +536,10 @@ async function main(): Promise<void> {
   const temp = `${OUT}.partial`;
   writeFileSync(temp, `${JSON.stringify(courses, null, 2)}\n`);
   renameSync(temp, OUT);
+
+  // Written alongside the directory: an id that disappeared in the
+  // collapse must still resolve, or a round booked against it vanishes.
+  writeAliases(collapsed.aliases);
 
   const missing = (field: keyof Course) => courses.filter((c) => c[field] === null).length;
   console.log(`\nWrote ${courses.length} courses to ${path.relative(process.cwd(), OUT)}`);
