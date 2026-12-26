@@ -3,7 +3,6 @@ import { NextRequest } from 'next/server';
 import { openDb } from '../../../lib/db/schema';
 import { setDb, snapshotsFor } from '../../../lib/db/snapshots';
 import { hideCourse, setDb as setHiddenDb } from '../../../lib/courses/hidden';
-import * as heuristic from '../../../lib/sunset/heuristic';
 import { toISODate } from '../../../components/wizard/prefs';
 import { search, type SearchPrefs } from './search';
 import { GET } from './route';
@@ -62,11 +61,10 @@ function hourlyFixture() {
 
 /**
  * Default successful fetch stub, shaped the way Open-Meteo actually
- * answers: a one-coordinate request (the sunset's samples) gets a bare
- * object, a many-coordinate one (the course forecasts, now batched) gets
- * an array of that many. A stub that always returned the object shape
- * would make every batched search fail for a reason the real API never
- * produces.
+ * answers: a one-coordinate request gets a bare object, a
+ * many-coordinate one (the batched course forecasts) gets an array of
+ * that many. A stub that always returned the object shape would make
+ * every batched search fail for a reason the real API never produces.
  *
  * `highs` lets a test give each course a different day, which is how the
  * positional pairing is checked.
@@ -104,8 +102,8 @@ function stubDefaultWeatherWithWind(windMph: number) {
   return spy;
 }
 
-/** Calls that asked for several coordinates at once — the course
- *  forecasts, as distinct from the sunset's single-point samples. */
+/** Calls that asked for several coordinates at once — the batched
+ *  course forecasts. */
 function batchedCalls(spy: { mock: { calls: unknown[][] } }): unknown[][] {
   return spy.mock.calls.filter(
     (c) => (new URL(c[0] as string).searchParams.get('latitude') ?? '').includes(','),
@@ -115,12 +113,6 @@ function batchedCalls(spy: { mock: { calls: unknown[][] } }): unknown[][] {
 /** Overrides the network for every forecast fetch a search makes. */
 function stubWeather(mode: { status: 'unavailable'; reason: string }) {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error(mode.reason)));
-}
-
-/** Spies on the real `sunsetCall`, so a test can assert how many times the
- * search assembled a sunset verdict without faking its result. */
-function stubSunset() {
-  return vi.spyOn(heuristic, 'sunsetCall');
 }
 
 beforeEach(() => {
@@ -141,7 +133,6 @@ describe('search', () => {
     expect(res.weather).toBe('beyond-horizon');
     expect(res.rows.length).toBeGreaterThan(0);
     expect(res.rows.every((r) => r.forecast === null)).toBe(true);
-    expect(res.sunset).toEqual({ known: false, reason: 'too-far-out' });
   });
 
   test('an unavailable provider still returns courses ordered by distance', async () => {
@@ -161,10 +152,18 @@ describe('search', () => {
     expect(snapshotsFor(res.rows[0].course.id, PREFS.date)).toHaveLength(1);
   });
 
-  test('the sunset call is made once for the search, not once per course', async () => {
-    const spy = stubSunset();
+  // The search asks the weather provider for the courses and nothing
+  // else. It used to spend four extra single-point requests — the origin
+  // plus three sample points to the west — on a sunset-quality guess;
+  // those are gone, and a single-coordinate request reappearing here is
+  // how they would come back.
+  test('a near play day makes no forecast request beyond the course batch', async () => {
+    const spy = stubDefaultWeather();
     await search(PREFS);
-    expect(spy).toHaveBeenCalledTimes(1);
+    const singlePoint = spy.mock.calls.filter(
+      (c) => !(new URL(c[0] as string).searchParams.get('latitude') ?? '').includes(','),
+    );
+    expect(singlePoint).toEqual([]);
   });
 
   // Regression (A1): a search made at 4pm for today must not still
@@ -187,28 +186,6 @@ describe('search', () => {
     const res = await search({ ...PREFS, origin: { lat: 0, lon: 0 }, radiusMiles: 1 });
     expect(res.totalInRadius).toBe(0);
     expect(res.weather).toBe('no-courses');
-  });
-
-  // Regression (C3): once the play day is beyond the sunset horizon,
-  // sunsetCall is always going to report 'too-far-out' regardless of
-  // what a forecast fetch would say, so assembleSunset must not spend
-  // four fetches (origin + 3 west samples) getting there.
-  test('a day beyond the sunset horizon skips the sunset fetches entirely', async () => {
-    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => hourlyFixture() });
-    vi.stubGlobal('fetch', fetchSpy);
-
-    const beyondSunsetHorizon = toISODate(new Date(Date.now() + 4 * 24 * 60 * 60 * 1000));
-    const res = await search({ ...PREFS, date: beyondSunsetHorizon });
-
-    expect(res.sunset).toEqual({ known: false, reason: 'too-far-out' });
-    // One fetch per in-radius course, and none at all for the sunset
-    // assembly (which would otherwise add 4 more).
-    // One batched call for the courses and nothing else. Counting ALL
-    // calls, not just batched ones, is what proves the sunset assembly
-    // made none — a filtered count would still pass with the
-    // beyond-horizon short-circuit removed, since the sunset's four
-    // single-point requests are exactly what the filter drops.
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
 

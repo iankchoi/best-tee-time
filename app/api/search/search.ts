@@ -10,13 +10,6 @@ import { isWindPlayable } from '../../../lib/search/wind';
 import { bestFitWindow, countQualifyingHours } from '../../../lib/search/fit-window';
 import { sortCourses, type ScoredCourse, type SortKey } from '../../../lib/search/sort';
 import { recordSnapshot } from '../../../lib/db/snapshots';
-import {
-  scoreSunset,
-  sunsetCall,
-  westSamplePoints,
-  SUNSET_HORIZON_DAYS,
-  type SunsetCall,
-} from '../../../lib/sunset/heuristic';
 
 export type SearchPrefs = {
   origin: LatLon;
@@ -38,7 +31,6 @@ export type SearchResponse = {
    * B4 in the fix-wave report).
    */
   weather: 'ok' | 'beyond-horizon' | 'unavailable' | 'no-courses';
-  sunset: SunsetCall;
   totalInRadius: number;
 };
 
@@ -112,68 +104,6 @@ function earliestPlayableHour(dateStr: string, now: Date): number {
   return Math.max(PLAYABLE_START_HOUR, now.getHours());
 }
 
-/** "tonight" / "tomorrow evening" / "<Weekday> evening" — the evening
- * `dateStr` names, for the sunset note (see A5 in the fix-wave report:
- * the note must describe the selected play day, not always "tonight"). */
-function dayPhraseFor(dateStr: string, daysAhead: number): string {
-  if (daysAhead <= 0) return 'tonight';
-  if (daysAhead === 1) return 'tomorrow evening';
-  const weekday = localNoonFor(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
-  return `${weekday} evening`;
-}
-
-/**
- * Assembles the evening's sunset call once for the whole search (see
- * Ruling 2 in the task brief): one forecast fetch for the origin plus one
- * per west sample point, the origin and west sunset-hour conditions fed
- * into `scoreSunset`, and the result handed to `sunsetCall` alongside how
- * many days out the play day is. A missing origin forecast, or any west
- * point coming back short, yields a null score — `sunsetCall` already
- * reports that as 'unavailable'.
- *
- * Short-circuits before fetching anything once `daysAhead` is already
- * past `SUNSET_HORIZON_DAYS`: `sunsetCall` would report 'too-far-out'
- * regardless of what the fetches came back with, so on 5 of every 7
- * searchable days this used to spend four fetches (origin plus three
- * west samples) on a result it was always going to throw away (see C3
- * in the fix-wave report).
- */
-async function assembleSunset(
-  prefs: SearchPrefs,
-  now: Date,
-): Promise<SunsetCall> {
-  const daysAhead = daysAheadFor(prefs.date, now);
-  if (daysAhead > SUNSET_HORIZON_DAYS) {
-    return sunsetCall(null, daysAhead);
-  }
-
-  const { sunset } = sunTimes(prefs.origin, localNoonFor(prefs.date));
-  const sunsetHour = sunset.getHours();
-
-  const westPoints = westSamplePoints(prefs.origin);
-  const [originResult, ...westResults] = await Promise.all([
-    fetchDayForecast(prefs.origin, prefs.date, now),
-    ...westPoints.map((point) => fetchDayForecast(point, prefs.date, now)),
-  ]);
-
-  function sunsetHourConditions(
-    result: Awaited<ReturnType<typeof fetchDayForecast>>,
-  ): HourlyConditions | undefined {
-    if (result.status !== 'ok') return undefined;
-    return result.forecast.hours.find((h) => h.hour === sunsetHour);
-  }
-
-  const local = sunsetHourConditions(originResult);
-  const west = westResults.map(sunsetHourConditions);
-
-  let score: number | null = null;
-  if (local && west.every((h): h is HourlyConditions => h !== undefined)) {
-    score = scoreSunset(local, west);
-  }
-
-  return sunsetCall(score, daysAhead, dayPhraseFor(prefs.date, daysAhead));
-}
-
 /**
  * 'no-courses' when the radius had nothing in it at all — there is
  * nothing to blame on the provider in that case, just an empty search
@@ -195,10 +125,10 @@ function summarizeWeather(
 /**
  * Runs one search: filters the directory to the travel radius, fetches a
  * forecast per course inside the horizon, builds a fit window and
- * qualifying-hour count for each, records a snapshot per course, sorts,
- * and assembles the once-per-search sunset call. Only the radius ever
- * removes a course from `rows` — a course failing the temperature or
- * conditions filter stays, just with the failing part left unmet.
+ * qualifying-hour count for each, records a snapshot per course and
+ * sorts. Only the radius ever removes a course from `rows` — a course
+ * failing the temperature or conditions filter stays, just with the
+ * failing part left unmet.
  */
 export async function search(
   prefs: SearchPrefs,
@@ -217,15 +147,12 @@ export async function search(
   // One request for every course in radius rather than one each. At 275
   // courses a 50-mile search is ~190 of them; as separate requests that
   // is slow and close to Open-Meteo's free-tier ceiling.
-  const [rowResults, sunset] = await Promise.all([
-    fetchDayForecasts(inRadius, prefs.date, now),
-    assembleSunset(prefs, now),
-  ]);
+  const rowResults = await fetchDayForecasts(inRadius, prefs.date, now);
 
   const rows = inRadius.map((course, i) => buildRow(course, prefs, rowResults[i], now));
   const weather = summarizeWeather(rowResults);
 
-  return { rows: sortCourses(rows, sortKey), weather, sunset, totalInRadius };
+  return { rows: sortCourses(rows, sortKey), weather, totalInRadius };
 }
 
 /**

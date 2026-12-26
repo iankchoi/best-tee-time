@@ -12,8 +12,8 @@ type Props = {
 
 /**
  * Step 2: when. Exactly one day, always — an earlier draft allowed
- * several, but every downstream screen (fit windows, sunset note,
- * course page) assumes a single day, so this is a single-select group
+ * several, but every downstream screen (fit windows, course page)
+ * assumes a single day, so this is a single-select group
  * rather than a set of independent toggles. Clicking the already
  * selected day is a no-op rather than a way to end up with zero.
  *

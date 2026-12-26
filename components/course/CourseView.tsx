@@ -6,7 +6,6 @@ import type { PlaceInfo } from '../../lib/places/client';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
 import { formatFitWindow, type FitWindow } from '../../lib/search/fit-window';
 import type { Quality } from '../../lib/search/quality';
-import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { formatClockTime } from './clock';
 import { buildHourStrip } from './hours';
 import { HourStrip } from './HourStrip';
@@ -32,7 +31,6 @@ export type CourseViewProps = {
   weather: 'ok' | 'beyond-horizon' | 'unavailable' | 'no-courses';
   forecast: DayForecast | null;
   fit: FitWindow | null;
-  sunset: SunsetCall;
   /** Always computable from the course's own coordinates and `date`
    * regardless of weather — sun position needs no forecast — so this is
    * never null even when `forecast` is. */
@@ -134,29 +132,9 @@ function weatherUnknownLabel(weather: CourseViewProps['weather']): string {
 }
 
 /**
- * "Good sunset tonight" / "Good sunset tomorrow evening" / "Good sunset
- * <Weekday> evening" — the sunset heading must describe the day this
- * page is actually showing, not always claim to be about tonight (see
- * A5 in the fix-wave report / the spec's "the sunset note describes the
- * selected play day, not tonight"). Computed from the real wall clock
- * rather than threaded down from the server, matching how `sunset.note`
- * itself is already phrased server-side in search.ts.
- */
-function sunsetHeading(dateStr: string): string {
-  const target = parseLocalDate(dateStr);
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const daysAhead = Math.round((target.getTime() - todayStart.getTime()) / 86400000);
-
-  if (daysAhead <= 0) return 'Good sunset tonight';
-  if (daysAhead === 1) return 'Good sunset tomorrow evening';
-  return `Good sunset ${formatWeekday(dateStr)} evening`;
-}
-
-/**
  * The course page: what the course *is* on the left (photo, schematics,
  * star rating, course numbers), what you can do about it on the right
- * (the sunset note, the day's facts, and the hours). Follows
+ * (the day's facts and the hours). Follows
  * ResultsView's pattern — a plain component taking its data as props,
  * rendered directly in tests without a Next.js router context — which
  * is why "back" uses `window.history.back()` rather than next/navigation.
@@ -167,7 +145,6 @@ export function CourseView({
   weather,
   forecast,
   fit,
-  sunset,
   civilTwilightEnd,
   date,
   minQuality,
@@ -409,13 +386,6 @@ export function CourseView({
           </div>
 
           <div className="cright">
-            {sunset.known && sunset.good && (
-              <div className="sunnote">
-                <b>{sunsetHeading(date)}</b>
-                <p>{sunset.note}</p>
-              </div>
-            )}
-
             <h2>The day — {formatDayHeading(date)}</h2>
             <div className="facts">
               <div className="fact">
