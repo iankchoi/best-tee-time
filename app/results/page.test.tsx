@@ -483,4 +483,19 @@ describe('results screen', () => {
       expect(screen.getByText(/4 within 25 miles/)).toBeInTheDocument();
     });
   });
+
+  test('a course card makes no claim about tee times', () => {
+    // Availability by implication is the thing the rescope removes.
+    renderResults(FIVE_ROWS);
+    const card = screen.getAllByRole('article')[0];
+    expect(within(card).queryByText(/tee sheet|tee times/i)).toBeNull();
+  });
+
+  test('a card still shows the figures the golfer judges on', () => {
+    renderResults(FIVE_ROWS);
+    const card = screen.getAllByRole('article')[0];
+    expect(within(card).getByText(/\d+°/)).toBeInTheDocument();
+    expect(within(card).getByText(/fits/i)).toBeInTheDocument();
+    expect(within(card).getByText(/\d+ mi/)).toBeInTheDocument();
+  });
 });

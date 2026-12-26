@@ -26,7 +26,7 @@ export function WhatStep({ minQuality, onQualityChange, minTempF, onTempChange, 
       <h1 ref={headingRef} tabIndex={-1}>
         What do you want to play in?
       </h1>
-      <p className="sub">This marks tee times rather than hiding courses.</p>
+      <p className="sub">Courses that can&rsquo;t offer this are hidden, not just marked.</p>
       <div className="opts">
         {CONDITIONS.map((c) => (
           <button

@@ -68,7 +68,6 @@ export function CourseCard({ row, prefs, onHide }: Props) {
   // failed ('unavailable') as merely "not yet known" (the horizon-limit
   // wording) whenever other courses in the same search had succeeded.
   const forecast = row.status === 'ok' ? row.forecast : null;
-  const teeSheetOk = row.course.platform !== 'none';
 
   const weatherUnknownLabel = row.status === 'unavailable' ? 'Weather unavailable' : 'Weather not yet known';
   const fitUnknownLabel = row.status === 'unavailable' ? 'Weather unavailable' : 'Not yet known';
@@ -105,9 +104,6 @@ export function CourseCard({ row, prefs, onHide }: Props) {
           )}
         </span>
         <span className="tag">{forecast ? formatFitWindow(row.fit) : fitUnknownLabel}</span>
-        <span className={`tag${teeSheetOk ? ' ok' : ' none'}`}>
-          {teeSheetOk ? 'Tee times' : 'No tee sheet'}
-        </span>
         {onHide && (
           <button
             type="button"
