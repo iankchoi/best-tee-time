@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, test, expect, afterEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
@@ -66,12 +66,17 @@ const SUNSET: SunsetCall = {
   note: 'Cloud overhead with a clear path to the west — good odds of a colorful sunset.',
 };
 
-type Overrides = Partial<Pick<CourseViewProps, 'place' | 'sunset' | 'forecast' | 'fit' | 'weather' | 'date'>>;
+type Overrides = Partial<
+  Pick<CourseViewProps, 'place' | 'sunset' | 'forecast' | 'fit' | 'weather' | 'date' | 'minQuality' | 'minTempF' | 'playableHours'>
+>;
 
 /** Renders CourseView for `course`, filling in every other prop with a
  * mild, fully-known default (plenty of daylight, a good sunset, a
  * genuine photo) so each test only has to override what it's actually
  * testing — the same shape as ResultsView's test helper. */
+/** `'forecast' in overrides` rather than `??`: nullish coalescing would
+ *  swallow an explicit null, so "this day has no forecast" — the
+ *  beyond-horizon case — could never actually be rendered. */
 function renderCourse(course: Course, overrides: Overrides = {}) {
   const date = overrides.date ?? DATE;
   const { civilTwilightEnd } = sunTimes(course, localNoonFor(date));
@@ -80,11 +85,14 @@ function renderCourse(course: Course, overrides: Overrides = {}) {
       course={course}
       place={overrides.place ?? PLACE}
       weather={overrides.weather ?? 'ok'}
-      forecast={overrides.forecast ?? FORECAST}
+      forecast={'forecast' in overrides ? (overrides.forecast as DayForecast | null) : FORECAST}
       fit={overrides.fit ?? { fromHour: 11, toHour: 17, intermittent: false }}
       sunset={overrides.sunset ?? SUNSET}
       civilTwilightEnd={civilTwilightEnd}
       date={date}
+      minQuality={overrides.minQuality}
+      minTempF={overrides.minTempF}
+      playableHours={overrides.playableHours ?? ('forecast' in overrides ? (overrides.forecast?.hours ?? []) : FORECAST.hours)}
     />,
   );
 }
@@ -106,19 +114,6 @@ describe('course page', () => {
     renderCourse(STOW, { place: { photoUrl: null, rating: null, ratingCount: null, attribution: 'Google' } });
     expect(screen.queryByRole('img', { name: /photo of/i })).toBeNull();
     expect(screen.getByText(/Google/)).toBeInTheDocument();
-  });
-
-  test('every tee time states how many holes finish in the light', () => {
-    renderCourse(STOW);
-    expect(screen.getAllByText(/holes/).length).toBeGreaterThan(0);
-  });
-
-  test('the best-light marker is the latest slot that still finishes the round', () => {
-    renderCourse(STOW);
-    const marked = screen.getByText(/best light/i).closest('button')!;
-    const all = screen.getAllByRole('button', { name: /[ap]m/ });
-    const full = all.filter((b) => /All 18|18 holes/.test(b.textContent ?? ''));
-    expect(marked).toBe(full[full.length - 1]);
   });
 
   test('the sunset note is absent beyond two days rather than guessing', () => {
@@ -155,66 +150,6 @@ describe('course page', () => {
     });
   });
 
-  // Regression (A4): the tee-time grid must be built for the holes the
-  // golfer actually asked for, not always the course's full 18.
-  test('a 9-hole request on an 18-hole course caps the round and best light at 9, not 18', () => {
-    render(
-      <CourseView
-        course={STOW}
-        place={PLACE}
-        weather="ok"
-        forecast={FORECAST}
-        fit={{ fromHour: 11, toHour: 17, intermittent: false }}
-        sunset={SUNSET}
-        civilTwilightEnd={sunTimes(STOW, localNoonFor(DATE)).civilTwilightEnd}
-        date={DATE}
-        requestedHoles={9}
-      />,
-    );
-    expect(screen.queryByText(/18 holes/)).toBeNull();
-    const flagged = screen.getByText(/best light/i).closest('button')!;
-    expect(flagged.textContent).toMatch(/9 holes/);
-  });
-
-  // Regression (B2): filters mark tee times rather than hiding the
-  // course — a slot whose own hour fails the search's quality/temp
-  // floor should be visually dimmed and show its own temperature, while
-  // a slot that clears the floor should not be.
-  test('a slot colder than the search asked for is dimmed and shows its own temperature', () => {
-    const cold = (h: number): HourlyConditions => ({
-      hour: h,
-      tempF: 40,
-      precipProbability: 5,
-      cloudLow: 10,
-      cloudMid: 10,
-      cloudHigh: 10,
-      windMph: 6,
-    });
-    const mixedForecast: DayForecast = {
-      date: DATE,
-      highF: 68,
-      hours: Array.from({ length: 24 }, (_, h) => (h < 11 ? cold(h) : hour(h))),
-    };
-    render(
-      <CourseView
-        course={STOW}
-        place={PLACE}
-        weather="ok"
-        forecast={mixedForecast}
-        fit={{ fromHour: 11, toHour: 17, intermittent: false }}
-        sunset={SUNSET}
-        civilTwilightEnd={sunTimes(STOW, localNoonFor(DATE)).civilTwilightEnd}
-        date={DATE}
-        minQuality={0}
-        minTempF={55}
-      />,
-    );
-    const morningButtons = screen.getAllByText(/40°/);
-    expect(morningButtons.length).toBeGreaterThan(0);
-    const morningButton = morningButtons[0].closest('button')!;
-    expect(morningButton.className).toMatch(/\bdim\b/);
-  });
-
   // Every seeded course currently has platform 'none', so the tee-sheet
   // branch below is the one a fixture reaches and the hand-entry branch
   // is the one the real app reaches. Both must offer the calendar.
@@ -222,34 +157,6 @@ describe('course page', () => {
     test('no calendar links appear before a time is picked', () => {
       renderCourse(STOW);
       expect(screen.queryByRole('link', { name: /calendar/i })).toBeNull();
-    });
-
-    test('picking a tee time offers both calendar exports', async () => {
-      renderCourse(STOW);
-      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
-      expect(screen.getByRole('link', { name: /apple calendar/i })).toHaveAttribute(
-        'href',
-        expect.stringContaining('text/calendar'),
-      );
-      expect(screen.getByRole('link', { name: /google calendar/i })).toHaveAttribute(
-        'href',
-        expect.stringContaining('calendar.google.com'),
-      );
-    });
-
-    test('the exported event follows the slot that was picked', async () => {
-      renderCourse(STOW);
-      const slots = screen.getAllByRole('button', { name: /[ap]m/ });
-      const hrefFor = () =>
-        screen.getByRole('link', { name: /google calendar/i }).getAttribute('href');
-
-      await userEvent.click(slots[0]);
-      const first = hrefFor();
-      await userEvent.click(slots[slots.length - 1]);
-
-      // A link that didn't move when the selection did would be exporting
-      // some fixed default rather than the round the golfer chose.
-      expect(hrefFor()).not.toBe(first);
     });
 
     test('a course with no tee sheet can still export, once a time is typed', async () => {
@@ -278,21 +185,6 @@ describe('course page', () => {
     test('the offer is absent until a time is picked', () => {
       renderCourse(STOW);
       expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
-    });
-
-    test('a picked time alone is not a booking', async () => {
-      // The spec is explicit that the app prompts on return from the deep
-      // link rather than assuming: picking a slot is browsing, not booking.
-      renderCourse(STOW);
-      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
-      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
-    });
-
-    test('the offer appears once the booking link has been followed', async () => {
-      renderCourse(STOW);
-      await userEvent.click(screen.getAllByRole('button', { name: /[ap]m/ })[0]);
-      await userEvent.click(screen.getByRole('link', { name: /on their site/i }));
-      expect(await screen.findByRole('button', { name: /i booked this/i })).toBeInTheDocument();
     });
 
     test('confirming posts the round the golfer actually picked', async () => {
@@ -372,6 +264,157 @@ describe('course page', () => {
       await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
       const href = screen.getByRole('link', { name: /apple calendar/i }).getAttribute('href')!;
       expect(decodeURIComponent(href)).not.toContain('null');
+    });
+  });
+
+  describe('the hour strip', () => {
+    test('shows every playable hour with its temperature', () => {
+      renderCourse(STOW);
+      const strip = screen.getByTestId('hour-strip');
+      expect(within(strip).getByText('9am')).toBeInTheDocument();
+      expect(within(strip).getAllByText(/\d+°/).length).toBeGreaterThan(5);
+    });
+
+    test('reports wind, which nothing on this page used to', () => {
+      renderCourse(STOW);
+      const strip = screen.getByTestId('hour-strip');
+      expect(within(strip).getAllByText(/\d+\s*mph/i).length).toBeGreaterThan(0);
+    });
+
+    test('nothing in the strip is pressable', () => {
+      // A pressable hour is a tee time by implication, which is the
+      // thing this whole revision removes.
+      renderCourse(STOW);
+      expect(within(screen.getByTestId('hour-strip')).queryAllByRole('button')).toHaveLength(0);
+    });
+
+    test('the good window is called out', () => {
+      renderCourse(STOW);
+      expect(screen.getByText(/good from/i)).toBeInTheDocument();
+    });
+
+    // Review focus 3.
+    test('a day with no playable hours says so rather than drawing nothing', () => {
+      renderCourse(STOW, { forecast: { ...FORECAST, hours: [] } });
+      expect(screen.getByText(/no playable hours/i)).toBeInTheDocument();
+      expect(screen.queryByTestId('hour-strip')).toBeNull();
+    });
+
+    // Review focus 4.
+    test('a day past the forecast horizon opens without inventing a strip', () => {
+      renderCourse(STOW, { weather: 'beyond-horizon', forecast: null });
+      expect(screen.getByText(STOW.name)).toBeInTheDocument();
+      expect(screen.queryByTestId('hour-strip')).toBeNull();
+      expect(screen.getAllByText(/not yet known/i).length).toBeGreaterThan(0);
+    });
+
+    test('a day where nothing qualifies still draws the hours', () => {
+      // The figures are what the golfer judges on; hiding them because
+      // none met a threshold would be the app deciding for him.
+      renderCourse(STOW, { minQuality: 3, minTempF: 90 });
+      expect(screen.getByTestId('hour-strip')).toBeInTheDocument();
+      expect(screen.queryByText(/good from/i)).toBeNull();
+    });
+  });
+
+  describe('recording a round, one way at every course', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const okFetch = () => {
+      const spy = vi.fn(async (_url: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ round: { id: 1 } })));
+      vi.stubGlobal('fetch', spy);
+      return spy;
+    };
+
+    test('every course offers the same control', () => {
+      for (const c of [STOW, { ...STOW, bookingUrl: null }]) {
+        cleanup();
+        renderCourse(c);
+        expect(screen.getByLabelText(/tee time/i)).toBeInTheDocument();
+      }
+    });
+
+    test('a typed tee time is recorded to the minute', async () => {
+      const spy = okFetch();
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '13:40');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+      expect(JSON.parse(spy.mock.calls[0][1]!.body as string)).toMatchObject({
+        teeTime: '13:40',
+      });
+    });
+
+    // Review focus 2.
+    test('a course with no website can still have a round recorded', async () => {
+      const spy = okFetch();
+      renderCourse({ ...STOW, bookingUrl: null });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    test('a half-typed time offers nothing', async () => {
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '09:');
+      expect(screen.queryByRole('button', { name: /i booked this/i })).toBeNull();
+    });
+
+    test('the chosen time says how many holes finish in the light', async () => {
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '07:10');
+      expect(screen.getByText(/18 holes before dark/i)).toBeInTheDocument();
+    });
+
+    // Review focus 1.
+    test('a tee time after dusk says the round will not finish, not a negative', async () => {
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '23:30');
+      expect(screen.getByText(/won.t finish before dark/i)).toBeInTheDocument();
+      expect(screen.queryByText(/-\d+ holes/)).toBeNull();
+    });
+
+    test('and records anyway, because the golfer may know better', async () => {
+      const spy = okFetch();
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '23:30');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Review focus 5.
+    test('a nine-hole course never promises eighteen', async () => {
+      renderCourse({ ...STOW, holes: 9 });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '07:10');
+      expect(screen.getByText(/9 holes before dark/i)).toBeInTheDocument();
+    });
+
+    test('a thirty-six-hole course is treated as a round of eighteen', async () => {
+      renderCourse({ ...STOW, holes: 36 });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '07:10');
+      expect(screen.getByText(/18 holes before dark/i)).toBeInTheDocument();
+    });
+
+    // Review focus 4.
+    test('a round can be recorded for a day whose weather is unknown', async () => {
+      const spy = okFetch();
+      renderCourse(STOW, { weather: 'beyond-horizon', forecast: null });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '09:20');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    test('both calendar exports still work from a typed time', async () => {
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '13:40');
+      expect(screen.getByRole('link', { name: /apple calendar/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /google calendar/i })).toBeInTheDocument();
+    });
+
+    test('nothing on the page looks like a list of open times', () => {
+      renderCourse(STOW);
+      expect(screen.queryAllByRole('button', { name: /^\d{1,2}:\d{2}[ap]m$/ })).toHaveLength(0);
+      expect(screen.queryByText(/open tee times|no tee sheet/i)).toBeNull();
     });
   });
 });

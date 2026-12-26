@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { HourlyConditions } from '../../lib/weather/types';
 import { NO_TEMP_FLOOR } from '../wizard/prefs';
-import { buildHourStrip } from './hourStrip';
+import { buildHourStrip } from './hours';
 
 function hour(h: number, over: Partial<HourlyConditions> = {}): HourlyConditions {
   return {

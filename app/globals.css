@@ -403,6 +403,28 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
 .stick { background: var(--ground); padding: .9rem 0 .2rem; margin-top: 1.2rem; border-top: 2px solid var(--line); }
 .stick .cta { margin-top: 0; }
 
+/* ---------- the hour strip ----------
+   New here: there was no mockup for it, since the page used to show an
+   invented tee-time grid instead of the day. Built from the existing
+   tokens and the .tag idiom. */
+.runphrase { margin: .9rem 0 .4rem; font-size: .95rem; font-weight: 800; color: var(--brand); }
+.hourstrip {
+  display: flex; gap: .35rem; overflow-x: auto; padding-bottom: .4rem;
+  /* the strip scrolls inside itself; the page never scrolls sideways */
+  scrollbar-width: thin;
+}
+.hcell {
+  flex: 0 0 auto; min-width: 4.1rem; display: grid; gap: .1rem; justify-items: center;
+  padding: .5rem .35rem; border-radius: 12px;
+  border: 2px solid var(--line-2); background: var(--card); color: var(--ink-3);
+}
+.hcell small { font-size: .72rem; font-weight: 700; }
+.hcell b { font-size: 1rem; font-weight: 800; color: var(--ink); }
+.hcell.fits { border-color: var(--brand); color: var(--brand); }
+.hcell.fits b { color: var(--brand); }
+/* the run the search was decided on, filled rather than merely outlined */
+.hcell.best { background: var(--brand-wash); }
+
 /* ---------- home ---------- */
 .hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
 .hhead h1 { margin: 0; }
