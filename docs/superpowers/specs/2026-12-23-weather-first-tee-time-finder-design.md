@@ -1,6 +1,6 @@
 # Weather-First Tee Time Finder — Design
 
-**Supersedes** `2026-12-21-weather-aware-tee-time-finder-design.md`. That document's Intent, Goals, Constraints and Screens are replaced by this one. What it says about **rounds, the watcher, calendar export and the sunset model still stands** — plans 1 and 3 were built from it and ship as they are, with one correction noted under "What actually breaks".
+**Supersedes** `2026-12-21-weather-aware-tee-time-finder-design.md`. That document's Intent, Goals, Constraints and Screens are replaced by this one. What it says about **rounds, the watcher and calendar export still stands** — plans 1 and 3 were built from it and ship as they are, with one correction noted under "What actually breaks". Its **sunset-quality model does not**: see "The sunset is a time, not a forecast" below.
 
 The single change that drives everything else: **the app stops trying to show which tee times are open.**
 
@@ -31,8 +31,7 @@ Availability is the part of this problem everybody does badly. Weather compariso
 1. **Which courses match, on the day you're playing.** Filtered, not labelled.
 2. **Which hours at that course are the good ones**, with the day's figures hour by hour.
 3. **How many holes you'd finish before dark** from any start time.
-4. **Whether the sunset is worth staying for.**
-5. **A link to book**, and a way to tell the app what you booked so it can watch the weather for you.
+4. **A link to book**, and a way to tell the app what you booked so it can watch the weather for you.
 
 ---
 
@@ -104,9 +103,11 @@ Unchanged. Beyond seven days the app says it does not know rather than showing a
 
 The app fetches `windMph` for every hour and no code reads it. Quality is computed from rain and cloud only, so a calm overcast morning currently grades *worse* than a 25mph sunny one. For golf that is backwards.
 
-### Sunsets barely vary across a drive radius
+### The sunset is a time, not a forecast
 
-Unchanged, and unchanged in consequence: the sunset is a **note about the evening**, never a reason to rank one course above another.
+Sunset **time** stays, and does real work: it sets the end of the playable day and answers "how many holes before dark". It is computed from the course's own coordinates and needs no weather at all.
+
+Sunset **quality** is gone. Predicting whether an evening will be a colourful one meant scoring cloud cover at the origin and three sample points to the west — four extra forecast requests per search — to produce a sentence the golfer could not act on. It never ranked a course, never changed which hours were playable, and was an invented heuristic rather than anything a provider reports. The app does not guess at it.
 
 ---
 
@@ -188,7 +189,7 @@ Also corrected from the previous design: **"every number was checked against a p
 
 - Left: photo, aerial and map drawings, star rating, par/slope/rating/yardage.
 - Right: an **hour-by-hour strip** from first light to dusk — temperature, condition and wind per hour, with the qualifying run marked.
-- Holes you would finish before dark from a chosen start time. The sunset note when there is one.
+- Holes you would finish before dark from a chosen start time.
 - A link to the course's site, and a tee-time field to record what you booked.
 
 ### The hour strip

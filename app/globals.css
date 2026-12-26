@@ -327,14 +327,6 @@ input[type=range]:focus-visible { outline: 3px solid var(--brand); outline-offse
 .numbers .n b { color: var(--ink); font-weight: 800; }
 .sample { margin: .5rem 0 0; font-size: .78rem; font-weight: 600; color: var(--ink-3); }
 
-.sunnote {
-  border: 2px solid var(--red); border-bottom-width: 4px; border-radius: 16px;
-  background: var(--red-wash); padding: .8rem .9rem; margin: 1.1rem 0 0;
-  display: grid; gap: .2rem;
-}
-.sunnote b { color: var(--red); font-weight: 800; font-size: .98rem; }
-.sunnote p { margin: 0; font-size: .92rem; font-weight: 500; color: var(--ink); }
-
 .calrow { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
 .calrow .linkbtn { flex: 1; min-width: min(9rem, 100%); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .6rem; }

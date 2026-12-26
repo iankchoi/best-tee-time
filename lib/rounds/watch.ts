@@ -58,8 +58,8 @@ function wettestHour(hours: HourlyConditions[]): number {
  * round can be played cold and cannot be played in a downpour, and
  * because the home screen shows one alert per round — two competing
  * claims about the same afternoon is how an author learns to stop
- * reading them. Cloud cover and sunset quality are never a change: they
- * move constantly and nobody rebooks over them.
+ * reading them. Cloud cover is never a change: it moves constantly and
+ * nobody rebooks over it.
  */
 export function detectChanges(
   event: RoundEvent,

@@ -72,7 +72,6 @@ const BASE_PREFS: ResultsPrefs = {
   players: 2,
 };
 
-const UNKNOWN_SUNSET = { known: false as const, reason: 'unavailable' as const };
 
 function renderResults(data: Partial<SearchResponse>) {
   const rows = data.rows ?? [];
@@ -80,7 +79,6 @@ function renderResults(data: Partial<SearchResponse>) {
     rows,
     totalInRadius: data.totalInRadius ?? rows.length,
     weather: data.weather ?? 'ok',
-    sunset: data.sunset ?? UNKNOWN_SUNSET,
   };
   return render(<ResultsView initialPrefs={BASE_PREFS} initialData={full} />);
 }
@@ -91,7 +89,6 @@ const FIVE_ROWS: SearchResponse = {
   rows: [8, 12, 15, 20, 24].map((miles) => makeRow({ miles })),
   totalInRadius: 5,
   weather: 'ok',
-  sunset: UNKNOWN_SUNSET,
 };
 
 const EIGHT_ROWS = [8, 12, 15, 20, 24, 30, 38, 45].map((miles) => makeRow({ miles }));
@@ -110,8 +107,7 @@ function stubWidenFetch() {
         rows,
         totalInRadius: rows.length,
         weather: 'ok',
-        sunset: UNKNOWN_SUNSET,
-      };
+            };
       return { ok: true, json: async () => body } as Response;
     }),
   );
@@ -212,8 +208,7 @@ describe('results screen', () => {
               rows,
               totalInRadius: rows.length,
               weather: 'ok',
-              sunset: UNKNOWN_SUNSET,
-            };
+                        };
             resolve({ ok: true, json: async () => body } as Response);
           };
         });
@@ -306,8 +301,7 @@ describe('results screen', () => {
         ],
         totalInRadius: 9,
         weather: 'ok',
-        sunset: UNKNOWN_SUNSET,
-      };
+            };
     }
 
     test('only the courses that fit are listed', () => {
@@ -575,8 +569,7 @@ describe('results screen', () => {
       ),
       totalInRadius: 3,
       weather: 'beyond-horizon' as const,
-      sunset: UNKNOWN_SUNSET,
-    });
+        });
 
     test('does not tell you to loosen filters that cannot help', () => {
       // The wizard says the forecast does not reach these days. The
@@ -622,7 +615,7 @@ describe('results screen', () => {
     });
     renderResults({
       rows: [mostlyCloudy, shortButClear],   // server order: nearest first
-      totalInRadius: 2, weather: 'ok' as const, sunset: UNKNOWN_SUNSET,
+      totalInRadius: 2, weather: 'ok' as const,
     });
     await userEvent.selectOptions(screen.getByLabelText(/sort/i), 'hours');
 

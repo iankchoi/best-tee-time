@@ -88,7 +88,7 @@ type Props = {
  * the only consumer), so this page runs its own single-course search
  * centered on the course itself (radius 1 mile, so only it can match)
  * rather than inventing a origin. That reuses the exact same
- * forecast/fit-window/sunset pipeline the results page uses rather
+ * forecast/fit-window pipeline the results page uses rather
  * than duplicating it. Civil twilight end, unlike the forecast, needs
  * no weather at all — it's pure sun geometry — so it's always
  * available even when the weather fetch itself fails.
@@ -131,7 +131,6 @@ export default async function CoursePage({ params, searchParams }: Props) {
       forecast={row?.forecast ?? null}
       playableHours={row?.playableHours ?? []}
       fit={row?.fit ?? null}
-      sunset={data.sunset}
       civilTwilightEnd={civilTwilightEnd}
       date={date}
       minQuality={minQuality}

@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import type { Course } from '../../lib/courses/types';
 import type { PlaceInfo } from '../../lib/places/client';
 import type { DayForecast, HourlyConditions } from '../../lib/weather/types';
-import type { SunsetCall } from '../../lib/sunset/heuristic';
 import { sunTimes } from '../../lib/daylight/sun';
 import { bestFitWindow } from '../../lib/search/fit-window';
 import { NO_TEMP_FLOOR } from '../../components/wizard/prefs';
@@ -61,20 +60,13 @@ const PLACE: PlaceInfo = {
   attribution: 'Photo and rating provided by Google',
 };
 
-const SUNSET: SunsetCall = {
-  known: true,
-  good: true,
-  note: 'Cloud overhead with a clear path to the west — good odds of a colorful sunset.',
-};
-
 type Overrides = Partial<
-  Pick<CourseViewProps, 'place' | 'sunset' | 'forecast' | 'fit' | 'weather' | 'date' | 'minQuality' | 'minTempF' | 'playableHours' | 'requestedHoles'>
+  Pick<CourseViewProps, 'place' | 'forecast' | 'fit' | 'weather' | 'date' | 'minQuality' | 'minTempF' | 'playableHours' | 'requestedHoles'>
 >;
 
 /** Renders CourseView for `course`, filling in every other prop with a
- * mild, fully-known default (plenty of daylight, a good sunset, a
- * genuine photo) so each test only has to override what it's actually
- * testing — the same shape as ResultsView's test helper. */
+ * mild, fully-known default (plenty of daylight, a genuine photo) so
+ * each test only has to override what it's actually testing — the same shape as ResultsView's test helper. */
 /** `'forecast' in overrides` rather than `??`: nullish coalescing would
  *  swallow an explicit null, so "this day has no forecast" — the
  *  beyond-horizon case — could never actually be rendered. */
@@ -105,7 +97,6 @@ function renderCourse(course: Course, overrides: Overrides = {}) {
       weather={overrides.weather ?? 'ok'}
       forecast={'forecast' in overrides ? (overrides.forecast as DayForecast | null) : FORECAST}
       fit={overrides.fit ?? bestFitWindow(hoursFor(overrides), overrides.minQuality ?? 0, overrides.minTempF ?? NO_TEMP_FLOOR)}
-      sunset={overrides.sunset ?? SUNSET}
       civilTwilightEnd={civilTwilightEnd}
       date={date}
       minQuality={overrides.minQuality}
@@ -135,38 +126,14 @@ describe('course page', () => {
     expect(screen.getByText(/Google/)).toBeInTheDocument();
   });
 
-  test('the sunset note is absent beyond two days rather than guessing', () => {
-    renderCourse(STOW, { sunset: { known: false, reason: 'too-far-out' } });
+  // The page reports daylight — sunset time, and how many holes fit
+  // before dark — but never predicts whether the sunset itself will be
+  // a pretty one. That prediction was a heuristic over cloud cover at
+  // four sample points, and it is gone. Nothing here may claim it back.
+  test('the page makes no claim about how good the sunset will look', () => {
+    renderCourse(STOW);
     expect(screen.queryByText(/good sunset/i)).toBeNull();
-  });
-
-  // Regression (A5): the sunset heading must name the day the page is
-  // actually showing, not always "tonight".
-  describe('sunset heading names the selected play day', () => {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    test('the play day itself reads "tonight"', () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date(2027, 3, 13, 9, 0)); // same day as DATE
-      renderCourse(STOW);
-      expect(screen.getByText(/good sunset tonight/i)).toBeInTheDocument();
-    });
-
-    test('a play day one day out reads "tomorrow evening"', () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date(2027, 3, 12, 9, 0)); // the day before DATE
-      renderCourse(STOW);
-      expect(screen.getByText(/good sunset tomorrow evening/i)).toBeInTheDocument();
-    });
-
-    test('a play day two days out names the weekday', () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date(2027, 3, 11, 9, 0)); // two days before DATE (a Tuesday)
-      renderCourse(STOW);
-      expect(screen.getByText(/good sunset tuesday evening/i)).toBeInTheDocument();
-    });
+    expect(screen.queryByText(/colou?rful sunset/i)).toBeNull();
   });
 
   describe('calendar export', () => {
