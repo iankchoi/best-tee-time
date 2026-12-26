@@ -95,6 +95,8 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
   // is free; going past it needs the server.
   const [fetchedRadius, setFetchedRadius] = useState(initialPrefs.radiusMiles);
   const [openGroup, setOpenGroup] = useState<'none' | 'unfit' | 'unknown'>('none');
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [hideError, setHideError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Moves focus to the heading whenever a chip edit replaces the list —
@@ -199,8 +201,52 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
     minTempF: prefs.minTempF,
     maxMiles: prefs.radiusMiles,
   };
-  const { fits, doesNotFit, unknown } = partition(data.rows, filters);
-  const inRadius = data.rows.length;
+  // A hidden course is gone from the screen entirely — not in the
+  // didn't-fit group, and not in the count. Hiding answers "this record
+  // is wrong", which is a different question from "not today".
+  const visible = data.rows.filter((r) => !hidden.has(r.course.id));
+  const { fits, doesNotFit, unknown } = partition(visible, filters);
+  const inRadius = visible.length;
+
+  /**
+   * Takes a course out of the list and tells the server.
+   *
+   * Deliberately not optimistic, unlike dismissing an alert: a course
+   * that disappears here and comes back on the next search is worse than
+   * one that never disappeared, because the golfer would stop trusting
+   * the control.
+   */
+  async function hide(courseId: string, nextHidden = true) {
+    setHideError(null);
+    try {
+      const response = await fetch('/api/courses/hidden', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ courseId, hidden: nextHidden }),
+      });
+      if (!response.ok) {
+        setHideError("Couldn't hide that course just now.");
+        return;
+      }
+    } catch {
+      setHideError("Couldn't hide that course just now.");
+      return;
+    }
+
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (nextHidden) next.add(courseId);
+      else next.delete(courseId);
+      return next;
+    });
+  }
+
+  /** Un-hides everything, on the server as well as here — local-only
+   *  would leave them hidden on the next search with nothing admitting
+   *  it. */
+  async function showHiddenAgain() {
+    await Promise.all([...hidden].map((courseId) => hide(courseId, false)));
+  }
 
   const locationLabel = prefs.origin.label || 'Massachusetts';
   const condition = CONDITION_OPTIONS.find((c) => c.value === prefs.minQuality);
@@ -327,6 +373,12 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
           </div>
         </div>
 
+        {hideError && (
+          <div className="alert" role="alert">
+            <p>{hideError}</p>
+          </div>
+        )}
+
         {error && (
           <div className="alert" role="alert">
             <p>{error}</p>
@@ -358,7 +410,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
 
             <div className="clist">
               {fits.map((row) => (
-                <CourseCard key={row.course.id} row={row} prefs={prefs} />
+                <CourseCard key={row.course.id} row={row} prefs={prefs} onHide={hide} />
               ))}
             </div>
 
@@ -375,7 +427,7 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
                 {openGroup === 'unfit' && (
                   <div className="clist">
                     {doesNotFit.map((row) => (
-                      <CourseCard key={row.course.id} row={row} prefs={prefs} />
+                      <CourseCard key={row.course.id} row={row} prefs={prefs} onHide={hide} />
                     ))}
                   </div>
                 )}
@@ -395,13 +447,22 @@ export function ResultsView({ initialPrefs, initialData }: Props) {
                 {openGroup === 'unknown' && (
                   <div className="clist">
                     {unknown.map((row) => (
-                      <CourseCard key={row.course.id} row={row} prefs={prefs} />
+                      <CourseCard key={row.course.id} row={row} prefs={prefs} onHide={hide} />
                     ))}
                   </div>
                 )}
               </>
             )}
           </>
+        )}
+
+        {hidden.size > 0 && (
+          <p className="count">
+            {hidden.size} hidden.{' '}
+            <button type="button" className="linkbtn" onClick={() => void showHiddenAgain()}>
+              Show them again
+            </button>
+          </p>
         )}
 
         <p className="sample">

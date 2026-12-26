@@ -402,4 +402,85 @@ describe('results screen', () => {
       expect(screen.getAllByRole('article').length).toBeLessThan(before);
     });
   });
+
+  describe('hiding a course', () => {
+    const okFetch = () => {
+      const spy = vi.fn(async (_url: string, _init: RequestInit) => ({
+        ok: true,
+        json: async () => ({ ok: true }),
+      }));
+      vi.stubGlobal('fetch', spy);
+      return spy;
+    };
+
+    test('each listed course offers a way to hide it', () => {
+      renderResults(FIVE_ROWS);
+      expect(screen.getAllByRole('button', { name: /hide/i })).toHaveLength(5);
+    });
+
+    test('hiding removes it from the list at once', async () => {
+      okFetch();
+      renderResults(FIVE_ROWS);
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      expect(screen.getAllByRole('article')).toHaveLength(4);
+    });
+
+    test('hiding tells the server, so it stays hidden next search', async () => {
+      const spy = okFetch();
+      renderResults(FIVE_ROWS);
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      expect(spy.mock.calls[0][0]).toContain('/api/courses/hidden');
+      expect(JSON.parse(spy.mock.calls[0][1].body as string)).toMatchObject({
+        hidden: true,
+      });
+    });
+
+    test('a hidden course is not in the didn\'t-fit group either', async () => {
+      // Hiding says "this record is wrong", not "not today".
+      okFetch();
+      renderResults(FIVE_ROWS);
+      const name = within(screen.getAllByRole('article')[0]).getByRole('link').textContent!;
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      const group = screen.queryByRole('button', { name: /didn.t fit/i });
+      if (group) await userEvent.click(group);
+      expect(screen.queryByText(name)).toBeNull();
+    });
+
+    test('the count of hidden courses is the way back', async () => {
+      okFetch();
+      renderResults(FIVE_ROWS);
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      expect(screen.getByText(/1 hidden/i)).toBeInTheDocument();
+    });
+
+    test('a failed hide says so and leaves the course listed', async () => {
+      // Not optimistic, unlike dismissing an alert: a course that
+      // vanishes locally and returns next search is worse than one that
+      // never vanished.
+      vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 })));
+      renderResults(FIVE_ROWS);
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      expect(await screen.findByText(/couldn.t hide/i)).toBeInTheDocument();
+      expect(screen.getAllByRole('article')).toHaveLength(5);
+    });
+
+    test('showing them again un-hides on the server, not just on screen', async () => {
+      // Clearing only local state would leave them hidden next search,
+      // with nothing on screen admitting it.
+      const spy = okFetch();
+      renderResults(FIVE_ROWS);
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      await userEvent.click(screen.getByRole('button', { name: /show them again/i }));
+      const sent = spy.mock.calls.map((c) => JSON.parse(c[1].body as string));
+      expect(sent).toContainEqual(expect.objectContaining({ hidden: false }));
+      expect(screen.getAllByRole('article')).toHaveLength(5);
+    });
+
+    test('the count line counts a hidden course out', async () => {
+      okFetch();
+      renderResults(FIVE_ROWS);
+      await userEvent.click(screen.getAllByRole('button', { name: /hide/i })[0]);
+      expect(screen.getByText(/4 within 25 miles/)).toBeInTheDocument();
+    });
+  });
 });

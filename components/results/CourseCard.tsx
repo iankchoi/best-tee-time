@@ -21,6 +21,9 @@ type Props = {
    * Origin and radius don't affect anything the course page shows, so
    * they aren't carried. */
   prefs: Pick<ResultsPrefs, 'date' | 'minQuality' | 'minTempF' | 'holes' | 'players'>;
+  /** Takes this course out of future searches. Absent when the card is
+   *  rendered somewhere hiding makes no sense. */
+  onHide?: (courseId: string) => void;
 };
 
 /** Builds the course link's query string from the search's day,
@@ -58,7 +61,7 @@ function formatMiles(miles: number): string {
   return miles < 10 ? miles.toFixed(1) : String(Math.round(miles));
 }
 
-export function CourseCard({ row, prefs }: Props) {
+export function CourseCard({ row, prefs, onHide }: Props) {
   // `row.status` is this course's own forecast-fetch outcome, not the
   // search-wide aggregate — see B5 in the fix-wave report. Trusting the
   // aggregate instead used to mislabel a row whose own fetch genuinely
@@ -105,6 +108,22 @@ export function CourseCard({ row, prefs }: Props) {
         <span className={`tag${teeSheetOk ? ' ok' : ' none'}`}>
           {teeSheetOk ? 'Tee times' : 'No tee sheet'}
         </span>
+        {onHide && (
+          <button
+            type="button"
+            className="tag"
+            aria-label={`Hide ${row.course.name}`}
+            onClick={(e) => {
+              // The whole card is a link to the course page; hiding is
+              // the one thing on it that is not "go there".
+              e.preventDefault();
+              e.stopPropagation();
+              onHide(row.course.id);
+            }}
+          >
+            Hide
+          </button>
+        )}
       </div>
     </article>
   );
