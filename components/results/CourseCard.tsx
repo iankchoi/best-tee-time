@@ -76,8 +76,8 @@ export function CourseCard({ row, prefs, onHide }: Props) {
   // temperature floor — the filter marks it rather than hiding it (see
   // B2 / the spec's "a course whose high is 61° but which is 49° at
   // 8am should not vanish from a 55° search"). `cold` only describes
-  // the whole-day high; a per-slot version of the same idea lives in
-  // CourseView/teeTimes for the hour-by-hour grid.
+  // the whole-day high; the per-hour version of the same idea is the
+  // course page's hour strip.
   // A golfer who chose "Any" temperature has no floor to fall below, so
   // nothing should be marked cold against one.
   const cold =

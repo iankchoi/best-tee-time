@@ -68,7 +68,7 @@ const SUNSET: SunsetCall = {
 };
 
 type Overrides = Partial<
-  Pick<CourseViewProps, 'place' | 'sunset' | 'forecast' | 'fit' | 'weather' | 'date' | 'minQuality' | 'minTempF' | 'playableHours'>
+  Pick<CourseViewProps, 'place' | 'sunset' | 'forecast' | 'fit' | 'weather' | 'date' | 'minQuality' | 'minTempF' | 'playableHours' | 'requestedHoles'>
 >;
 
 /** Renders CourseView for `course`, filling in every other prop with a
@@ -78,12 +78,21 @@ type Overrides = Partial<
 /** `'forecast' in overrides` rather than `??`: nullish coalescing would
  *  swallow an explicit null, so "this day has no forecast" — the
  *  beyond-horizon case — could never actually be rendered. */
-/** The hours a render is working from: an explicit list, the overridden
- *  forecast's hours, or the default day. */
+/**
+ * The hours a render is working from.
+ *
+ * The default is daylight only — 6am to 7pm — because that is what the
+ * search actually hands this component: hours after dusk and hours too
+ * windy to play are already gone. Defaulting to all 24 made the strip
+ * read "Good from midnight to midnight" and meant no test could
+ * exercise a time outside the playable day.
+ */
 function hoursFor(overrides: Overrides): HourlyConditions[] {
   if (overrides.playableHours) return overrides.playableHours;
-  if ('forecast' in overrides) return overrides.forecast?.hours ?? [];
-  return FORECAST.hours;
+  if ('forecast' in overrides) {
+    return (overrides.forecast?.hours ?? []).filter((h) => h.hour >= 6 && h.hour <= 19);
+  }
+  return FORECAST.hours.filter((h) => h.hour >= 6 && h.hour <= 19);
 }
 
 function renderCourse(course: Course, overrides: Overrides = {}) {
@@ -101,6 +110,7 @@ function renderCourse(course: Course, overrides: Overrides = {}) {
       date={date}
       minQuality={overrides.minQuality}
       minTempF={overrides.minTempF}
+      requestedHoles={overrides.requestedHoles}
       playableHours={hoursFor(overrides)}
     />,
   );
@@ -321,6 +331,16 @@ describe('course page', () => {
     });
 
     // Review focus 4.
+    test('a provider outage is not reported as the forecast being too far out', () => {
+      // CourseView already words those two differently in the facts row,
+      // for the stated reason that a network outage must not read as
+      // "ask again closer to the date". The hours paragraph was keying
+      // on a null forecast alone and saying the latter for both.
+      renderCourse(STOW, { weather: 'unavailable', forecast: null });
+      expect(screen.queryByText(/forecast doesn.t reach/i)).toBeNull();
+      expect(screen.getByText(/couldn.t reach the weather service/i)).toBeInTheDocument();
+    });
+
     test('a day past the forecast horizon opens without inventing a strip', () => {
       renderCourse(STOW, { weather: 'beyond-horizon', forecast: null });
       expect(screen.getByText(STOW.name)).toBeInTheDocument();
@@ -386,6 +406,23 @@ describe('course page', () => {
       expect(screen.getByText(/18 holes before dark/i)).toBeInTheDocument();
     });
 
+    // Review focus 1, the other half: a time before first light.
+    test('a tee time before dawn does not promise a full round', async () => {
+      // holesBeforeDark measures backwards from dusk only, so 4am looked
+      // like sixteen hours of daylight and clamped up to eighteen holes.
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '04:00');
+      expect(screen.queryByText(/18 holes before dark/i)).toBeNull();
+      expect(screen.getByText(/before the course is playable|won.t finish before dark/i))
+        .toBeInTheDocument();
+    });
+
+    test('a tee time inside the playable day is unaffected', async () => {
+      renderCourse(STOW);
+      await userEvent.type(screen.getByLabelText(/tee time/i), '07:10');
+      expect(screen.getByText(/18 holes before dark/i)).toBeInTheDocument();
+    });
+
     // Review focus 1.
     test('a tee time after dusk says the round will not finish, not a negative', async () => {
       renderCourse(STOW);
@@ -400,6 +437,23 @@ describe('course page', () => {
       await userEvent.type(screen.getByLabelText(/tee time/i), '23:30');
       await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
       expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    test('a nine-hole request at an eighteen-hole course is held to nine', async () => {
+      // requestedHoles comes from the query string and is still live;
+      // the grid test that used to cover it went with the grid.
+      renderCourse(STOW, { requestedHoles: 9 });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '07:10');
+      expect(screen.getByText(/9 holes before dark/i)).toBeInTheDocument();
+      expect(screen.queryByText(/18 holes before dark/i)).toBeNull();
+    });
+
+    test('a nine-hole request is what gets recorded', async () => {
+      const spy = okFetch();
+      renderCourse(STOW, { requestedHoles: 9 });
+      await userEvent.type(screen.getByLabelText(/tee time/i), '07:10');
+      await userEvent.click(screen.getByRole('button', { name: /i booked this/i }));
+      expect(JSON.parse(spy.mock.calls[0][1]!.body as string)).toMatchObject({ holes: 9 });
     });
 
     // Review focus 5.

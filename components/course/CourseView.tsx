@@ -37,21 +37,15 @@ export type CourseViewProps = {
    * regardless of weather — sun position needs no forecast — so this is
    * never null even when `forecast` is. */
   civilTwilightEnd: Date;
-  /** YYYY-MM-DD, the day the tee-time grid and facts describe. */
+  /** YYYY-MM-DD, the day the strip and the facts describe. */
   date: string;
-  /** The search's own condition and temperature floor, used to dim a
-   * tee-time slot that fails them (see B2 in the fix-wave report).
-   * Default to "nothing is ever dimmed" so a caller that doesn't pass
-   * these (e.g. an older test fixture) sees the same grid as before
-   * this fix. */
+  /** What the golfer asked for. The strip marks each hour against
+   * these; omitting them marks every hour as qualifying. */
   minQuality?: Quality;
   minTempF?: number;
-  /** The holes the golfer actually asked for (9 or 18) — the tee-time
-   * grid is built for `Math.min(course.holes, requestedHoles)`, not
-   * always the course's full holes, so a 9-hole request doesn't get an
-   * 18-hole best-light calculation (see A4 in the fix-wave report).
-   * Defaults to 18 — no additional restriction beyond the course's own
-   * holes and the 18-hole round cap buildTeeTimes already applies. */
+  /** The holes the golfer asked for (9 or 18). Holes-before-dark is
+   * capped at `Math.min(course.holes, requestedHoles)`, so a 9-hole
+   * request at an 18-hole course is not told it can finish 18. */
   requestedHoles?: 9 | 18;
   /** The group size the golfer asked for, recorded on the calendar event
    * and (once booked) on the round itself. Defaults to a foursome,
@@ -64,9 +58,6 @@ export type CourseViewProps = {
    * never disagree about what the day holds.
    */
   playableHours?: HourlyConditions[];
-  /** The current moment. Kept for callers that pass it; nothing on this
-   * page floors a grid any more. */
-  now?: Date;
 };
 
 /** "14:20" from a Date, in local time — the form RoundEvent stores. */
@@ -165,7 +156,7 @@ function sunsetHeading(dateStr: string): string {
 /**
  * The course page: what the course *is* on the left (photo, schematics,
  * star rating, course numbers), what you can do about it on the right
- * (the sunset note, the day's facts, and the tee-time grid). Follows
+ * (the sunset note, the day's facts, and the hours). Follows
  * ResultsView's pattern — a plain component taking its data as props,
  * rendered directly in tests without a Next.js router context — which
  * is why "back" uses `window.history.back()` rather than next/navigation.
@@ -184,7 +175,6 @@ export function CourseView({
   requestedHoles = 18,
   players = 4,
   playableHours = [],
-  now,
 }: CourseViewProps) {
   // Moves focus to the heading whenever this view describes a different
   // course — the same reasoning as ResultsView's chip-driven refetch:
@@ -201,16 +191,10 @@ export function CourseView({
     headingRef.current?.focus();
   }, [course.id]);
 
-  const [selected, setSelected] = useState<number | null>(null);
-  // The tee time typed by hand at a course with no readable tee sheet.
-  // Every seeded course is currently in that state, so this — not the
-  // slot grid — is how a round reaches the app today.
+  // The tee time the golfer types. The one way a round reaches the app:
+  // typed rather than picked, because real tee times are at 7:40 and an
+  // hour-rounded round sends its calendar invite to the wrong time.
   const [handTime, setHandTime] = useState('');
-  // Whether the golfer has been out to the booking site. The app prompts
-  // on return from the deep link rather than polling the platform's
-  // reservations, so picking a slot is browsing and following the link
-  // is the only signal that a booking might have happened.
-  const [wentToBook, setWentToBook] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
 
@@ -241,13 +225,12 @@ export function CourseView({
           teeTime,
           players,
           // roundHoles is min(course.holes, requested), so a 27- or
-          // 36-hole course lands on 18; a 9-hole course on 9.
+          // 36-hole course lands on 18; a 9-hole course on 9. A course
+          // with 10 to 17 holes would be recorded as a nine — none
+          // exists in the directory (138 eighteens, 109 nines, one 27).
           holes: roundHoles >= 18 ? 18 : 9,
         };
 
-  // At a course with no readable tee sheet the typed time *is* the
-  // confirmation — the golfer is answering "booked one already?" — so
-  // there is no link to have followed first.
   // Typing a specific time is itself the deliberate act, so nothing is
   // gated on having followed the booking link — which 11 courses do not
   // have anyway.
@@ -297,8 +280,18 @@ export function CourseView({
    * round still records, because the golfer may know something the app
    * does not.
    */
+  /**
+   * Whether the typed time falls inside the hours this course can be
+   * played. `holesBeforeDark` only measures backwards from dusk, so a
+   * 4am time looked like sixteen hours of daylight and clamped up to a
+   * full round — the wrong figure, confidently stated.
+   */
+  const teeHour = teeTime === null ? null : Number(teeTime.split(':')[0]);
+  const beforePlay =
+    teeHour !== null && cells.length > 0 && teeHour < cells[0].hour;
+
   const holesFromTeeTime =
-    teeTime === null
+    teeTime === null || beforePlay
       ? 0
       : Math.min(holesBeforeDark(localTimeOn(date, teeTime), civilTwilightEnd), roundHoles);
 
@@ -451,8 +444,10 @@ export function CourseView({
             <h2>The hours</h2>
             {forecast === null ? (
               <p className="sample">
-                The forecast doesn&rsquo;t reach {formatWeekday(date)} yet, so there are no hours
-                to show. You can still record a round below.
+                {weather === 'unavailable'
+                  ? `Couldn't reach the weather service, so there are no hours to show.`
+                  : `The forecast doesn't reach ${formatWeekday(date)} yet, so there are no hours to show.`}{' '}
+                You can still record a round below.
               </p>
             ) : cells.length === 0 ? (
               <p className="sample">
@@ -488,9 +483,11 @@ export function CourseView({
 
               {roundEvent !== null && (
                 <p className="sample">
-                  {holesFromTeeTime === 0
-                    ? `A round starting then won't finish before dark.`
-                    : `${holesFromTeeTime} holes before dark.`}
+                  {beforePlay
+                    ? `That's before the course is playable.`
+                    : holesFromTeeTime === 0
+                      ? `A round starting then won't finish before dark.`
+                      : `${holesFromTeeTime} holes before dark.`}
                 </p>
               )}
 

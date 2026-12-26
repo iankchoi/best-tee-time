@@ -53,7 +53,7 @@ This is **plan 3 of 4**, built on plan 1 (merged: directory, weather, daylight, 
 - **Dismissing re-arms** for further change rather than muting the round.
 - **Several changed rounds stack**; the home screen does not pick a favourite.
 - **Only two things interrupt: rain appearing, and a large temperature swing.** Cloud-cover changes and sunset quality never do. Silence is the default state and most visits show no alert at all.
-- **Rounds at courses with no tee sheet can still be tracked** — the weather watching is the point and needs no adapter. All 28 seeded courses currently have `platform: 'none'`, so this is every round today.
+- **Rounds at courses with no tee sheet can still be tracked** — the weather watching is the point and needs no adapter. ~~All 28 seeded courses currently have `platform: 'none'`, so this is every round today.~~ **(false — see the correction above; 16 of 28 carried a platform)**
 - **Forecast data beyond the 7-day horizon is unknown**, never rendered as a forecast. `FORECAST_HORIZON_DAYS = 7`, exported from `lib/weather/types.ts`.
 - **No new CSS.** `app/globals.css` already carries the whole home screen from the mockup port: `.home-grid`, `.hleft`, `.hright`, `.hhead`, `.alert`, `.round`, `.round.lit`, `.rwhen`, `.rname`, `.rfacts`, `.rbottom`, `.cal`, `.calhead`, `.calnav`, `.calgrid`, `.cdow`, `.cday` (with `.pad`/`.today`/`.has`), `.cday .dot`, `.callegend`, `.calrow`, `.linkbtn`, `.flagmark`. Use these; reaching for a new class means you have missed the one that exists.
 - **Palette and type** come from those tokens. Masters green carries structure, red is reserved (location pin, played-before flag, best-light marker, change alerts, calendar flags). Every colour must clear 4.5:1 on its surface in both themes.

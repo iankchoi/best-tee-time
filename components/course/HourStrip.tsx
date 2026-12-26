@@ -3,6 +3,14 @@ import { Icon } from '../wizard/icons';
 
 type Props = { cells: HourCell[] };
 
+/** What the icon says, for readers that cannot see it. */
+const CONDITION_WORD = {
+  0: 'rain',
+  1: 'cloudy',
+  2: 'some cloud',
+  3: 'clear',
+} as const;
+
 const CONDITION_ICON = {
   0: 'rain',
   1: 'cloud',
@@ -40,19 +48,31 @@ export function HourStrip({ cells }: Props) {
   return (
     <>
       {phrase && <p className="runphrase">{phrase}</p>}
-      <div className="hourstrip" data-testid="hour-strip">
+      {/* A list, and focusable: it scrolls sideways, and a keyboard-only
+          golfer could not otherwise reach the afternoon. Focusable is not
+          pressable — nothing here does anything when activated. */}
+      <ul
+        className="hourstrip"
+        data-testid="hour-strip"
+        aria-label="The day, hour by hour"
+        tabIndex={0}
+      >
         {cells.map((cell) => (
-          <div
+          <li
             key={cell.hour}
             className={`hcell${cell.qualifies ? ' fits' : ''}${cell.inBestRun ? ' best' : ''}`}
           >
             <small>{cell.label}</small>
             <b>{Math.round(cell.tempF)}°</b>
+            {/* The icon is aria-hidden, so the condition needs words of
+                its own or it reaches a screen reader as nothing — and it
+                is one of the three figures the spec asks for per hour. */}
             <Icon name={CONDITION_ICON[cell.quality]} size={15} />
+            <span className="vh">{CONDITION_WORD[cell.quality]}</span>
             <small>{Math.round(cell.windMph)} mph</small>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   );
 }

@@ -138,7 +138,6 @@ export default async function CoursePage({ params, searchParams }: Props) {
       minTempF={minTempF}
       requestedHoles={holes}
       players={players}
-      now={now}
     />
   );
 }
